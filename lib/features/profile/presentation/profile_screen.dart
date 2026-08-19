@@ -1,0 +1,1075 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/providers/app_providers.dart';
+import '../../../core/router/app_router.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_typography.dart';
+import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/gd_button.dart';
+import '../../../core/widgets/gd_card.dart';
+import '../../../core/widgets/gd_stats.dart';
+import '../../../data/models/arena_tier.dart';
+import '../../../data/models/avatar.dart';
+import '../../../data/models/exercise.dart';
+import '../../../data/models/user_profile.dart';
+import '../../../services/avatar/avatar_view.dart';
+import '../../../services/avatar/gym_cartoons.dart';
+import '../../rewards/providers/rewards_provider.dart';
+import '../../workout/providers/workout_provider.dart';
+import '../providers/profile_provider.dart';
+
+/// Who you are, how you look, and everything the app knows about your body.
+class ProfileScreen extends ConsumerWidget {
+  const ProfileScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profile = ref.watch(profileProvider);
+    if (profile == null) return const Scaffold(body: SizedBox.shrink());
+
+    final spec = ref.watch(avatarSpecProvider);
+    final stats = ref.watch(lifetimeStatsProvider);
+    final standing = ref.watch(ladderStandingProvider);
+    final rewards = ref.watch(rewardsProvider);
+    final unlocked = ref.watch(unlockedCountProvider);
+    final client = ref.watch(aiClientProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Profile')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, Gap.xxl),
+        children: [
+          // ------------------------------------------------------------ hero
+          Center(
+            child: Column(
+              children: [
+                Stack(
+                  alignment: Alignment.bottomRight,
+                  children: [
+                    GestureDetector(
+                      onTap: () => _appearanceSheet(context, ref, profile),
+                      child: ForgeAvatar(
+                        spec: spec,
+                        dpId: profile.dpId,
+                        size: 168,
+                      ),
+                    ),
+                    // Affordance: without this nobody discovers the picker.
+                    Positioned(
+                      right: 4,
+                      bottom: 4,
+                      child: GdIconButton(
+                        icon: Icons.palette_rounded,
+                        tooltip: 'Change how you look',
+                        accent: AppColors.plasma,
+                        filled: true,
+                        size: 38,
+                        onPressed: () => _appearanceSheet(context, ref, profile),
+                      ),
+                    ),
+                  ],
+                ),
+                Gap.h12,
+                Text(profile.name, style: AppType.display(24, w: FontWeight.w800)),
+                Gap.h8,
+                Wrap(
+                  spacing: Gap.sm,
+                  runSpacing: Gap.sm,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    _Chip(
+                      icon: standing.arena.icon,
+                      label: standing.arena.label,
+                      color: standing.arena.accent,
+                    ),
+                    _Chip(
+                      icon: Icons.emoji_events_rounded,
+                      label: '${standing.trophies} trophies',
+                      color: AppColors.gold,
+                    ),
+                    _Chip(
+                      icon: Icons.military_tech_rounded,
+                      label: spec?.tier.label ?? AvatarTier.rookie.label,
+                      color: AppColors.plasma,
+                    ),
+                    if (profile.favouriteMuscle != null)
+                      _Chip(
+                        icon: Icons.favorite_rounded,
+                        label: profile.favouriteMuscle!.label,
+                        color: AppColors.rose,
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Gap.h24,
+
+          Row(
+            children: [
+              Expanded(
+                child: GdStatTile(
+                  label: 'Sessions',
+                  value: '${stats.totalWorkouts}',
+                  accent: AppColors.volt,
+                  dense: true,
+                ),
+              ),
+              Gap.w12,
+              Expanded(
+                child: GdStatTile(
+                  label: 'Streak',
+                  value: '${stats.currentStreak}',
+                  unit: 'd',
+                  delta: 'best ${stats.longestStreak}',
+                  accent: AppColors.ember,
+                  dense: true,
+                ),
+              ),
+              Gap.w12,
+              Expanded(
+                child: GdStatTile(
+                  label: 'Lifted',
+                  value: Fmt.compact(stats.totalVolumeKg),
+                  unit: 'kg',
+                  accent: AppColors.aqua,
+                  dense: true,
+                ),
+              ),
+            ],
+          ),
+          Gap.h24,
+
+          // ------------------------------------------------------- progression
+          const GdSectionHeader(title: 'Progression'),
+          _Tile(
+            icon: Icons.stairs_rounded,
+            color: standing.arena.accent,
+            title: 'The Ladder',
+            subtitle: standing.next == null
+                ? 'Top of the ladder'
+                : '${standing.toNext} trophies to ${standing.next!.label}',
+            onTap: () => context.push(Routes.ladder),
+          ),
+          Gap.h8,
+          _Tile(
+            icon: Icons.workspace_premium_rounded,
+            color: AppColors.gold,
+            title: 'Badges & cheats',
+            subtitle: '$unlocked badges earned · '
+                '${rewards.meals} cheat meals, ${rewards.days} cheat days banked',
+            onTap: () => context.push(Routes.rewards),
+          ),
+          Gap.h8,
+          _Tile(
+            icon: Icons.calendar_month_rounded,
+            color: AppColors.volt,
+            title: 'My week',
+            subtitle: 'Set which routine runs on which day',
+            onTap: () => context.push(Routes.weekPlanner),
+          ),
+          Gap.h24,
+
+          // -------------------------------------------------------------- body
+          GdSectionHeader(
+            title: 'Body',
+            action: 'Edit',
+            onAction: () => _bodySheet(context, ref, profile),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: GdStatTile(
+                  label: 'Weight',
+                  value: Fmt.dec1(profile.weightKg),
+                  unit: 'kg',
+                  accent: AppColors.aqua,
+                  dense: true,
+                ),
+              ),
+              Gap.w12,
+              Expanded(
+                child: GdStatTile(
+                  label: 'Height',
+                  value: '${profile.heightCm.round()}',
+                  unit: 'cm',
+                  accent: AppColors.aqua,
+                  dense: true,
+                ),
+              ),
+            ],
+          ),
+          Gap.h12,
+          Row(
+            children: [
+              Expanded(
+                child: GdStatTile(
+                  label: 'BMI',
+                  value: Fmt.dec1(profile.bmi),
+                  delta: profile.bmiBand,
+                  accent: AppColors.plasma,
+                  dense: true,
+                ),
+              ),
+              Gap.w12,
+              Expanded(
+                child: GdStatTile(
+                  label: 'Body fat',
+                  value: Fmt.dec1(profile.estimatedBodyFat),
+                  unit: '%',
+                  accent: AppColors.ember,
+                  dense: true,
+                ),
+              ),
+            ],
+          ),
+          Gap.h12,
+          Row(
+            children: [
+              Expanded(
+                child: GdStatTile(
+                  label: 'Lean mass',
+                  value: Fmt.dec1(profile.leanMassKg),
+                  unit: 'kg',
+                  accent: AppColors.volt,
+                  dense: true,
+                ),
+              ),
+              Gap.w12,
+              Expanded(
+                child: GdStatTile(
+                  label: 'Maintenance',
+                  value: Fmt.int0(profile.tdee),
+                  unit: 'kcal',
+                  accent: AppColors.ember,
+                  dense: true,
+                ),
+              ),
+            ],
+          ),
+          Gap.h24,
+
+          // ------------------------------------------------- favourite workout
+          const GdSectionHeader(
+            title: 'Favourite workout',
+            subtitle: 'Shown on your profile and nudged by the coach',
+          ),
+          GdCard(
+            child: Wrap(
+              spacing: Gap.sm,
+              runSpacing: Gap.sm,
+              children: [
+                for (final g in MuscleGroup.values)
+                  GdPill(
+                    label: g.label,
+                    selected: profile.favouriteMuscle == g,
+                    accent: AppColors.rose,
+                    onTap: () => ref.read(profileProvider.notifier).update(
+                          (p) => p.favouriteMuscle == g
+                              ? p.copyWith(clearFavourites: true)
+                              : p.copyWith(favouriteMuscle: g),
+                        ),
+                  ),
+              ],
+            ),
+          ),
+          Gap.h24,
+
+          // ---------------------------------------------------------- targets
+          const GdSectionHeader(title: 'Daily targets'),
+          GdCard(
+            child: Column(
+              children: [
+                _TargetRow(label: 'Calories', value: '${profile.calorieTarget} kcal'),
+                const Divider(height: Gap.xl),
+                _TargetRow(label: 'Protein', value: '${profile.proteinTargetG} g'),
+                const Divider(height: Gap.xl),
+                _TargetRow(label: 'Carbs', value: '${profile.carbTargetG} g'),
+                const Divider(height: Gap.xl),
+                _TargetRow(label: 'Fat', value: '${profile.fatTargetG} g'),
+                const Divider(height: Gap.xl),
+                _TargetRow(label: 'Water', value: Fmt.water(profile.waterTargetMl)),
+              ],
+            ),
+          ),
+          Gap.h12,
+          GdButton(
+            label: 'Edit goal & activity',
+            icon: Icons.tune_rounded,
+            style: GdButtonStyle.secondary,
+            expanded: true,
+            onPressed: () => _editGoals(context, ref, profile),
+          ),
+          Gap.h24,
+
+          // -------------------------------------------------------- appearance
+          const GdSectionHeader(title: 'Appearance'),
+          const _ThemeSelector(),
+          Gap.h8,
+          _Tile(
+            icon: Icons.face_retouching_natural_rounded,
+            color: AppColors.plasma,
+            title: 'Display picture & look',
+            subtitle: GymCartoon.byId(profile.dpId)?.name ?? 'Your body avatar',
+            onTap: () => _appearanceSheet(context, ref, profile),
+          ),
+          Gap.h24,
+
+          // ---------------------------------------------------------- settings
+          const GdSectionHeader(title: 'Settings'),
+          _Tile(
+            icon: Icons.notifications_active_rounded,
+            color: AppColors.volt,
+            title: 'Reminders',
+            subtitle: 'Workout times, meals, water and weigh-ins',
+            onTap: () => context.push(Routes.reminders),
+          ),
+          Gap.h8,
+          _Tile(
+            icon: Icons.auto_awesome_rounded,
+            color: AppColors.plasma,
+            title: 'AI coach',
+            subtitle: client.isConfigured
+                ? client.displayName
+                : 'Offline mode — add an API key in .env for full answers',
+            onTap: () => _aiInfo(context, client.displayName),
+          ),
+          Gap.h8,
+          _Tile(
+            icon: Icons.forum_rounded,
+            color: AppColors.aqua,
+            title: 'Social',
+            subtitle: 'Stories and private messages',
+            onTap: () => context.push(Routes.social),
+          ),
+          Gap.h24,
+
+          GdButton(
+            label: 'Reset all data',
+            icon: Icons.delete_forever_rounded,
+            style: GdButtonStyle.danger,
+            expanded: true,
+            onPressed: () => _confirmReset(context, ref),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------ sheets
+
+  void _appearanceSheet(BuildContext context, WidgetRef ref, UserProfile profile) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _AppearanceSheet(profile: profile),
+    );
+  }
+
+  void _bodySheet(BuildContext context, WidgetRef ref, UserProfile profile) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _BodySheet(
+        profile: profile,
+        onSave: (weight, height, age, bodyFat, target) async {
+          await ref.read(profileProvider.notifier).update((p) => p.copyWith(
+                weightKg: weight,
+                heightCm: height,
+                age: age,
+                bodyFatPct: bodyFat,
+                targetWeightKg: target,
+              ));
+          if (context.mounted) Navigator.of(context).pop();
+        },
+      ),
+    );
+  }
+
+  void _editGoals(BuildContext context, WidgetRef ref, UserProfile profile) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _GoalSheet(
+        profile: profile,
+        onSave: (goal, activity) async {
+          await ref
+              .read(profileProvider.notifier)
+              .update((p) => p.copyWith(goal: goal, activity: activity));
+          if (context.mounted) Navigator.of(context).pop();
+        },
+      ),
+    );
+  }
+
+  void _aiInfo(BuildContext context, String name) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('AI coach'),
+        content: Text(
+          'Currently using: $name\n\n'
+          'To enable full AI answers, create a .env file at the project root '
+          'with ANTHROPIC_API_KEY=your-key and restart the app. '
+          'Without one, the offline coach handles motivation and the basics.',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Got it')),
+        ],
+      ),
+    );
+  }
+
+  void _confirmReset(BuildContext context, WidgetRef ref) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Reset everything?'),
+        content: const Text(
+          'Your profile, routines, sessions, diet logs, weigh-ins, badges and '
+          'banked cheats will be permanently deleted. This cannot be undone.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () async {
+              await ref.read(notificationServiceProvider).cancelAll();
+              await ref.read(profileProvider.notifier).reset();
+              if (context.mounted) context.go(Routes.onboarding);
+            },
+            child: Text('Delete everything',
+                style: TextStyle(color: AppColors.roseInk)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------------- widgets
+
+class _Chip extends StatelessWidget {
+  const _Chip({required this.icon, required this.label, required this.color});
+
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: Gap.md - 2, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: AppColors.isDark ? 0.15 : 0.12),
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 13, color: AppColors.ink(color)),
+          Gap.w4,
+          Text(label,
+              style: AppType.body(11.5, w: FontWeight.w700, c: AppColors.ink(color))),
+        ],
+      ),
+    );
+  }
+}
+
+class _TargetRow extends StatelessWidget {
+  const _TargetRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(child: Text(label, style: Theme.of(context).textTheme.bodyLarge)),
+        Text(value, style: AppType.body(14, w: FontWeight.w800, c: AppColors.voltInk)),
+      ],
+    );
+  }
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.color,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = color ?? AppColors.volt;
+    return GdCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(Gap.md),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: tint.withValues(alpha: AppColors.isDark ? 0.14 : 0.12),
+              borderRadius: Radii.rSm,
+            ),
+            child: Icon(icon, size: 20, color: AppColors.ink(tint)),
+          ),
+          Gap.w12,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 2),
+                Text(subtitle,
+                    style: Theme.of(context).textTheme.bodySmall,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right_rounded, color: AppColors.textLow),
+        ],
+      ),
+    );
+  }
+}
+
+class _ThemeSelector extends ConsumerWidget {
+  const _ThemeSelector();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(themeModeProvider);
+    const options = [
+      (ThemeMode.light, 'Light', Icons.light_mode_rounded),
+      (ThemeMode.dark, 'Dark', Icons.dark_mode_rounded),
+      (ThemeMode.system, 'System', Icons.brightness_auto_rounded),
+    ];
+
+    return GdCard(
+      padding: const EdgeInsets.all(Gap.sm),
+      child: Row(
+        children: [
+          for (final (value, label, icon) in options)
+            Expanded(
+              child: GestureDetector(
+                onTap: () => ref.read(themeModeProvider.notifier).set(value),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  padding: const EdgeInsets.symmetric(vertical: Gap.md),
+                  decoration: BoxDecoration(
+                    color: mode == value
+                        ? AppColors.volt.withValues(alpha: AppColors.isDark ? 0.16 : 0.14)
+                        : Colors.transparent,
+                    borderRadius: Radii.rSm,
+                    border: Border.all(
+                      color: mode == value ? AppColors.volt : Colors.transparent,
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(icon,
+                          size: 19,
+                          color: mode == value ? AppColors.voltInk : AppColors.textLow),
+                      Gap.h4,
+                      Text(
+                        label,
+                        style: AppType.body(11.5,
+                            w: FontWeight.w700,
+                            c: mode == value ? AppColors.voltInk : AppColors.textLow),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// -------------------------------------------------------------- appearance
+
+class _AppearanceSheet extends ConsumerWidget {
+  const _AppearanceSheet({required this.profile});
+
+  final UserProfile profile;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final spec = ref.watch(avatarSpecProvider);
+    final notifier = ref.read(profileProvider.notifier);
+    final live = ref.watch(profileProvider) ?? profile;
+
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.82,
+      maxChildSize: 0.95,
+      builder: (context, controller) => ListView(
+        controller: controller,
+        padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.xl, Gap.xl, Gap.xxl),
+        children: [
+          Center(
+            child: Column(
+              children: [
+                ForgeAvatar(spec: spec, dpId: live.dpId, size: 132),
+                Gap.h12,
+                Text('How you look',
+                    style: Theme.of(context).textTheme.headlineMedium),
+                Gap.h4,
+                Text(
+                  'Your body avatar changes as you train. A cartoon DP is just '
+                  'for the vibes.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          Gap.h24,
+
+          Text('DISPLAY PICTURE', style: AppType.overline()),
+          Gap.h12,
+          GridView.count(
+            crossAxisCount: 4,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: Gap.md,
+            crossAxisSpacing: Gap.md,
+            childAspectRatio: 0.78,
+            children: [
+              _DpOption(
+                selected: live.dpId.isEmpty,
+                label: 'My body',
+                onTap: () => notifier.update((p) => p.copyWith(dpId: '')),
+                child: spec == null
+                    ? const SizedBox.shrink()
+                    : ClipOval(
+                        child: OverflowBox(
+                          maxWidth: 150,
+                          maxHeight: 150,
+                          alignment: Alignment.topCenter,
+                          child: AvatarView(
+                            spec: spec,
+                            size: 150,
+                            showAura: false,
+                            animated: false,
+                          ),
+                        ),
+                      ),
+              ),
+              for (final c in GymCartoon.all)
+                _DpOption(
+                  selected: live.dpId == c.id,
+                  label: c.name,
+                  onTap: () => notifier.update((p) => p.copyWith(dpId: c.id)),
+                  child: GymCartoonView(cartoon: c, size: 100),
+                ),
+            ],
+          ),
+
+          Gap.h24,
+          Text('SKIN TONE', style: AppType.overline()),
+          Gap.h12,
+          Row(
+            children: [
+              for (var i = 0; i < AvatarLook.skins.length; i++) ...[
+                _Swatch(
+                  color: AvatarLook.skins[i],
+                  selected: live.skinTone == i,
+                  onTap: () => notifier.update((p) => p.copyWith(skinTone: i)),
+                ),
+                if (i < AvatarLook.skins.length - 1) Gap.w12,
+              ],
+            ],
+          ),
+
+          Gap.h24,
+          Text('HAIR', style: AppType.overline()),
+          Gap.h12,
+          Wrap(
+            spacing: Gap.sm,
+            runSpacing: Gap.sm,
+            children: [
+              for (var i = 0; i < AvatarLook.hairStyles.length; i++)
+                GdPill(
+                  label: AvatarLook.hairStyles[i],
+                  selected: live.hairStyle == i,
+                  accent: AppColors.plasma,
+                  onTap: () => notifier.update((p) => p.copyWith(hairStyle: i)),
+                ),
+            ],
+          ),
+          Gap.h12,
+          Row(
+            children: [
+              for (var i = 0; i < AvatarLook.hairs.length; i++) ...[
+                _Swatch(
+                  color: AvatarLook.hairs[i],
+                  selected: live.avatarSeed % AvatarLook.hairs.length == i,
+                  onTap: () => notifier.update((p) => p.copyWith(avatarSeed: i)),
+                ),
+                if (i < AvatarLook.hairs.length - 1) Gap.w12,
+              ],
+            ],
+          ),
+
+          Gap.h24,
+          GdButton(
+            label: 'Done',
+            icon: Icons.check_rounded,
+            expanded: true,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DpOption extends StatelessWidget {
+  const _DpOption({
+    required this.selected,
+    required this.label,
+    required this.onTap,
+    required this.child,
+  });
+
+  final bool selected;
+  final String label;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.all(2.5),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: selected ? AppColors.volt : AppColors.stroke,
+                width: selected ? 2.5 : 1,
+              ),
+            ),
+            child: ClipOval(
+              child: SizedBox(
+                width: 54,
+                height: 54,
+                child: FittedBox(fit: BoxFit.cover, child: child),
+              ),
+            ),
+          ),
+          Gap.h4,
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: AppType.body(9.5,
+                w: FontWeight.w700,
+                c: selected ? AppColors.voltInk : AppColors.textLow),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Swatch extends StatelessWidget {
+  const _Swatch({required this.color, required this.selected, required this.onTap});
+
+  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          height: 40,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: Radii.rSm,
+            border: Border.all(
+              color: selected ? AppColors.volt : AppColors.stroke,
+              width: selected ? 2.5 : 1,
+            ),
+          ),
+          child: selected
+              ? Icon(Icons.check_rounded, size: 18, color: AppColors.on(color))
+              : null,
+        ),
+      ),
+    );
+  }
+}
+
+// -------------------------------------------------------------------- body
+
+class _BodySheet extends StatefulWidget {
+  const _BodySheet({required this.profile, required this.onSave});
+
+  final UserProfile profile;
+  final Future<void> Function(double weight, double height, int age, double? bf,
+      double? target) onSave;
+
+  @override
+  State<_BodySheet> createState() => _BodySheetState();
+}
+
+class _BodySheetState extends State<_BodySheet> {
+  late double _weight = widget.profile.weightKg;
+  late double _height = widget.profile.heightCm;
+  late int _age = widget.profile.age;
+  late double _bodyFat = widget.profile.bodyFatPct ?? widget.profile.estimatedBodyFat;
+  late bool _measuredBf = widget.profile.bodyFatPct != null;
+  late double _target = widget.profile.targetWeightKg ?? widget.profile.weightKg;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: Gap.xl,
+        right: Gap.xl,
+        top: Gap.xl,
+        bottom: MediaQuery.of(context).viewInsets.bottom + Gap.xl,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Your body', style: Theme.of(context).textTheme.headlineMedium),
+            Gap.h4,
+            Text('These drive your calorie targets and the shape of your avatar.',
+                style: Theme.of(context).textTheme.bodySmall),
+            Gap.h24,
+
+            _SliderRow(
+              label: 'Weight',
+              value: '${_weight.toStringAsFixed(1)} kg',
+              slider: Slider(
+                value: _weight.clamp(30, 200),
+                min: 30,
+                max: 200,
+                onChanged: (v) => setState(() => _weight = v),
+              ),
+            ),
+            _SliderRow(
+              label: 'Height',
+              value: '${_height.round()} cm',
+              slider: Slider(
+                value: _height.clamp(120, 220),
+                min: 120,
+                max: 220,
+                onChanged: (v) => setState(() => _height = v),
+              ),
+            ),
+            _SliderRow(
+              label: 'Age',
+              value: '$_age',
+              slider: Slider(
+                value: _age.toDouble().clamp(12, 90),
+                min: 12,
+                max: 90,
+                onChanged: (v) => setState(() => _age = v.round()),
+              ),
+            ),
+            _SliderRow(
+              label: 'Goal weight',
+              value: '${_target.toStringAsFixed(1)} kg',
+              slider: Slider(
+                value: _target.clamp(30, 200),
+                min: 30,
+                max: 200,
+                onChanged: (v) => setState(() => _target = v),
+              ),
+            ),
+
+            Gap.h8,
+            Row(
+              children: [
+                Expanded(
+                  child: Text('I have measured my body fat',
+                      style: Theme.of(context).textTheme.bodyMedium),
+                ),
+                Switch(
+                  value: _measuredBf,
+                  onChanged: (v) => setState(() => _measuredBf = v),
+                ),
+              ],
+            ),
+            if (_measuredBf)
+              _SliderRow(
+                label: 'Body fat',
+                value: '${_bodyFat.toStringAsFixed(1)} %',
+                slider: Slider(
+                  value: _bodyFat.clamp(3, 60),
+                  min: 3,
+                  max: 60,
+                  onChanged: (v) => setState(() => _bodyFat = v),
+                ),
+              )
+            else
+              Text(
+                'Estimated from height, weight and age: '
+                '${widget.profile.copyWith(weightKg: _weight, heightCm: _height, age: _age).estimatedBodyFat.toStringAsFixed(1)}%',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+
+            Gap.h24,
+            GdButton(
+              label: 'Save',
+              icon: Icons.check_rounded,
+              expanded: true,
+              onPressed: () => widget.onSave(
+                _weight,
+                _height,
+                _age,
+                _measuredBf ? _bodyFat : null,
+                _target,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SliderRow extends StatelessWidget {
+  const _SliderRow({required this.label, required this.value, required this.slider});
+
+  final String label;
+  final String value;
+  final Widget slider;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(label.toUpperCase(), style: AppType.overline()),
+            const Spacer(),
+            Text(value, style: AppType.body(13.5, w: FontWeight.w800, c: AppColors.voltInk)),
+          ],
+        ),
+        slider,
+      ],
+    );
+  }
+}
+
+// ------------------------------------------------------------------- goals
+
+class _GoalSheet extends StatefulWidget {
+  const _GoalSheet({required this.profile, required this.onSave});
+
+  final UserProfile profile;
+  final Future<void> Function(FitnessGoal, ActivityLevel) onSave;
+
+  @override
+  State<_GoalSheet> createState() => _GoalSheetState();
+}
+
+class _GoalSheetState extends State<_GoalSheet> {
+  late FitnessGoal _goal = widget.profile.goal;
+  late ActivityLevel _activity = widget.profile.activity;
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = widget.profile.copyWith(goal: _goal, activity: _activity);
+    return Padding(
+      padding: const EdgeInsets.all(Gap.xl),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Goal & activity', style: Theme.of(context).textTheme.headlineMedium),
+            Gap.h16,
+            Text('GOAL', style: AppType.overline()),
+            Gap.h8,
+            Wrap(
+              spacing: Gap.sm,
+              runSpacing: Gap.sm,
+              children: [
+                for (final g in FitnessGoal.values)
+                  GdPill(
+                    label: g.label,
+                    selected: _goal == g,
+                    onTap: () => setState(() => _goal = g),
+                  ),
+              ],
+            ),
+            Gap.h24,
+            Text('ACTIVITY', style: AppType.overline()),
+            Gap.h8,
+            Wrap(
+              spacing: Gap.sm,
+              runSpacing: Gap.sm,
+              children: [
+                for (final a in ActivityLevel.values)
+                  GdPill(
+                    label: a.label,
+                    selected: _activity == a,
+                    onTap: () => setState(() => _activity = a),
+                  ),
+              ],
+            ),
+            Gap.h24,
+            GdCard(
+              accent: AppColors.ember,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text('New daily target',
+                        style: Theme.of(context).textTheme.bodyMedium),
+                  ),
+                  Text('${preview.calorieTarget} kcal',
+                      style: AppType.metric(20, c: AppColors.emberInk)),
+                ],
+              ),
+            ),
+            Gap.h16,
+            GdButton(
+              label: 'Save',
+              icon: Icons.check_rounded,
+              expanded: true,
+              onPressed: () => widget.onSave(_goal, _activity),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
