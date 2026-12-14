@@ -54,8 +54,7 @@ class _RewardDialogState extends State<_RewardDialog> {
   Widget build(BuildContext context) {
     final g = widget.grant;
     final isPromotion = g.arena != null;
-    final accent = g.arena?.accent ??
-        (g.kind == CheatKind.day ? AppColors.plasma : AppColors.ember);
+    final accent = g.arena?.accent ?? AppColors.pink;
 
     return Stack(
       alignment: Alignment.topCenter,
@@ -63,100 +62,79 @@ class _RewardDialogState extends State<_RewardDialog> {
         Center(
           child: Padding(
             padding: const EdgeInsets.all(Gap.xl),
-            child: Container(
-              padding: const EdgeInsets.all(Gap.xl),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceHi,
-                borderRadius: Radii.rLg,
-                border: Border.all(color: accent.withValues(alpha: 0.5)),
-                boxShadow: [
-                  BoxShadow(
-                    color: accent.withValues(alpha: 0.28),
-                    blurRadius: 48,
-                    spreadRadius: -8,
-                  ),
-                ],
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (isPromotion)
-                    ArenaBadge(arena: g.arena!, size: 96)
-                  else
-                    Container(
-                      width: 84,
-                      height: 84,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          colors: [
-                            Color.lerp(accent, Colors.white, 0.25)!,
-                            Color.lerp(accent, Colors.black, 0.25)!,
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
+            child: Material(
+              color: AppColors.surfaceHi,
+              borderRadius: Radii.rLg,
+              child: Padding(
+                padding: const EdgeInsets.all(Gap.xl),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isPromotion)
+                      ArenaBadge(arena: g.arena!, size: 96)
+                    else
+                      Container(
+                        width: 84,
+                        height: 84,
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: accent),
+                        child: Icon(
+                          Icons.workspace_premium_rounded,
+                          size: 42,
+                          color: AppColors.on(accent),
                         ),
                       ),
-                      child: Icon(Icons.workspace_premium_rounded,
-                          size: 42, color: AppColors.on(accent)),
+                    Gap.h16,
+                    Text(
+                      isPromotion ? 'Promoted' : 'Badge unlocked',
+                      style: AppType.label(c: AppColors.ink(accent)),
                     ),
-                  Gap.h16,
-                  Text(
-                    isPromotion ? 'PROMOTED' : 'BADGE UNLOCKED',
-                    style: AppType.overline(c: AppColors.ink(accent)),
-                  ),
-                  Gap.h8,
-                  Text(
-                    g.title,
-                    textAlign: TextAlign.center,
-                    style: AppType.display(26, w: FontWeight.w800),
-                  ),
-                  Gap.h8,
-                  Text(
-                    g.detail,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  if (g.count > 0) ...[
+                    Gap.h8,
+                    Text(
+                      g.title,
+                      textAlign: TextAlign.center,
+                      style: AppType.display(26, w: FontWeight.w800),
+                    ),
+                    Gap.h8,
+                    Text(
+                      g.detail,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    if (g.count > 0) ...[
+                      Gap.h24,
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.md),
+                        decoration: BoxDecoration(color: AppColors.stroke, borderRadius: Radii.rMd),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              g.kind == CheatKind.day
+                                  ? Icons.celebration_rounded
+                                  : Icons.local_pizza_rounded,
+                              size: 20,
+                              color: AppColors.ink(accent),
+                            ),
+                            Gap.w12,
+                            Text(
+                              '+${g.count} ${g.kind.label.toLowerCase()}'
+                              '${g.count > 1 ? 's' : ''}',
+                              style: AppType.body(15, w: FontWeight.w800, c: AppColors.ink(accent)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     Gap.h24,
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: Gap.lg, vertical: Gap.md),
-                      decoration: BoxDecoration(
-                        color: accent.withValues(alpha: 0.14),
-                        borderRadius: Radii.rMd,
-                        border: Border.all(color: accent.withValues(alpha: 0.35)),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            g.kind == CheatKind.day
-                                ? Icons.celebration_rounded
-                                : Icons.local_pizza_rounded,
-                            size: 20,
-                            color: AppColors.ink(accent),
-                          ),
-                          Gap.w12,
-                          Text(
-                            '+${g.count} ${g.kind.label.toLowerCase()}'
-                            '${g.count > 1 ? 's' : ''}',
-                            style: AppType.body(15,
-                                w: FontWeight.w800, c: AppColors.ink(accent)),
-                          ),
-                        ],
-                      ),
+                    GdButton(
+                      label: 'Nice',
+                      icon: Icons.check_rounded,
+                      accent: accent,
+                      expanded: true,
+                      onPressed: () => Navigator.of(context).pop(),
                     ),
                   ],
-                  Gap.h24,
-                  GdButton(
-                    label: 'Nice',
-                    icon: Icons.check_rounded,
-                    accent: accent,
-                    expanded: true,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -168,7 +146,7 @@ class _RewardDialogState extends State<_RewardDialog> {
           numberOfParticles: 14,
           gravity: 0.25,
           shouldLoop: false,
-          colors: [accent, AppColors.gold, AppColors.volt, Colors.white],
+          colors: const [AppColors.lime, AppColors.pink, Colors.white],
         ),
       ],
     );

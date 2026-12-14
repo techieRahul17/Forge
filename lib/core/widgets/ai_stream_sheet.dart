@@ -20,12 +20,11 @@ class AiStreamSheet extends StatelessWidget {
     BuildContext context, {
     required String title,
     required Stream<String> stream,
-  }) =>
-      showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        builder: (_) => AiStreamSheet(title: title, stream: stream),
-      );
+  }) => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) => AiStreamSheet(title: title, stream: stream),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -40,11 +39,9 @@ class AiStreamSheet extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.auto_awesome_rounded, color: AppColors.plasmaInk, size: 18),
+                Icon(Icons.auto_awesome_rounded, color: AppColors.pinkInk, size: 18),
                 Gap.w8,
-                Expanded(
-                  child: Text(title, style: Theme.of(context).textTheme.headlineSmall),
-                ),
+                Expanded(child: Text(title, style: Theme.of(context).textTheme.headlineSmall)),
                 IconButton(
                   icon: const Icon(Icons.close_rounded),
                   onPressed: () => Navigator.of(context).pop(),
@@ -61,11 +58,10 @@ class AiStreamSheet extends StatelessWidget {
                     if (snapshot.hasError) {
                       return Text(
                         'Could not reach the coach: ${snapshot.error}',
-                        style: AppType.body(14, c: AppColors.roseInk),
+                        style: AppType.body(14, c: AppColors.pinkInk),
                       );
                     }
-                    if (!snapshot.hasData &&
-                        snapshot.connectionState != ConnectionState.done) {
+                    if (!snapshot.hasData && snapshot.connectionState != ConnectionState.done) {
                       return const Padding(
                         padding: EdgeInsets.symmetric(vertical: Gap.xxl),
                         child: Center(child: CircularProgressIndicator()),

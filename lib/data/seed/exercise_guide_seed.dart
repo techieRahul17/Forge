@@ -20,7 +20,7 @@ abstract final class ExerciseGuideSeed {
       mechanic: Mechanic.compound,
       difficulty: Difficulty.intermediate,
       demo: 'bench_press',
-      tempo: '2s down · 1s up',
+      tempo: '2s down, 1s up',
       steps: [
         'Lie on the bench with your eyes under the bar and feet flat on the floor.',
         'Grip slightly wider than shoulder width, pull your shoulder blades back and down.',
@@ -44,7 +44,7 @@ abstract final class ExerciseGuideSeed {
       secondary: [Muscle.triceps],
       mechanic: Mechanic.compound,
       demo: 'incline_press',
-      tempo: '2s down · 1s up',
+      tempo: '2s down, 1s up',
       steps: [
         'Set the bench to 30–45° and sit back with a dumbbell on each thigh.',
         'Kick the dumbbells up as you lie back, holding them beside your upper chest.',
@@ -56,7 +56,7 @@ abstract final class ExerciseGuideSeed {
         'Keep your shoulder blades pinned to the pad',
       ],
       mistakes: [
-        'Setting the bench too steep — it turns into a shoulder press',
+        'Setting the bench too steep. It turns into a shoulder press',
         'Clanging the dumbbells together at the top',
       ],
     ),
@@ -66,7 +66,7 @@ abstract final class ExerciseGuideSeed {
       secondary: [Muscle.frontDelts],
       mechanic: Mechanic.isolation,
       demo: 'cable_fly',
-      tempo: '2s open · 1s squeeze',
+      tempo: '2s open, 1s squeeze',
       steps: [
         'Set both pulleys at shoulder height and take a handle in each hand.',
         'Step forward into a staggered stance with a soft bend in your elbows.',
@@ -85,7 +85,7 @@ abstract final class ExerciseGuideSeed {
       secondary: [Muscle.triceps, Muscle.frontDelts, Muscle.abs],
       mechanic: Mechanic.compound,
       demo: 'pushup',
-      tempo: '2s down · 1s up',
+      tempo: '2s down, 1s up',
       steps: [
         'Start in a high plank with hands just wider than shoulders.',
         'Brace your core and squeeze your glutes so your body is one straight line.',
@@ -111,7 +111,7 @@ abstract final class ExerciseGuideSeed {
       mechanic: Mechanic.compound,
       difficulty: Difficulty.advanced,
       demo: 'deadlift',
-      tempo: '1s up · 2s down',
+      tempo: '1s up, 2s down',
       steps: [
         'Stand with the bar over your midfoot, feet hip-width apart.',
         'Hinge down and grip the bar just outside your legs.',
@@ -136,7 +136,7 @@ abstract final class ExerciseGuideSeed {
       mechanic: Mechanic.compound,
       difficulty: Difficulty.intermediate,
       demo: 'pullup',
-      tempo: '1s up · 2s down',
+      tempo: '1s up, 2s down',
       steps: [
         'Hang from the bar with an overhand grip slightly wider than your shoulders.',
         'Pull your shoulders down away from your ears to start.',
@@ -145,7 +145,7 @@ abstract final class ExerciseGuideSeed {
       ],
       tips: [
         'Can\'t do one yet? Use a band or do slow negatives',
-        'Keep your legs still — no kipping',
+        'Keep your legs still. No kipping',
       ],
       mistakes: [
         'Half reps that never reach straight arms',
@@ -160,7 +160,7 @@ abstract final class ExerciseGuideSeed {
       mechanic: Mechanic.compound,
       difficulty: Difficulty.intermediate,
       demo: 'barbell_row',
-      tempo: '1s up · 2s down',
+      tempo: '1s up, 2s down',
       steps: [
         'Hold the bar at hip height with a shoulder-width grip.',
         'Hinge forward until your torso is roughly 45° or lower, knees soft.',
@@ -180,7 +180,7 @@ abstract final class ExerciseGuideSeed {
       secondary: [Muscle.biceps, Muscle.upperBack],
       mechanic: Mechanic.compound,
       demo: 'lat_pulldown',
-      tempo: '1s down · 2s up',
+      tempo: '1s down, 2s up',
       steps: [
         'Sit with your thighs locked under the pads and grab the bar wider than your shoulders.',
         'Lean back slightly and lift your chest.',
@@ -200,7 +200,7 @@ abstract final class ExerciseGuideSeed {
       secondary: [Muscle.biceps, Muscle.rearDelts],
       mechanic: Mechanic.compound,
       demo: 'seated_row',
-      tempo: '1s pull · 2s return',
+      tempo: '1s pull, 2s return',
       steps: [
         'Sit with your feet on the platform and knees slightly bent.',
         'Grab the handle with straight arms and sit tall.',
@@ -219,7 +219,7 @@ abstract final class ExerciseGuideSeed {
       mechanic: Mechanic.compound,
       difficulty: Difficulty.intermediate,
       demo: 'squat',
-      tempo: '2s down · 1s up',
+      tempo: '2s down, 1s up',
       steps: [
         'Set the bar on your upper back, not your neck, and step out of the rack.',
         'Stand with feet shoulder-width apart, toes turned out slightly.',
@@ -236,7 +236,7 @@ abstract final class ExerciseGuideSeed {
       secondary: [Muscle.hamstrings, Muscle.adductors],
       mechanic: Mechanic.compound,
       demo: 'leg_press',
-      tempo: '2s down · 1s up',
+      tempo: '2s down, 1s up',
       steps: [
         'Sit with your back flat on the pad and feet shoulder-width on the platform.',
         'Release the safeties and straighten your legs without locking the knees.',
@@ -256,7 +256,7 @@ abstract final class ExerciseGuideSeed {
       mechanic: Mechanic.compound,
       difficulty: Difficulty.intermediate,
       demo: 'rdl',
-      tempo: '3s down · 1s up',
+      tempo: '3s down, 1s up',
       steps: [
         'Stand tall holding the bar at your hips, knees slightly soft.',
         'Push your hips back and let the bar slide down your thighs.',
@@ -264,7 +264,7 @@ abstract final class ExerciseGuideSeed {
         'Drive your hips forward to stand back up.',
       ],
       tips: [
-        'It\'s a hip hinge, not a squat — knees barely move',
+        'It\'s a hip hinge, not a squat. Knees barely move',
         'Keep the bar touching your legs',
       ],
       mistakes: ['Rounding the back to reach lower', 'Bending the knees too much'],
@@ -291,7 +291,7 @@ abstract final class ExerciseGuideSeed {
       secondary: [Muscle.calves],
       mechanic: Mechanic.isolation,
       demo: 'leg_curl',
-      tempo: '1s up · 3s down',
+      tempo: '1s up, 3s down',
       steps: [
         'Lie face down with the pad just above your heels and knees just off the bench.',
         'Hold the handles and press your hips into the bench.',
@@ -309,7 +309,7 @@ abstract final class ExerciseGuideSeed {
       primary: [Muscle.calves],
       mechanic: Mechanic.isolation,
       demo: 'calf_raise',
-      tempo: '1s up · 1s pause · 2s down',
+      tempo: '1s up, 1s pause, 2s down',
       steps: [
         'Stand with the balls of your feet on the platform and heels hanging off.',
         'Lower your heels until you feel a deep calf stretch.',
@@ -331,7 +331,7 @@ abstract final class ExerciseGuideSeed {
       mechanic: Mechanic.compound,
       difficulty: Difficulty.intermediate,
       demo: 'ohp',
-      tempo: '1s up · 2s down',
+      tempo: '1s up, 2s down',
       steps: [
         'Hold the bar on your upper chest with hands just outside your shoulders.',
         'Squeeze your glutes and brace your core.',
@@ -339,7 +339,7 @@ abstract final class ExerciseGuideSeed {
         'Push your head through at the top so the bar is over your midfoot.',
         'Lower back to your upper chest under control.',
       ],
-      tips: ['Keep forearms vertical under the bar', 'Ribs down — don\'t lean back'],
+      tips: ['Keep forearms vertical under the bar', 'Ribs down. Don\'t lean back'],
       mistakes: ['Arching the lower back', 'Pressing the bar forward instead of straight up'],
     ),
     ExerciseGuide(
@@ -348,7 +348,7 @@ abstract final class ExerciseGuideSeed {
       secondary: [Muscle.traps],
       mechanic: Mechanic.isolation,
       demo: 'lateral_raise',
-      tempo: '1s up · 2s down',
+      tempo: '1s up, 2s down',
       steps: [
         'Stand with a light dumbbell in each hand at your sides.',
         'With a soft bend in your elbows, raise your arms out to the sides.',
@@ -356,7 +356,7 @@ abstract final class ExerciseGuideSeed {
         'Lower slowly back to your sides.',
       ],
       tips: [
-        'Lighter than you think — this is a precision lift',
+        'Lighter than you think. This is a precision lift',
         'Imagine pushing your hands out to the walls',
       ],
       mistakes: ['Shrugging the weight up with the traps', 'Swinging the body for momentum'],
@@ -367,7 +367,7 @@ abstract final class ExerciseGuideSeed {
       secondary: [Muscle.traps, Muscle.biceps],
       mechanic: Mechanic.isolation,
       demo: 'face_pull',
-      tempo: '1s pull · 1s hold · 2s return',
+      tempo: '1s pull, 1s hold, 2s return',
       steps: [
         'Set a rope on the cable at upper-chest to face height.',
         'Grab the rope with thumbs pointing back and step back to tension.',
@@ -376,7 +376,7 @@ abstract final class ExerciseGuideSeed {
       ],
       tips: [
         'Elbows high, finish like a double-biceps pose',
-        'Great for healthy shoulders — do them often',
+        'Great for healthy shoulders. Do them often',
       ],
       mistakes: ['Pulling to the chest with low elbows', 'Leaning back to move more weight'],
     ),
@@ -388,14 +388,14 @@ abstract final class ExerciseGuideSeed {
       secondary: [Muscle.forearms],
       mechanic: Mechanic.isolation,
       demo: 'curl',
-      tempo: '1s up · 2s down',
+      tempo: '1s up, 2s down',
       steps: [
         'Stand tall holding the bar with an underhand, shoulder-width grip.',
         'Pin your elbows to your sides.',
         'Curl the bar up toward your shoulders without moving your elbows.',
         'Squeeze at the top, then lower all the way down.',
       ],
-      tips: ['Full extension at the bottom every rep', 'Control the lowering — no dropping'],
+      tips: ['Full extension at the bottom every rep', 'Control the lowering. No dropping'],
       mistakes: ['Swinging the hips to throw the weight up', 'Elbows drifting forward'],
     ),
     ExerciseGuide(
@@ -403,7 +403,7 @@ abstract final class ExerciseGuideSeed {
       primary: [Muscle.biceps, Muscle.forearms],
       mechanic: Mechanic.isolation,
       demo: 'curl',
-      tempo: '1s up · 2s down',
+      tempo: '1s up, 2s down',
       steps: [
         'Hold a dumbbell in each hand with palms facing each other.',
         'Keep your elbows at your sides.',
@@ -411,7 +411,7 @@ abstract final class ExerciseGuideSeed {
         'Lower slowly to straight arms.',
       ],
       tips: [
-        'Builds the brachialis — makes arms look thicker',
+        'Builds the brachialis. Makes arms look thicker',
         'Alternate arms if form breaks down',
       ],
       mistakes: ['Rotating the wrists into a regular curl', 'Using momentum'],
@@ -421,7 +421,7 @@ abstract final class ExerciseGuideSeed {
       primary: [Muscle.triceps],
       mechanic: Mechanic.isolation,
       demo: 'pushdown',
-      tempo: '1s down · 2s up',
+      tempo: '1s down, 2s up',
       steps: [
         'Set a bar or rope at the top of the cable and grip it overhand.',
         'Tuck your elbows to your sides and lean forward slightly.',
@@ -437,7 +437,7 @@ abstract final class ExerciseGuideSeed {
       mechanic: Mechanic.isolation,
       difficulty: Difficulty.intermediate,
       demo: 'skullcrusher',
-      tempo: '2s down · 1s up',
+      tempo: '2s down, 1s up',
       steps: [
         'Lie on a bench holding the bar over your chest with arms straight.',
         'Tilt your arms slightly back toward your head.',
@@ -464,7 +464,7 @@ abstract final class ExerciseGuideSeed {
       ],
       tips: [
         'Tuck your pelvis slightly to feel your abs work harder',
-        'Quality over time — stop when form breaks',
+        'Quality over time. Stop when form breaks',
       ],
       mistakes: ['Hips sagging', 'Hips piked high', 'Holding your breath'],
     ),
@@ -475,7 +475,7 @@ abstract final class ExerciseGuideSeed {
       mechanic: Mechanic.isolation,
       difficulty: Difficulty.advanced,
       demo: 'hanging_leg_raise',
-      tempo: '1s up · 2s down',
+      tempo: '1s up, 2s down',
       steps: [
         'Hang from a bar with an overhand grip and shoulders engaged.',
         'Keeping your legs together, raise them in front of you.',
@@ -494,14 +494,14 @@ abstract final class ExerciseGuideSeed {
       secondary: [Muscle.obliques],
       mechanic: Mechanic.isolation,
       demo: 'cable_crunch',
-      tempo: '1s down · 1s squeeze · 2s up',
+      tempo: '1s down, 1s squeeze, 2s up',
       steps: [
         'Kneel facing a high cable holding a rope beside your head.',
         'Keep your hips still and above your knees.',
         'Crunch down by curling your ribs toward your hips.',
         'Squeeze your abs at the bottom, then return slowly.',
       ],
-      tips: ['Round your spine — that is the movement', 'Hips stay fixed the whole time'],
+      tips: ['Round your spine. That is the movement', 'Hips stay fixed the whole time'],
       mistakes: ['Sitting back onto your heels and using bodyweight', 'Pulling with the arms'],
     ),
 
@@ -536,10 +536,10 @@ abstract final class ExerciseGuideSeed {
         'Set the seat so your knee is slightly bent at the bottom of the pedal stroke.',
         'Hold the handlebars lightly with a flat back.',
         'Pedal in smooth circles, pushing down and pulling through.',
-        'Adjust resistance to match the workout — easy, tempo or sprint.',
+        'Adjust resistance to match the workout: easy, tempo or sprint.',
       ],
       tips: ['Seat at hip height when standing next to the bike', 'Keep your upper body relaxed'],
-      mistakes: ['Seat too low — hard on the knees', 'Bouncing in the saddle at high cadence'],
+      mistakes: ['Seat too low. Hard on the knees', 'Bouncing in the saddle at high cadence'],
     ),
     ExerciseGuide(
       exerciseId: 'rowing',
@@ -548,7 +548,7 @@ abstract final class ExerciseGuideSeed {
       mechanic: Mechanic.cardio,
       difficulty: Difficulty.intermediate,
       demo: 'row_erg',
-      tempo: '1 count drive · 2 count recovery',
+      tempo: '1 count drive, 2 count recovery',
       steps: [
         'Strap your feet in and grab the handle with straight arms.',
         'Catch: shins vertical, leaning slightly forward.',
@@ -568,7 +568,7 @@ abstract final class ExerciseGuideSeed {
       steps: [
         'Hold the handles at hip height with elbows close to your sides.',
         'Turn the rope with your wrists, not your arms.',
-        'Jump just high enough for the rope to pass — about 2–3 cm.',
+        'Jump just high enough for the rope to pass, about 2–3 cm.',
         'Land softly on the balls of your feet.',
       ],
       tips: [
@@ -595,7 +595,7 @@ abstract final class ExerciseGuideSeed {
         'Lean slightly forward from the ankles, not the waist',
       ],
       mistakes: [
-        'Holding the rails — it cuts the calorie burn a lot',
+        'Holding the rails. It cuts the calorie burn a lot',
         'Leaning back on a steep incline',
       ],
     ),
@@ -633,7 +633,7 @@ abstract final class ExerciseGuideSeed {
         'Snap your hips forward to swing the bell up to chest height.',
         'Let it fall back between your legs and go straight into the next rep.',
       ],
-      tips: ['Your arms are ropes — the hips do the work', 'Squeeze glutes hard at the top'],
+      tips: ['Your arms are ropes. The hips do the work', 'Squeeze glutes hard at the top'],
       mistakes: [
         'Squatting instead of hinging',
         'Lifting the bell with the shoulders',

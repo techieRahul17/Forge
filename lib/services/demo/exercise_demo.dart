@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -946,7 +947,7 @@ class ExerciseDemoPainter extends CustomPainter {
        super(repaint: progress);
 
   final DemoMotion motion;
-  final Animation<double> progress;
+  final ValueListenable<double> progress;
   final Color accent;
   final bool dark;
   final _Highlights _hl;
@@ -978,12 +979,12 @@ class ExerciseDemoPainter extends CustomPainter {
   }
 
   List<Offset> _propPoints(_Skeleton s) => [
-        if (motion.platform != null) ...[
-          motion.platform!.topLeft,
-          motion.platform!.bottomRight,
-          if (motion.platformStyle == PlatformStyle.chair)
-            motion.platform!.topLeft - const Offset(0, 0.32),
-        ],
+    if (motion.platform != null) ...[
+      motion.platform!.topLeft,
+      motion.platform!.bottomRight,
+      if (motion.platformStyle == PlatformStyle.chair)
+        motion.platform!.topLeft - const Offset(0, 0.32),
+    ],
     if (motion.props.contains(DemoProp.barbell)) ...[
       s.handN + const Offset(0.1, 0.1),
       s.handN - const Offset(0.1, 0.1),
@@ -1026,9 +1027,9 @@ class ExerciseDemoPainter extends CustomPainter {
     final phase = progress.value;
     final s = _Skeleton(motion.poseAt(phase), motion);
 
-    final ink = dark ? const Color(0xFFE9EDF5) : const Color(0xFF2A3040);
-    final inkFar = dark ? const Color(0xFF6B7489) : const Color(0xFFA3AABB);
-    final propC = dark ? const Color(0xFF8A93A8) : const Color(0xFF6A7286);
+    final ink = dark ? const Color(0xFFF2F2F2) : const Color(0xFF2B2B2B);
+    final inkFar = dark ? const Color(0xFF707070) : const Color(0xFFA6A6A6);
+    final propC = dark ? const Color(0xFF909090) : const Color(0xFF6E6E6E);
     final hot = accent;
     final warm = Color.lerp(ink, accent, 0.55)!;
 
@@ -1077,9 +1078,8 @@ class ExerciseDemoPainter extends CustomPainter {
 
     // A bar racked on the back or pressed past the face sits behind the head
     // in a side view; draw it first so the head stays visible.
-    final barBehind = !front &&
-        motion.props.contains(DemoProp.barbell) &&
-        (s.handN - s.head).distance < 0.17;
+    final barBehind =
+        !front && motion.props.contains(DemoProp.barbell) && (s.handN - s.head).distance < 0.17;
     if (barBehind) _paintBarbell(canvas, s, propC, stroke);
 
     if (!front) {
@@ -1186,18 +1186,40 @@ class ExerciseDemoPainter extends CustomPainter {
         case PlatformStyle.box:
           final r = RRect.fromRectAndRadius(plat, const Radius.circular(0.02));
           canvas.drawRRect(r, Paint()..color = soft.withValues(alpha: 0.35));
-          canvas.drawLine(plat.topLeft + const Offset(0.01, 0), plat.topRight - const Offset(0.01, 0),
-              stroke(c, 0.022));
+          canvas.drawLine(
+            plat.topLeft + const Offset(0.01, 0),
+            plat.topRight - const Offset(0.01, 0),
+            stroke(c, 0.022),
+          );
         case PlatformStyle.chair:
           canvas.drawLine(plat.topLeft, plat.topRight, stroke(c, 0.04));
-          canvas.drawLine(plat.topLeft + const Offset(0.015, 0), Offset(plat.left + 0.015, 0), stroke(soft, 0.022));
-          canvas.drawLine(plat.topRight - const Offset(0.015, 0), Offset(plat.right - 0.015, 0), stroke(soft, 0.022));
-          canvas.drawLine(plat.topLeft + const Offset(0.015, 0), plat.topLeft + const Offset(0.015, -0.32),
-              stroke(soft, 0.03));
+          canvas.drawLine(
+            plat.topLeft + const Offset(0.015, 0),
+            Offset(plat.left + 0.015, 0),
+            stroke(soft, 0.022),
+          );
+          canvas.drawLine(
+            plat.topRight - const Offset(0.015, 0),
+            Offset(plat.right - 0.015, 0),
+            stroke(soft, 0.022),
+          );
+          canvas.drawLine(
+            plat.topLeft + const Offset(0.015, 0),
+            plat.topLeft + const Offset(0.015, -0.32),
+            stroke(soft, 0.03),
+          );
         case PlatformStyle.table:
           canvas.drawLine(plat.topLeft, plat.topRight, stroke(c, 0.035));
-          canvas.drawLine(Offset(plat.right - 0.03, plat.top), Offset(plat.right - 0.03, 0), stroke(soft, 0.024));
-          canvas.drawLine(Offset(plat.left + 0.18, plat.top), Offset(plat.left + 0.18, 0), stroke(soft, 0.024));
+          canvas.drawLine(
+            Offset(plat.right - 0.03, plat.top),
+            Offset(plat.right - 0.03, 0),
+            stroke(soft, 0.024),
+          );
+          canvas.drawLine(
+            Offset(plat.left + 0.18, plat.top),
+            Offset(plat.left + 0.18, 0),
+            stroke(soft, 0.024),
+          );
         case PlatformStyle.wall:
           canvas.drawRect(plat, Paint()..color = soft.withValues(alpha: 0.3));
           canvas.drawLine(plat.topRight, plat.bottomRight, stroke(c, 0.012));
@@ -1333,7 +1355,11 @@ class ExerciseDemoPainter extends CustomPainter {
   void _paintBarbell(Canvas canvas, _Skeleton s, Color c, Paint Function(Color, double) stroke) {
     if (!motion.props.contains(DemoProp.barbell)) return;
     if (motion.view == DemoView.front) {
-      canvas.drawLine(s.handF - const Offset(0.2, 0), s.handN + const Offset(0.2, 0), stroke(c, 0.02));
+      canvas.drawLine(
+        s.handF - const Offset(0.2, 0),
+        s.handN + const Offset(0.2, 0),
+        stroke(c, 0.02),
+      );
       return;
     }
     canvas.drawCircle(s.handN, 0.098, Paint()..color = c.withValues(alpha: 0.92));
@@ -1397,13 +1423,17 @@ class ExerciseDemoPainter extends CustomPainter {
       canvas.drawArc(oval, a - 0.55, 1.1, false, stroke(accent, 0.014));
       // Handle-to-loop link so the rope visibly comes from the hands.
       final p = s.hip + Offset(0.24 * math.cos(a), 0.56 * math.sin(a));
-      canvas.drawLine(s.handN, Offset.lerp(s.handN, p, 0.25)!, stroke(accent.withValues(alpha: 0.6), 0.01));
+      canvas.drawLine(
+        s.handN,
+        Offset.lerp(s.handN, p, 0.25)!,
+        stroke(accent.withValues(alpha: 0.6), 0.01),
+      );
     }
   }
 
   @override
   bool shouldRepaint(covariant ExerciseDemoPainter old) =>
-      old.motion != motion || old.accent != accent || old.dark != dark;
+      old.motion != motion || old.progress != progress || old.accent != accent || old.dark != dark;
 }
 
 /// Plays an exercise demo. With [playing] false it shows a still frame, which
@@ -1418,6 +1448,7 @@ class ExerciseDemo extends StatefulWidget {
     this.speed = 1.0,
     this.accent,
     this.stillPhase = 0.55,
+    this.drive,
   });
 
   final String demoId;
@@ -1429,6 +1460,10 @@ class ExerciseDemo extends StatefulWidget {
 
   /// Frame shown when not playing (0..1 through the loop).
   final double stillPhase;
+
+  /// Takes over the clock (0..1 through the loop), so the follow-along player
+  /// can keep the figure in time with its rep counter.
+  final ValueListenable<double>? drive;
 
   @override
   State<ExerciseDemo> createState() => _ExerciseDemoState();
@@ -1460,7 +1495,7 @@ class _ExerciseDemoState extends State<ExerciseDemo> with SingleTickerProviderSt
     _c.duration = Duration(milliseconds: ms);
     final reduce =
         WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
-    if (widget.playing && !reduce) {
+    if (widget.drive == null && widget.playing && !reduce) {
       _c.repeat();
     } else {
       _c.stop();
@@ -1482,8 +1517,8 @@ class _ExerciseDemoState extends State<ExerciseDemo> with SingleTickerProviderSt
       child: CustomPaint(
         painter: ExerciseDemoPainter(
           motion: m,
-          progress: _c,
-          accent: widget.accent ?? AppColors.voltInk,
+          progress: widget.drive ?? _c,
+          accent: widget.accent ?? AppColors.limeInk,
           dark: Theme.of(context).brightness == Brightness.dark,
           primary: widget.primary,
           secondary: widget.secondary,

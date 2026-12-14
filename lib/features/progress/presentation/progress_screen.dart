@@ -43,133 +43,145 @@ class ProgressScreen extends ConsumerWidget {
         slivers: [
           SliverAppBar(
             pinned: true,
-            backgroundColor: AppColors.void0.withValues(alpha: 0.9),
+            backgroundColor: AppColors.void0,
             title: const Text('Progress'),
           ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, 100),
-            sliver: SliverList.list(children: [
-              if (spec != null)
-                GdCard(
-                  accent: AppColors.aqua,
-                  child: Row(
-                    children: [
-                      AvatarView(spec: spec, size: 110, showAura: false),
-                      Gap.w16,
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('CURRENT', style: AppType.overline()),
-                            Gap.h4,
-                            Text(
-                              Fmt.weight(latest?.weightKg ?? profile.weightKg),
-                              style: AppType.metric(30, c: AppColors.textHi),
-                            ),
-                            Gap.h8,
-                            if (delta != null)
-                              Text(
-                                '${Fmt.signed(delta)} kg in 30 days',
-                                style: AppType.body(13,
-                                    w: FontWeight.w700,
-                                    c: delta <= 0 ? AppColors.volt : AppColors.ember),
-                              )
-                            else
-                              Text('Log a second weigh-in to see the trend',
-                                  style: Theme.of(context).textTheme.bodySmall),
-                            if (profile.targetWeightKg != null) ...[
+            sliver: SliverList.list(
+              children: [
+                if (spec != null)
+                  GdCard(
+                    child: Row(
+                      children: [
+                        AvatarView(spec: spec, size: 110),
+                        Gap.w16,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Current', style: AppType.label()),
                               Gap.h4,
-                              Text('Target ${Fmt.weight(profile.targetWeightKg!)}',
-                                  style: AppType.overline()),
+                              Text(
+                                Fmt.weight(latest?.weightKg ?? profile.weightKg),
+                                style: AppType.metric(30, c: AppColors.textHi),
+                              ),
+                              Gap.h8,
+                              if (delta != null)
+                                Text(
+                                  '${Fmt.signed(delta)} kg in 30 days',
+                                  style: AppType.body(
+                                    13,
+                                    w: FontWeight.w700,
+                                    c: delta <= 0 ? AppColors.limeInk : AppColors.pinkInk,
+                                  ),
+                                )
+                              else
+                                Text(
+                                  'Log a second weigh-in to see the trend',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              if (profile.targetWeightKg != null) ...[
+                                Gap.h4,
+                                Text(
+                                  'Target ${Fmt.weight(profile.targetWeightKg!)}',
+                                  style: AppType.label(),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
+                Gap.h12,
+                GdButton(
+                  label: 'Log a weigh-in',
+                  icon: Icons.monitor_weight_rounded,
+                  expanded: true,
+                  accent: AppColors.lime,
+                  onPressed: () => _weighInSheet(context, ref, profile.weightKg),
                 ),
-              Gap.h12,
-              GdButton(
-                label: 'Log a weigh-in',
-                icon: Icons.monitor_weight_rounded,
-                expanded: true,
-                accent: AppColors.aqua,
-                onPressed: () => _weighInSheet(context, ref, profile.weightKg),
-              ),
-              Gap.h24,
+                Gap.h24,
 
-              const GdSectionHeader(
-                  title: 'Body weight', subtitle: 'Last 90 days of weigh-ins'),
-              _LineChartCard(
-                points: weight,
-                color: AppColors.aqua,
-                emptyMessage: 'Weigh in a few times and the trend appears here.',
-                unit: 'kg',
-              ),
-              Gap.h24,
+                const GdSectionHeader(title: 'Body weight', subtitle: 'Last 90 days of weigh-ins'),
+                _LineChartCard(
+                  points: weight,
+                  color: AppColors.lime,
+                  emptyMessage: 'Weigh in a few times and the trend appears here.',
+                  unit: 'kg',
+                ),
+                Gap.h24,
 
-              const GdSectionHeader(
-                  title: 'Training volume', subtitle: 'Daily kg moved, last 30 days'),
-              _BarChartCard(points: volume, color: AppColors.volt, unit: 'kg'),
-              Gap.h24,
+                const GdSectionHeader(
+                  title: 'Training volume',
+                  subtitle: 'Daily kg moved, last 30 days',
+                ),
+                _BarChartCard(points: volume, color: AppColors.lime, unit: 'kg'),
+                Gap.h24,
 
-              const GdSectionHeader(
-                  title: 'Energy balance', subtitle: 'Eaten vs burned in training'),
-              _DualLineCard(eaten: eaten, burned: burn),
-              Gap.h24,
+                const GdSectionHeader(
+                  title: 'Energy balance',
+                  subtitle: 'Eaten vs burned in training',
+                ),
+                _DualLineCard(eaten: eaten, burned: burn),
+                Gap.h24,
 
-              const GdSectionHeader(
-                  title: 'Weekly balance', subtitle: 'Sets per muscle group, last 7 days'),
-              _SplitCard(split: split),
-              Gap.h24,
+                const GdSectionHeader(
+                  title: 'Weekly balance',
+                  subtitle: 'Sets per muscle group, last 7 days',
+                ),
+                _SplitCard(split: split),
+                Gap.h24,
 
-              const GdSectionHeader(title: 'Milestones'),
-              Row(
-                children: [
-                  Expanded(
-                    child: GdStatTile(
-                      label: 'Longest streak',
-                      value: '${stats.longestStreak}',
-                      unit: 'days',
-                      accent: AppColors.rose,
-                      dense: true,
+                const GdSectionHeader(title: 'Milestones'),
+                Row(
+                  children: [
+                    Expanded(
+                      child: GdStatTile(
+                        label: 'Longest streak',
+                        value: '${stats.longestStreak}',
+                        unit: 'days',
+                        accent: AppColors.pink,
+                        dense: true,
+                      ),
                     ),
-                  ),
-                  Gap.w12,
-                  Expanded(
-                    child: GdStatTile(
-                      label: 'Total reps',
-                      value: Fmt.compact(stats.totalReps),
-                      accent: AppColors.plasma,
-                      dense: true,
+                    Gap.w12,
+                    Expanded(
+                      child: GdStatTile(
+                        label: 'Total reps',
+                        value: Fmt.compact(stats.totalReps),
+                        accent: AppColors.pink,
+                        dense: true,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              Gap.h12,
-              Row(
-                children: [
-                  Expanded(
-                    child: GdStatTile(
-                      label: 'Time training',
-                      value: '${(stats.totalMinutes / 60).round()}',
-                      unit: 'hours',
-                      accent: AppColors.volt,
-                      dense: true,
+                  ],
+                ),
+                Gap.h12,
+                Row(
+                  children: [
+                    Expanded(
+                      child: GdStatTile(
+                        label: 'Time training',
+                        value: '${(stats.totalMinutes / 60).round()}',
+                        unit: 'hours',
+                        accent: AppColors.lime,
+                        dense: true,
+                      ),
                     ),
-                  ),
-                  Gap.w12,
-                  Expanded(
-                    child: GdStatTile(
-                      label: 'Burgers burned',
-                      value: Fmt.dec1(stats.burgersBurned),
-                      accent: AppColors.ember,
-                      dense: true,
+                    Gap.w12,
+                    Expanded(
+                      child: GdStatTile(
+                        label: 'Burgers burned',
+                        value: Fmt.dec1(stats.burgersBurned),
+                        accent: AppColors.pink,
+                        dense: true,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ]),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -185,9 +197,9 @@ class ProgressScreen extends ConsumerWidget {
         initialBodyFat: ref.read(latestBodyLogProvider)?.bodyFatPct,
         onSave: (kg, bf, share) async {
           await ref.read(bodyLogsProvider.notifier).record(weightKg: kg, bodyFatPct: bf);
-          await ref.read(profileProvider.notifier).update(
-                (p) => p.copyWith(weightKg: kg, bodyFatPct: bf),
-              );
+          await ref
+              .read(profileProvider.notifier)
+              .update((p) => p.copyWith(weightKg: kg, bodyFatPct: bf));
           if (share) {
             final delta = ref.read(weightDeltaProvider) ?? 0;
             await ref
@@ -223,9 +235,11 @@ class _LineChartCard extends StatelessWidget {
         child: SizedBox(
           height: 120,
           child: Center(
-            child: Text(emptyMessage,
-                style: Theme.of(context).textTheme.bodySmall,
-                textAlign: TextAlign.center),
+            child: Text(
+              emptyMessage,
+              style: Theme.of(context).textTheme.bodySmall,
+              textAlign: TextAlign.center,
+            ),
           ),
         ),
       );
@@ -246,8 +260,7 @@ class _LineChartCard extends StatelessWidget {
             gridData: FlGridData(
               show: true,
               drawVerticalLine: false,
-              getDrawingHorizontalLine: (_) =>
-                  FlLine(color: AppColors.stroke, strokeWidth: 1),
+              getDrawingHorizontalLine: (_) => FlLine(color: AppColors.stroke, strokeWidth: 1),
             ),
             titlesData: FlTitlesData(
               rightTitles: const AxisTitles(),
@@ -257,10 +270,8 @@ class _LineChartCard extends StatelessWidget {
                 sideTitles: SideTitles(
                   showTitles: true,
                   reservedSize: 40,
-                  getTitlesWidget: (v, _) => Text(
-                    '${v.round()}$unit',
-                    style: AppType.body(10, c: AppColors.textLow),
-                  ),
+                  getTitlesWidget: (v, _) =>
+                      Text('${v.round()}$unit', style: AppType.body(10, c: AppColors.textLow)),
                 ),
               ),
             ),
@@ -281,14 +292,6 @@ class _LineChartCard extends StatelessWidget {
                     strokeWidth: 2,
                   ),
                 ),
-                belowBarData: BarAreaData(
-                  show: true,
-                  gradient: LinearGradient(
-                    colors: [color.withValues(alpha: 0.28), color.withValues(alpha: 0)],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                ),
               ),
             ],
           ),
@@ -307,17 +310,17 @@ class _BarChartCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final max = points.isEmpty
-        ? 1.0
-        : points.map((p) => p.y).reduce((a, b) => a > b ? a : b);
+    final max = points.isEmpty ? 1.0 : points.map((p) => p.y).reduce((a, b) => a > b ? a : b);
 
     if (max <= 0) {
       return GdCard(
         child: SizedBox(
           height: 120,
           child: Center(
-            child: Text('No sessions logged in this window.',
-                style: Theme.of(context).textTheme.bodySmall),
+            child: Text(
+              'No sessions logged in this window.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ),
         ),
       );
@@ -338,10 +341,8 @@ class _BarChartCard extends StatelessWidget {
                 sideTitles: SideTitles(
                   showTitles: true,
                   reservedSize: 42,
-                  getTitlesWidget: (v, _) => Text(
-                    Fmt.compact(v),
-                    style: AppType.body(10, c: AppColors.textLow),
-                  ),
+                  getTitlesWidget: (v, _) =>
+                      Text(Fmt.compact(v), style: AppType.body(10, c: AppColors.textLow)),
                 ),
               ),
               bottomTitles: const AxisTitles(),
@@ -364,11 +365,7 @@ class _BarChartCard extends StatelessWidget {
                       toY: p.y,
                       width: 6,
                       borderRadius: BorderRadius.circular(3),
-                      gradient: LinearGradient(
-                        colors: [color.withValues(alpha: 0.45), color],
-                        begin: Alignment.bottomCenter,
-                        end: Alignment.topCenter,
-                      ),
+                      color: color,
                     ),
                   ],
                 ),
@@ -403,8 +400,7 @@ class _DualLineCard extends StatelessWidget {
                 gridData: FlGridData(
                   show: true,
                   drawVerticalLine: false,
-                  getDrawingHorizontalLine: (_) =>
-                      FlLine(color: AppColors.stroke, strokeWidth: 1),
+                  getDrawingHorizontalLine: (_) => FlLine(color: AppColors.stroke, strokeWidth: 1),
                 ),
                 titlesData: FlTitlesData(
                   rightTitles: const AxisTitles(),
@@ -420,10 +416,7 @@ class _DualLineCard extends StatelessWidget {
                   ),
                 ),
                 borderData: FlBorderData(show: false),
-                lineBarsData: [
-                  _series(eaten, AppColors.ember),
-                  _series(burned, AppColors.volt),
-                ],
+                lineBarsData: [_series(eaten, AppColors.pink), _series(burned, AppColors.lime)],
               ),
             ),
           ),
@@ -431,9 +424,9 @@ class _DualLineCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: const [
-              _Legend(color: AppColors.ember, label: 'Eaten'),
+              _Legend(color: AppColors.pink, label: 'Eaten'),
               Gap.w24,
-              _Legend(color: AppColors.volt, label: 'Burned in training'),
+              _Legend(color: AppColors.lime, label: 'Burned in training'),
             ],
           ),
         ],
@@ -441,19 +434,14 @@ class _DualLineCard extends StatelessWidget {
     );
   }
 
-  static LineChartBarData _series(List<ChartPoint> points, Color color) =>
-      LineChartBarData(
-        spots: [for (final p in points) FlSpot(p.x, p.y)],
-        isCurved: true,
-        curveSmoothness: 0.25,
-        color: color,
-        barWidth: 2.5,
-        dotData: const FlDotData(show: false),
-        belowBarData: BarAreaData(
-          show: true,
-          color: color.withValues(alpha: 0.10),
-        ),
-      );
+  static LineChartBarData _series(List<ChartPoint> points, Color color) => LineChartBarData(
+    spots: [for (final p in points) FlSpot(p.x, p.y)],
+    isCurved: true,
+    curveSmoothness: 0.25,
+    color: color,
+    barWidth: 2.5,
+    dotData: const FlDotData(show: false),
+  );
 }
 
 class _Legend extends StatelessWidget {
@@ -473,7 +461,10 @@ class _Legend extends StatelessWidget {
           decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(2)),
         ),
         Gap.w8,
-        Text(label, style: AppType.body(11.5, w: FontWeight.w600, c: AppColors.textMid)),
+        Text(
+          label,
+          style: AppType.body(11.5, w: FontWeight.w600, c: AppColors.textMid),
+        ),
       ],
     );
   }
@@ -494,8 +485,10 @@ class _SplitCard extends StatelessWidget {
         child: SizedBox(
           height: 100,
           child: Center(
-            child: Text('Train this week and the balance shows up here.',
-                style: Theme.of(context).textTheme.bodySmall),
+            child: Text(
+              'Train this week and the balance shows up here.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ),
         ),
       );
@@ -512,7 +505,7 @@ class _SplitCard extends StatelessWidget {
                 label: e.key.label,
                 value: e.value.toDouble(),
                 target: max.toDouble(),
-                color: AppColors.plasma,
+                color: AppColors.pink,
                 unit: 'sets',
               ),
             ),
@@ -525,11 +518,7 @@ class _SplitCard extends StatelessWidget {
 // -------------------------------------------------------------- weigh-in
 
 class _WeighInSheet extends StatefulWidget {
-  const _WeighInSheet({
-    required this.initial,
-    required this.initialBodyFat,
-    required this.onSave,
-  });
+  const _WeighInSheet({required this.initial, required this.initialBodyFat, required this.onSave});
 
   final double initial;
   final double? initialBodyFat;
@@ -554,34 +543,52 @@ class _WeighInSheetState extends State<_WeighInSheet> {
         children: [
           Text('Weigh-in', style: Theme.of(context).textTheme.headlineMedium),
           Gap.h4,
-          Text('Same time of day, same conditions — that is what makes the trend real.',
-              style: Theme.of(context).textTheme.bodySmall),
+          Text(
+            'Same time of day, same conditions. That is what makes the trend real.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
           Gap.h24,
-          Center(child: Text(Fmt.weight(_kg), style: AppType.metric(42, c: AppColors.aquaInk))),
-          Slider(value: _kg.clamp(30, 200), min: 30, max: 200, onChanged: (v) => setState(() => _kg = v)),
+          Center(
+            child: Text(Fmt.weight(_kg), style: AppType.metric(42, c: AppColors.limeInk)),
+          ),
+          Slider(
+            value: _kg.clamp(30, 200),
+            min: 30,
+            max: 200,
+            onChanged: (v) => setState(() => _kg = v),
+          ),
           Gap.h12,
           Row(
             children: [
-              Text('BODY FAT', style: AppType.overline()),
+              Text('Body fat', style: AppType.label()),
               const Spacer(),
-              Text(_bf < 3 ? 'Skip' : '${_bf.round()}%',
-                  style: AppType.body(13, w: FontWeight.w800, c: AppColors.emberInk)),
+              Text(
+                _bf < 3 ? 'Skip' : '${_bf.round()}%',
+                style: AppType.body(13, w: FontWeight.w800, c: AppColors.pinkInk),
+              ),
             ],
           ),
-          Slider(value: _bf.clamp(0, 55), min: 0, max: 55, onChanged: (v) => setState(() => _bf = v)),
+          Slider(
+            value: _bf.clamp(0, 55),
+            min: 0,
+            max: 55,
+            onChanged: (v) => setState(() => _bf = v),
+          ),
           Gap.h8,
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: _share,
             onChanged: (v) => setState(() => _share = v),
-            title: Text('Share progress to your story',
-                style: Theme.of(context).textTheme.bodyLarge),
+            title: Text(
+              'Share progress to your story',
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
           ),
           Gap.h16,
           GdButton(
             label: 'Save weigh-in',
             icon: Icons.check_rounded,
-            accent: AppColors.aqua,
+            accent: AppColors.lime,
             expanded: true,
             onPressed: () => widget.onSave(_kg, _bf < 3 ? null : _bf, _share),
           ),

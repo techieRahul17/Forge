@@ -22,14 +22,12 @@ class AvatarPainter extends CustomPainter {
   const AvatarPainter({
     required this.spec,
     required this.accent,
-    this.showAura = true,
     this.pulse = 0,
     this.detail = true,
   });
 
   final AvatarSpec spec;
   final Color accent;
-  final bool showAura;
 
   /// 0..1 breathing animation phase.
   final double pulse;
@@ -88,16 +86,18 @@ class AvatarPainter extends CustomPainter {
     final lit = Color.lerp(skin, Colors.white, 0.22)!;
 
     final bodyPaint = Paint()
-      ..shader = LinearGradient(
-        colors: [lit, skin, shade],
-        stops: const [0.0, 0.45, 1.0],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ).createShader(Rect.fromLTWH(cx - shoulderHalf * unit, top, shoulderHalf * 2 * unit, figureH));
+      ..shader =
+          LinearGradient(
+            colors: [lit, skin, shade],
+            stops: const [0.0, 0.45, 1.0],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ).createShader(
+            Rect.fromLTWH(cx - shoulderHalf * unit, top, shoulderHalf * 2 * unit, figureH),
+          );
 
     // ---- Ground shadow + aura ----
     _shadow(canvas, p(0, 100.5), hipHalf * unit * 2.1, unit);
-    if (showAura) _aura(canvas, size, cx, top + figureH * 0.42);
 
     // ---------------------------------------------------------------- limbs
     // Far-side limbs first, darkened, so the figure has depth instead of
@@ -120,7 +120,13 @@ class AvatarPainter extends CustomPainter {
             p(side * (hipHalf * 0.45 + offset), 79),
             p(side * (hipHalf * 0.43 + offset), _ankleY),
           ],
-          [thighHalf * 1.12, thighHalf, kneeHalf, calfHalf, ankleHalf].map((v) => v * unit).toList(),
+          [
+            thighHalf * 1.12,
+            thighHalf,
+            kneeHalf,
+            calfHalf,
+            ankleHalf,
+          ].map((v) => v * unit).toList(),
         ),
         paint,
       );
@@ -136,17 +142,33 @@ class AvatarPainter extends CustomPainter {
             p(side * (shoulderHalf * 1.07 + offset), 48.5),
             p(side * (shoulderHalf * 1.07 + offset), 53.5),
           ],
-          [deltHalf, bicepHalf, elbowHalf, foreHalf, wristHalf, wristHalf * 1.35]
-              .map((v) => v * unit)
-              .toList(),
+          [
+            deltHalf,
+            bicepHalf,
+            elbowHalf,
+            foreHalf,
+            wristHalf,
+            wristHalf * 1.35,
+          ].map((v) => v * unit).toList(),
         ),
         paint,
       );
 
       if (isFar) {
         // Torso goes on top of the far limbs and under the near ones.
-        _paintTorso(canvas, p, unit, bodyPaint, neckHalf, shoulderHalf, chestHalf,
-            ribHalf, waistHalf, hipHalf, m);
+        _paintTorso(
+          canvas,
+          p,
+          unit,
+          bodyPaint,
+          neckHalf,
+          shoulderHalf,
+          chestHalf,
+          ribHalf,
+          waistHalf,
+          hipHalf,
+          m,
+        );
       }
     }
 
@@ -171,8 +193,18 @@ class AvatarPainter extends CustomPainter {
 
     // ----------------------------------------------------------- definition
     if (detail) {
-      _definition(canvas, p, unit, chestHalf, waistHalf, hipHalf, thighHalf,
-          bicepHalf, shoulderHalf, deltHalf);
+      _definition(
+        canvas,
+        p,
+        unit,
+        chestHalf,
+        waistHalf,
+        hipHalf,
+        thighHalf,
+        bicepHalf,
+        shoulderHalf,
+        deltHalf,
+      );
       _gear(canvas, p, unit, headHalf, waistHalf, shoulderHalf);
     }
 
@@ -221,13 +253,24 @@ class AvatarPainter extends CustomPainter {
     canvas.save();
     canvas.clipPath(path);
     canvas.drawRect(
-      Rect.fromLTWH(p(0, 0).dx, p(0, _shoulderY).dy, shoulderHalf * unit * 1.2,
-          (_crotchY - _shoulderY) * unit),
+      Rect.fromLTWH(
+        p(0, 0).dx,
+        p(0, _shoulderY).dy,
+        shoulderHalf * unit * 1.2,
+        (_crotchY - _shoulderY) * unit,
+      ),
       Paint()
-        ..shader = LinearGradient(
-          colors: [Colors.transparent, Colors.black.withValues(alpha: 0.20)],
-        ).createShader(Rect.fromLTWH(p(0, 0).dx, p(0, _shoulderY).dy,
-            shoulderHalf * unit * 1.2, (_crotchY - _shoulderY) * unit)),
+        ..shader =
+            LinearGradient(
+              colors: [Colors.transparent, Colors.black.withValues(alpha: 0.20)],
+            ).createShader(
+              Rect.fromLTWH(
+                p(0, 0).dx,
+                p(0, _shoulderY).dy,
+                shoulderHalf * unit * 1.2,
+                (_crotchY - _shoulderY) * unit,
+              ),
+            ),
     );
     canvas.restore();
   }
@@ -312,11 +355,7 @@ class AvatarPainter extends CustomPainter {
 
     // Mouth
     canvas.drawArc(
-      Rect.fromCenter(
-        center: p(0, eyeY + 4.0),
-        width: unit * 2.6,
-        height: unit * 1.9,
-      ),
+      Rect.fromCenter(center: p(0, eyeY + 4.0), width: unit * 2.6, height: unit * 1.9),
       0.25,
       math.pi - 0.5,
       false,
@@ -328,12 +367,7 @@ class AvatarPainter extends CustomPainter {
     );
   }
 
-  void _hair(
-    Canvas canvas,
-    Offset Function(double, double) p,
-    double unit,
-    double hh,
-  ) {
+  void _hair(Canvas canvas, Offset Function(double, double) p, double unit, double hh) {
     final paint = Paint()..color = spec.hair;
     final style = spec.hairStyle.abs() % 6;
 
@@ -416,39 +450,61 @@ class AvatarPainter extends CustomPainter {
     canvas.drawPath(
       shorts,
       Paint()
-        ..shader = LinearGradient(
-          colors: [const Color(0xFF262B39), const Color(0xFF14171F)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ).createShader(Rect.fromLTWH(p(-hipHalf * 1.1, 0).dx, p(0, shortsTop).dy,
-            hipHalf * 2.2 * unit, (shortsBottom - shortsTop) * unit)),
+        ..shader =
+            LinearGradient(
+              colors: [const Color(0xFF262B39), const Color(0xFF14171F)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ).createShader(
+              Rect.fromLTWH(
+                p(-hipHalf * 1.1, 0).dx,
+                p(0, shortsTop).dy,
+                hipHalf * 2.2 * unit,
+                (shortsBottom - shortsTop) * unit,
+              ),
+            ),
     );
 
     // Waistband + a side stripe in the tier accent.
     canvas.drawRect(
-      Rect.fromLTWH(p(-hipHalf * 1.02, shortsTop).dx, p(0, shortsTop).dy,
-          hipHalf * 2.04 * unit, unit * 1.5),
+      Rect.fromLTWH(
+        p(-hipHalf * 1.02, shortsTop).dx,
+        p(0, shortsTop).dy,
+        hipHalf * 2.04 * unit,
+        unit * 1.5,
+      ),
       Paint()..color = accent.withValues(alpha: 0.85),
     );
     for (final s in [-1.0, 1.0]) {
       canvas.drawRect(
-        Rect.fromLTWH(p(s * hipHalf * 0.96, 0).dx - unit * 0.3, p(0, shortsTop + 2).dy,
-            unit * 0.6, unit * (shortsBottom - shortsTop - 4)),
+        Rect.fromLTWH(
+          p(s * hipHalf * 0.96, 0).dx - unit * 0.3,
+          p(0, shortsTop + 2).dy,
+          unit * 0.6,
+          unit * (shortsBottom - shortsTop - 4),
+        ),
         Paint()..color = accent.withValues(alpha: 0.55),
       );
     }
 
     // ---- Top ----
     final topPaint = Paint()
-      ..shader = LinearGradient(
-        colors: [
-          Color.lerp(accent, Colors.white, 0.18)!,
-          Color.lerp(accent, Colors.black, 0.30)!,
-        ],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ).createShader(Rect.fromLTWH(p(-shoulderHalf, 0).dx, p(0, _shoulderY).dy,
-          shoulderHalf * 2 * unit, 24 * unit));
+      ..shader =
+          LinearGradient(
+            colors: [
+              Color.lerp(accent, Colors.white, 0.18)!,
+              Color.lerp(accent, Colors.black, 0.30)!,
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ).createShader(
+            Rect.fromLTWH(
+              p(-shoulderHalf, 0).dx,
+              p(0, _shoulderY).dy,
+              shoulderHalf * 2 * unit,
+              24 * unit,
+            ),
+          );
 
     if (spec.sex == Sex.female) {
       // Sports bra: band plus two straps to the shoulders.
@@ -554,11 +610,7 @@ class AvatarPainter extends CustomPainter {
     }
     // Obliques / the "V"
     for (final s in [-1.0, 1.0]) {
-      canvas.drawLine(
-        p(s * hipHalf * 0.78, 43.5),
-        p(s * hipHalf * 0.26, _crotchY - 0.5),
-        line,
-      );
+      canvas.drawLine(p(s * hipHalf * 0.78, 43.5), p(s * hipHalf * 0.26, _crotchY - 0.5), line);
     }
 
     // Quad sweep + calf split
@@ -578,7 +630,11 @@ class AvatarPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeWidth = unit * 0.55
       ..color = Colors.white.withValues(alpha: 0.10 + strength * 0.14);
-    canvas.drawLine(p(-shoulderHalf * 0.86, _shoulderY + 2), p(-shoulderHalf * 0.94, _shoulderY + 5.5), hi);
+    canvas.drawLine(
+      p(-shoulderHalf * 0.86, _shoulderY + 2),
+      p(-shoulderHalf * 0.94, _shoulderY + 5.5),
+      hi,
+    );
     canvas.drawLine(p(-hipHalf * 0.62, 56), p(-hipHalf * 0.60, 66), hi);
   }
 
@@ -601,7 +657,7 @@ class AvatarPainter extends CustomPainter {
           p(0, 5.0),
           p(-headHalf * 1.00, 6.4),
         ], closed: true),
-        Paint()..color = AppColors.rose,
+        Paint()..color = AppColors.pink,
       );
     }
 
@@ -621,11 +677,11 @@ class AvatarPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = unit * 0.35
-          ..color = AppColors.gold.withValues(alpha: 0.9),
+          ..color = AppColors.lime.withValues(alpha: 0.9),
       );
       canvas.drawRect(
         Rect.fromCenter(center: p(0, _waistY + 2.2), width: unit * 1.8, height: unit * 3.4),
-        Paint()..color = AppColors.gold,
+        Paint()..color = AppColors.lime,
       );
     }
 
@@ -700,21 +756,6 @@ class AvatarPainter extends CustomPainter {
     );
   }
 
-  void _aura(Canvas canvas, Size size, double cx, double cy) {
-    final radius = size.shortestSide * (0.44 + spec.glow * 0.12);
-    canvas.drawCircle(
-      Offset(cx, cy),
-      radius,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            accent.withValues(alpha: 0.24 * spec.glow),
-            accent.withValues(alpha: 0.0),
-          ],
-        ).createShader(Rect.fromCircle(center: Offset(cx, cy), radius: radius)),
-    );
-  }
-
   // ------------------------------------------------------------------ paths
 
   /// A tapered limb: a smooth tube of varying half-width around a spine.
@@ -753,8 +794,7 @@ class AvatarPainter extends CustomPainter {
       return path;
     }
 
-    Offset at(int i) =>
-        closed ? pts[(i % n + n) % n] : pts[i.clamp(0, n - 1)];
+    Offset at(int i) => closed ? pts[(i % n + n) % n] : pts[i.clamp(0, n - 1)];
 
     path.moveTo(pts.first.dx, pts.first.dy);
     final segments = closed ? n : n - 1;
@@ -773,9 +813,5 @@ class AvatarPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant AvatarPainter old) =>
-      old.spec != spec ||
-      old.accent != accent ||
-      old.pulse != pulse ||
-      old.showAura != showAura ||
-      old.detail != detail;
+      old.spec != spec || old.accent != accent || old.pulse != pulse || old.detail != detail;
 }

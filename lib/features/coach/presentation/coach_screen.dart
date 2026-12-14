@@ -73,24 +73,21 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: 0,
+        titleSpacing: Navigator.canPop(context) ? 0 : Gap.lg,
         title: Row(
           children: [
             Container(
               width: 34,
               height: 34,
-              decoration: const BoxDecoration(
-                gradient: AppColors.gPlasma,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.auto_awesome_rounded, size: 17, color: Colors.white),
+              decoration: const BoxDecoration(color: AppColors.pink, shape: BoxShape.circle),
+              child: const Icon(Icons.auto_awesome_rounded, size: 17, color: AppColors.onAccent),
             ),
             Gap.w12,
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Coach', style: AppType.display(16, w: FontWeight.w700)),
-                Text(client.displayName.toUpperCase(), style: AppType.overline()),
+                Text(client.displayName, style: AppType.label()),
               ],
             ),
           ],
@@ -153,13 +150,12 @@ class _CoachScreenState extends ConsumerState<CoachScreen> {
                   ),
                   Gap.w8,
                   IconButton.filled(
-                    style: IconButton.styleFrom(backgroundColor: AppColors.plasma),
+                    style: IconButton.styleFrom(backgroundColor: AppColors.pink),
                     icon: chat.busy
                         ? const SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white),
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                           )
                         : const Icon(Icons.send_rounded, color: Colors.white),
                     onPressed: chat.busy ? null : () => _ask(_input.text),
@@ -187,12 +183,11 @@ class _Message extends StatelessWidget {
       return Align(
         alignment: Alignment.centerRight,
         child: Container(
-          constraints:
-              BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
+          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
           margin: const EdgeInsets.only(bottom: Gap.md),
           padding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.md),
           decoration: BoxDecoration(
-            color: AppColors.volt.withValues(alpha: 0.16),
+            color: AppColors.tint(AppColors.lime),
             borderRadius: const BorderRadius.only(
               topLeft: Radii.md,
               topRight: Radii.md,
@@ -213,11 +208,8 @@ class _Message extends StatelessWidget {
           Container(
             width: 30,
             height: 30,
-            decoration: const BoxDecoration(
-              gradient: AppColors.gPlasma,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.auto_awesome_rounded, size: 15, color: Colors.white),
+            decoration: const BoxDecoration(color: AppColors.pink, shape: BoxShape.circle),
+            child: const Icon(Icons.auto_awesome_rounded, size: 15, color: AppColors.onAccent),
           ),
           Gap.w12,
           Expanded(
@@ -244,11 +236,11 @@ class _TypingDots extends StatefulWidget {
   State<_TypingDots> createState() => _TypingDotsState();
 }
 
-class _TypingDotsState extends State<_TypingDots>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))
-        ..repeat();
+class _TypingDotsState extends State<_TypingDots> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat();
 
   @override
   void dispose() {
@@ -269,15 +261,11 @@ class _TypingDotsState extends State<_TypingDots>
               Padding(
                 padding: const EdgeInsets.only(right: 6),
                 child: Opacity(
-                  opacity: 0.35 +
-                      0.65 * (((_c.value * 3 - i) % 3).clamp(0.0, 1.0)),
+                  opacity: 0.35 + 0.65 * (((_c.value * 3 - i) % 3).clamp(0.0, 1.0)),
                   child: Container(
                     width: 6,
                     height: 6,
-                    decoration: const BoxDecoration(
-                      color: AppColors.plasma,
-                      shape: BoxShape.circle,
-                    ),
+                    decoration: const BoxDecoration(color: AppColors.pink, shape: BoxShape.circle),
                   ),
                 ),
               ),

@@ -86,7 +86,7 @@ extension AuthFailureX on AuthFailure {
     AuthFailure.cancelled => 'Sign-in cancelled.',
     AuthFailure.notConfigured =>
       'Google Sign-In is not set up for this build yet. You can keep going '
-          'with a local account — nothing is lost.',
+          'with a local account. Nothing is lost.',
     AuthFailure.network => 'Could not reach Google. Check your connection and try again.',
     AuthFailure.unknown => 'Sign-in failed. Please try again.',
   };

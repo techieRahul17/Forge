@@ -30,8 +30,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
   @override
   Widget build(BuildContext context) {
     final categories = ref.watch(foodCategoriesProvider);
-    final results =
-        ref.watch(foodSearchProvider((query: _query, category: _category)));
+    final results = ref.watch(foodSearchProvider((query: _query, category: _category)));
     final frequent = ref.watch(frequentFoodsProvider);
 
     return Scaffold(
@@ -58,27 +57,11 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                 for (final c in categories)
                   Padding(
                     padding: const EdgeInsets.only(right: Gap.sm),
-                    child: GestureDetector(
+                    child: GdPill(
+                      label: c,
+                      selected: _category == c,
+                      accent: AppColors.pink,
                       onTap: () => setState(() => _category = c),
-                      child: Container(
-                        padding:
-                            const EdgeInsets.symmetric(horizontal: Gap.md, vertical: Gap.sm),
-                        decoration: BoxDecoration(
-                          color: _category == c
-                              ? AppColors.ember.withValues(alpha: 0.16)
-                              : AppColors.surface,
-                          borderRadius: BorderRadius.circular(99),
-                          border: Border.all(
-                            color: _category == c ? AppColors.ember : AppColors.stroke,
-                          ),
-                        ),
-                        child: Text(
-                          c,
-                          style: AppType.body(12.5,
-                              w: FontWeight.w600,
-                              c: _category == c ? AppColors.ember : AppColors.textMid),
-                        ),
-                      ),
                     ),
                   ),
               ],
@@ -90,28 +73,14 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
               padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.xl),
               children: [
                 if (_query.isEmpty && _category == 'All') ...[
-                  Text('QUICK ADD', style: AppType.overline()),
+                  Text('Quick add', style: AppType.label()),
                   Gap.h8,
                   Wrap(
                     spacing: Gap.sm,
                     runSpacing: Gap.sm,
                     children: [
                       for (final f in frequent)
-                        GestureDetector(
-                          onTap: () => _openPortion(f),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: Gap.md, vertical: Gap.sm),
-                            decoration: BoxDecoration(
-                              color: AppColors.surfaceHi,
-                              borderRadius: BorderRadius.circular(99),
-                              border: Border.all(color: AppColors.stroke),
-                            ),
-                            child: Text(f.name,
-                                style: AppType.body(12.5,
-                                    w: FontWeight.w600, c: AppColors.textHi)),
-                          ),
-                        ),
+                        GdPill(label: f.name, selected: false, onTap: () => _openPortion(f)),
                     ],
                   ),
                   Gap.h24,
@@ -133,7 +102,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                             width: 8,
                             height: 34,
                             decoration: BoxDecoration(
-                              color: f.isVeg ? AppColors.volt : AppColors.rose,
+                              color: f.isVeg ? AppColors.lime : AppColors.pink,
                               borderRadius: BorderRadius.circular(4),
                             ),
                           ),
@@ -142,18 +111,16 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(f.name,
-                                    style: Theme.of(context).textTheme.titleMedium),
+                                Text(f.name, style: Theme.of(context).textTheme.titleMedium),
                                 Text(
-                                  '${f.kcal.round()} kcal · P ${f.proteinG.round()} '
+                                  '${f.kcal.round()} kcal, P ${f.proteinG.round()} '
                                   'C ${f.carbsG.round()} F ${f.fatG.round()} per 100 g',
-                                  style: AppType.overline(),
+                                  style: AppType.label(),
                                 ),
                               ],
                             ),
                           ),
-                          const Icon(Icons.add_circle_outline_rounded,
-                              color: AppColors.ember),
+                          Icon(Icons.add_circle_outline_rounded, color: AppColors.pinkInk),
                         ],
                       ),
                     ),
@@ -189,11 +156,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
 /// Portion picker. Defaults to the food's normal serving, with a slider for
 /// anything else — nobody wants to type grams.
 class _PortionSheet extends StatefulWidget {
-  const _PortionSheet({
-    required this.food,
-    required this.slot,
-    required this.onConfirm,
-  });
+  const _PortionSheet({required this.food, required this.slot, required this.onConfirm});
 
   final FoodItem food;
   final MealSlot slot;
@@ -224,14 +187,13 @@ class _PortionSheetState extends State<_PortionSheet> {
         children: [
           Text(f.name, style: Theme.of(context).textTheme.headlineMedium),
           Gap.h4,
-          Text('Default portion: ${f.servingLabel}',
-              style: Theme.of(context).textTheme.bodySmall),
+          Text('Default portion: ${f.servingLabel}', style: Theme.of(context).textTheme.bodySmall),
           Gap.h24,
           Center(
             child: Column(
               children: [
-                Text('${_grams.round()} g', style: AppType.metric(38, c: AppColors.emberInk)),
-                Text('${(f.kcal * _factor).round()} kcal', style: AppType.overline()),
+                Text('${_grams.round()} g', style: AppType.metric(38, c: AppColors.pinkInk)),
+                Text('${(f.kcal * _factor).round()} kcal', style: AppType.label()),
               ],
             ),
           ),
@@ -263,23 +225,26 @@ class _PortionSheetState extends State<_PortionSheet> {
             children: [
               Expanded(
                 child: _MacroPill(
-                    label: 'Protein',
-                    value: Fmt.grams(f.proteinG * _factor),
-                    color: AppColors.protein),
+                  label: 'Protein',
+                  value: Fmt.grams(f.proteinG * _factor),
+                  color: AppColors.protein,
+                ),
               ),
               Gap.w8,
               Expanded(
                 child: _MacroPill(
-                    label: 'Carbs',
-                    value: Fmt.grams(f.carbsG * _factor),
-                    color: AppColors.carbs),
+                  label: 'Carbs',
+                  value: Fmt.grams(f.carbsG * _factor),
+                  color: AppColors.carbs,
+                ),
               ),
               Gap.w8,
               Expanded(
                 child: _MacroPill(
-                    label: 'Fat',
-                    value: Fmt.grams(f.fatG * _factor),
-                    color: AppColors.fat),
+                  label: 'Fat',
+                  value: Fmt.grams(f.fatG * _factor),
+                  color: AppColors.fat,
+                ),
               ),
             ],
           ),
@@ -287,7 +252,7 @@ class _PortionSheetState extends State<_PortionSheet> {
           GdButton(
             label: 'Add to ${widget.slot.label.toLowerCase()}',
             icon: Icons.check_rounded,
-            accent: AppColors.ember,
+            accent: AppColors.pink,
             expanded: true,
             onPressed: () => widget.onConfirm(_grams),
           ),
@@ -308,15 +273,12 @@ class _MacroPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: Gap.md),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: Radii.rSm,
-      ),
+      decoration: BoxDecoration(color: AppColors.surfaceHi, borderRadius: Radii.rMd),
       child: Column(
         children: [
-          Text(label.toUpperCase(), style: AppType.overline()),
+          Text(label, style: AppType.label()),
           Gap.h4,
-          Text(value, style: AppType.body(14, w: FontWeight.w800, c: color)),
+          Text(value, style: AppType.metric(16, c: AppColors.ink(color))),
         ],
       ),
     );

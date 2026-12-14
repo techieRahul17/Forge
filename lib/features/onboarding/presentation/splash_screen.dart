@@ -62,37 +62,24 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(0, -0.25),
-            radius: 1.1,
-            colors: [
-              AppColors.isDark ? const Color(0xFF16200A) : const Color(0xFFE8F3CE),
-              AppColors.void0,
-            ],
-          ),
-        ),
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const ForgeLogo(size: 112)
-                  .animate()
-                  .scale(duration: 600.ms, curve: Curves.easeOutBack)
-                  .fadeIn(duration: 400.ms),
-              Gap.h24,
-              ForgeWordmark(
-                size: 34,
-                showMark: false,
-              ).animate(delay: 250.ms).fadeIn(duration: 500.ms).slideY(begin: 0.3, end: 0),
-              Gap.h8,
-              Text(
-                Brand.longTagline,
-                style: AppType.body(13, w: FontWeight.w600, c: AppColors.textMid, ls: 1.4),
-              ).animate(delay: 450.ms).fadeIn(duration: 500.ms),
-            ],
-          ),
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ForgeLogo(
+              size: 112,
+            ).animate().scale(duration: 600.ms, curve: Curves.easeOutBack).fadeIn(duration: 400.ms),
+            Gap.h24,
+            ForgeWordmark(
+              size: 34,
+              showMark: false,
+            ).animate(delay: 250.ms).fadeIn(duration: 500.ms).slideY(begin: 0.3, end: 0),
+            Gap.h8,
+            Text(
+              Brand.longTagline,
+              style: AppType.body(13, w: FontWeight.w600, c: AppColors.textMid, ls: 1.4),
+            ).animate(delay: 450.ms).fadeIn(duration: 500.ms),
+          ],
         ),
       ),
     );

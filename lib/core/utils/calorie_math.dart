@@ -9,17 +9,12 @@ import '../../data/seed/exercise_seed.dart';
 /// inflate the burn. Cardio uses logged minutes directly.
 abstract final class CalorieMath {
   /// kcal burned per minute at a given MET and bodyweight.
-  static double kcalPerMinute(double met, double bodyWeightKg) =>
-      met * 3.5 * bodyWeightKg / 200;
+  static double kcalPerMinute(double met, double bodyWeightKg) => met * 3.5 * bodyWeightKg / 200;
 
   /// Assumed seconds of actual effort per resistance set.
   static const secondsPerSet = 45;
 
-  static double forExerciseLog(
-    ExerciseLog log,
-    double bodyWeightKg, {
-    Exercise? exercise,
-  }) {
+  static double forExerciseLog(ExerciseLog log, double bodyWeightKg, {Exercise? exercise}) {
     final ex = exercise ?? ExerciseSeed.byId(log.exerciseId);
     if (ex == null) return 0;
 
@@ -47,7 +42,8 @@ abstract final class CalorieMath {
         total += kcalPerMinute(ex.met, bodyWeightKg) * re.durationMin;
       } else {
         final work = re.sets * secondsPerSet / 60;
-        total += kcalPerMinute(ex.met, bodyWeightKg) * work +
+        total +=
+            kcalPerMinute(ex.met, bodyWeightKg) * work +
             kcalPerMinute(1.6, bodyWeightKg) * (re.sets * re.restSec / 60);
       }
     }
@@ -60,8 +56,7 @@ abstract final class CalorieMath {
     required double kcalEaten,
     required double tdee,
     required double workoutBurn,
-  }) =>
-      kcalEaten - (tdee + workoutBurn);
+  }) => kcalEaten - (tdee + workoutBurn);
 
   /// A 7,700 kcal deficit is roughly one kilogram of fat.
   static double kgFromKcal(double kcal) => kcal / 7700;

@@ -66,98 +66,83 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final googleReady = ref.watch(googleAvailableProvider);
 
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(0, -0.5),
-            radius: 1.2,
-            colors: [
-              AppColors.isDark ? const Color(0xFF16200A) : const Color(0xFFE8F3CE),
-              AppColors.void0,
-            ],
-          ),
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Gap.xl),
-            child: Column(
-              children: [
-                const Spacer(flex: 3),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Gap.xl),
+          child: Column(
+            children: [
+              const Spacer(flex: 3),
 
-                const ForgeLogo(
-                  size: 112,
-                ).animate().scale(duration: 550.ms, curve: Curves.easeOutBack).fadeIn(),
-                Gap.h24,
-                const ForgeWordmark(
-                  size: 36,
-                  showMark: false,
-                ).animate(delay: 180.ms).fadeIn(duration: 450.ms).slideY(begin: 0.25, end: 0),
-                Gap.h12,
-                Text(
-                  'You are the iron.\nTraining is the hammer.',
-                  textAlign: TextAlign.center,
-                  style: AppType.body(15, h: 1.5, w: FontWeight.w600, c: AppColors.textMid),
-                ).animate(delay: 340.ms).fadeIn(duration: 450.ms),
+              const ForgeLogo(
+                size: 112,
+              ).animate().scale(duration: 550.ms, curve: Curves.easeOutBack).fadeIn(),
+              Gap.h24,
+              const ForgeWordmark(
+                size: 36,
+                showMark: false,
+              ).animate(delay: 180.ms).fadeIn(duration: 450.ms).slideY(begin: 0.25, end: 0),
+              Gap.h12,
+              Text(
+                'You are the iron.\nTraining is the hammer.',
+                textAlign: TextAlign.center,
+                style: AppType.body(15, h: 1.5, w: FontWeight.w600, c: AppColors.textMid),
+              ).animate(delay: 340.ms).fadeIn(duration: 450.ms),
 
-                const Spacer(flex: 4),
+              const Spacer(flex: 4),
 
-                if (_error != null) ...[
-                  GdCard(
-                    accent: AppColors.rose,
-                    padding: const EdgeInsets.all(Gap.md),
-                    child: Row(
-                      children: [
-                        Icon(Icons.error_outline_rounded, size: 18, color: AppColors.roseInk),
-                        Gap.w12,
-                        Expanded(
-                          child: Text(_error!, style: Theme.of(context).textTheme.bodySmall),
-                        ),
-                      ],
-                    ),
+              if (_error != null) ...[
+                GdCard(
+                  padding: const EdgeInsets.all(Gap.md),
+                  child: Row(
+                    children: [
+                      Icon(Icons.error_outline_rounded, size: 18, color: AppColors.pinkInk),
+                      Gap.w12,
+                      Expanded(child: Text(_error!, style: Theme.of(context).textTheme.bodySmall)),
+                    ],
                   ),
-                  Gap.h16,
-                ],
-
-                if (googleReady)
-                  _GoogleButton(busy: _busy, onPressed: _busy ? null : _google)
-                else
-                  GdCard(
-                    padding: const EdgeInsets.all(Gap.md),
-                    child: Row(
-                      children: [
-                        Icon(Icons.info_outline_rounded, size: 18, color: AppColors.textMid),
-                        Gap.w12,
-                        Expanded(
-                          child: Text(
-                            'Google Sign-In is not configured for this build. '
-                            'See README → Google Sign-In setup.',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                Gap.h12,
-                GdButton(
-                  label: googleReady ? 'Continue without an account' : 'Get started',
-                  icon: googleReady ? null : Icons.arrow_forward_rounded,
-                  style: googleReady ? GdButtonStyle.ghost : GdButtonStyle.primary,
-                  expanded: true,
-                  loading: _busy && !googleReady,
-                  onPressed: _busy ? null : _guest,
                 ),
-
-                Gap.h24,
-                Text(
-                  'Your training data lives on this device either way. '
-                  'Signing in just names the account.',
-                  textAlign: TextAlign.center,
-                  style: AppType.body(11.5, h: 1.5, c: AppColors.textLow),
-                ),
-                Gap.h24,
+                Gap.h16,
               ],
-            ),
+
+              if (googleReady)
+                _GoogleButton(busy: _busy, onPressed: _busy ? null : _google)
+              else
+                GdCard(
+                  padding: const EdgeInsets.all(Gap.md),
+                  child: Row(
+                    children: [
+                      Icon(Icons.info_outline_rounded, size: 18, color: AppColors.textMid),
+                      Gap.w12,
+                      Expanded(
+                        child: Text(
+                          'Google Sign-In is not configured for this build. '
+                          'See README → Google Sign-In setup.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+              Gap.h12,
+              GdButton(
+                label: googleReady ? 'Continue without an account' : 'Get started',
+                icon: googleReady ? null : Icons.arrow_forward_rounded,
+                style: googleReady ? GdButtonStyle.ghost : GdButtonStyle.primary,
+                expanded: true,
+                loading: _busy && !googleReady,
+                onPressed: _busy ? null : _guest,
+              ),
+
+              Gap.h24,
+              Text(
+                'Your training data lives on this device either way. '
+                'Signing in just names the account.',
+                textAlign: TextAlign.center,
+                style: AppType.body(11.5, h: 1.5, c: AppColors.textLow),
+              ),
+              Gap.h24,
+            ],
           ),
         ),
       ),

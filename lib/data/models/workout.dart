@@ -26,33 +26,32 @@ class RoutineExercise {
     double? weightKg,
     int? restSec,
     int? durationMin,
-  }) =>
-      RoutineExercise(
-        exerciseId: exerciseId,
-        sets: sets ?? this.sets,
-        reps: reps ?? this.reps,
-        weightKg: weightKg ?? this.weightKg,
-        restSec: restSec ?? this.restSec,
-        durationMin: durationMin ?? this.durationMin,
-      );
+  }) => RoutineExercise(
+    exerciseId: exerciseId,
+    sets: sets ?? this.sets,
+    reps: reps ?? this.reps,
+    weightKg: weightKg ?? this.weightKg,
+    restSec: restSec ?? this.restSec,
+    durationMin: durationMin ?? this.durationMin,
+  );
 
   Map<String, dynamic> toJson() => {
-        'exerciseId': exerciseId,
-        'sets': sets,
-        'reps': reps,
-        'weightKg': weightKg,
-        'restSec': restSec,
-        'durationMin': durationMin,
-      };
+    'exerciseId': exerciseId,
+    'sets': sets,
+    'reps': reps,
+    'weightKg': weightKg,
+    'restSec': restSec,
+    'durationMin': durationMin,
+  };
 
   factory RoutineExercise.fromJson(Map<dynamic, dynamic> j) => RoutineExercise(
-        exerciseId: j['exerciseId'] as String,
-        sets: (j['sets'] as num?)?.toInt() ?? 3,
-        reps: (j['reps'] as num?)?.toInt() ?? 10,
-        weightKg: (j['weightKg'] as num?)?.toDouble() ?? 0,
-        restSec: (j['restSec'] as num?)?.toInt() ?? 90,
-        durationMin: (j['durationMin'] as num?)?.toInt() ?? 0,
-      );
+    exerciseId: j['exerciseId'] as String,
+    sets: (j['sets'] as num?)?.toInt() ?? 3,
+    reps: (j['reps'] as num?)?.toInt() ?? 10,
+    weightKg: (j['weightKg'] as num?)?.toDouble() ?? 0,
+    restSec: (j['restSec'] as num?)?.toInt() ?? 90,
+    durationMin: (j['durationMin'] as num?)?.toInt() ?? 0,
+  );
 }
 
 /// A saved training template. [weekdays] uses DateTime.monday..sunday (1..7)
@@ -92,34 +91,32 @@ class Routine {
     List<int>? weekdays,
     int? accentIndex,
     String? note,
-  }) =>
-      Routine(
-        id: id,
-        name: name ?? this.name,
-        exercises: exercises ?? this.exercises,
-        weekdays: weekdays ?? this.weekdays,
-        accentIndex: accentIndex ?? this.accentIndex,
-        note: note ?? this.note,
-      );
+  }) => Routine(
+    id: id,
+    name: name ?? this.name,
+    exercises: exercises ?? this.exercises,
+    weekdays: weekdays ?? this.weekdays,
+    accentIndex: accentIndex ?? this.accentIndex,
+    note: note ?? this.note,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'exercises': exercises.map((e) => e.toJson()).toList(),
-        'weekdays': weekdays,
-        'accentIndex': accentIndex,
-        'note': note,
-      };
+    'id': id,
+    'name': name,
+    'exercises': exercises.map((e) => e.toJson()).toList(),
+    'weekdays': weekdays,
+    'accentIndex': accentIndex,
+    'note': note,
+  };
 
   factory Routine.fromJson(Map<dynamic, dynamic> j) => Routine(
-        id: j['id'] as String,
-        name: j['name'] as String,
-        exercises:
-            (j['exercises'] as List).map((e) => RoutineExercise.fromJson(e as Map)).toList(),
-        weekdays: (j['weekdays'] as List?)?.map((e) => (e as num).toInt()).toList() ?? const [],
-        accentIndex: (j['accentIndex'] as num?)?.toInt() ?? 0,
-        note: j['note'] as String? ?? '',
-      );
+    id: j['id'] as String,
+    name: j['name'] as String,
+    exercises: (j['exercises'] as List).map((e) => RoutineExercise.fromJson(e as Map)).toList(),
+    weekdays: (j['weekdays'] as List?)?.map((e) => (e as num).toInt()).toList() ?? const [],
+    accentIndex: (j['accentIndex'] as num?)?.toInt() ?? 0,
+    note: j['note'] as String? ?? '',
+  );
 }
 
 /// One set actually performed.
@@ -136,15 +133,14 @@ class SetLog {
   /// Epley one-rep-max estimate — powers PR detection on the progress tab.
   double get estimated1RM => reps == 0 ? 0 : weightKg * (1 + reps / 30);
 
-  Map<String, dynamic> toJson() =>
-      {'reps': reps, 'weightKg': weightKg, 'done': done, 'rpe': rpe};
+  Map<String, dynamic> toJson() => {'reps': reps, 'weightKg': weightKg, 'done': done, 'rpe': rpe};
 
   factory SetLog.fromJson(Map<dynamic, dynamic> j) => SetLog(
-        reps: (j['reps'] as num?)?.toInt() ?? 0,
-        weightKg: (j['weightKg'] as num?)?.toDouble() ?? 0,
-        done: j['done'] as bool? ?? false,
-        rpe: (j['rpe'] as num?)?.toDouble(),
-      );
+    reps: (j['reps'] as num?)?.toInt() ?? 0,
+    weightKg: (j['weightKg'] as num?)?.toDouble() ?? 0,
+    done: j['done'] as bool? ?? false,
+    rpe: (j['rpe'] as num?)?.toDouble(),
+  );
 }
 
 class ExerciseLog {
@@ -160,16 +156,16 @@ class ExerciseLog {
       sets.where((s) => s.done).fold(0.0, (m, s) => s.estimated1RM > m ? s.estimated1RM : m);
 
   Map<String, dynamic> toJson() => {
-        'exerciseId': exerciseId,
-        'sets': sets.map((s) => s.toJson()).toList(),
-        'durationMin': durationMin,
-      };
+    'exerciseId': exerciseId,
+    'sets': sets.map((s) => s.toJson()).toList(),
+    'durationMin': durationMin,
+  };
 
   factory ExerciseLog.fromJson(Map<dynamic, dynamic> j) => ExerciseLog(
-        exerciseId: j['exerciseId'] as String,
-        sets: (j['sets'] as List).map((s) => SetLog.fromJson(s as Map)).toList(),
-        durationMin: (j['durationMin'] as num?)?.toInt() ?? 0,
-      );
+    exerciseId: j['exerciseId'] as String,
+    sets: (j['sets'] as List).map((s) => SetLog.fromJson(s as Map)).toList(),
+    durationMin: (j['durationMin'] as num?)?.toInt() ?? 0,
+  );
 }
 
 /// A finished (or in-progress) training session.
@@ -214,26 +210,26 @@ class WorkoutSession {
       );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'routineId': routineId,
-        'title': title,
-        'startedAt': startedAt.toIso8601String(),
-        'endedAt': endedAt?.toIso8601String(),
-        'logs': logs.map((l) => l.toJson()).toList(),
-        'caloriesBurned': caloriesBurned,
-        'note': note,
-      };
+    'id': id,
+    'routineId': routineId,
+    'title': title,
+    'startedAt': startedAt.toIso8601String(),
+    'endedAt': endedAt?.toIso8601String(),
+    'logs': logs.map((l) => l.toJson()).toList(),
+    'caloriesBurned': caloriesBurned,
+    'note': note,
+  };
 
   factory WorkoutSession.fromJson(Map<dynamic, dynamic> j) => WorkoutSession(
-        id: j['id'] as String,
-        routineId: j['routineId'] as String? ?? '',
-        title: j['title'] as String? ?? 'Workout',
-        startedAt: DateTime.parse(j['startedAt'] as String),
-        endedAt: j['endedAt'] == null ? null : DateTime.parse(j['endedAt'] as String),
-        logs: (j['logs'] as List).map((l) => ExerciseLog.fromJson(l as Map)).toList(),
-        caloriesBurned: (j['caloriesBurned'] as num?)?.toDouble() ?? 0,
-        note: j['note'] as String? ?? '',
-      );
+    id: j['id'] as String,
+    routineId: j['routineId'] as String? ?? '',
+    title: j['title'] as String? ?? 'Workout',
+    startedAt: DateTime.parse(j['startedAt'] as String),
+    endedAt: j['endedAt'] == null ? null : DateTime.parse(j['endedAt'] as String),
+    logs: (j['logs'] as List).map((l) => ExerciseLog.fromJson(l as Map)).toList(),
+    caloriesBurned: (j['caloriesBurned'] as num?)?.toDouble() ?? 0,
+    note: j['note'] as String? ?? '',
+  );
 }
 
 /// Convenience bundle used by the active-workout screen so the UI can show

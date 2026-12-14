@@ -38,11 +38,7 @@ class CoachChat {
   final String? error;
 
   CoachChat copyWith({List<CoachMessage>? messages, bool? busy, String? error}) =>
-      CoachChat(
-        messages: messages ?? this.messages,
-        busy: busy ?? this.busy,
-        error: error,
-      );
+      CoachChat(messages: messages ?? this.messages, busy: busy ?? this.busy, error: error);
 }
 
 /// Streaming conversation with the coach.
@@ -57,13 +53,13 @@ class CoachNotifier extends StateNotifier<CoachChat> {
 
   static const _opener =
       "I'm your coach. Ask me about your training, your macros, or what to do "
-      "about a plateau — I can see your logs.";
+      "about a plateau. I can see your logs.";
 
   void seed() {
     if (state.messages.isNotEmpty) return;
-    state = state.copyWith(messages: [
-      CoachMessage(id: 'seed', text: _opener, fromCoach: true, at: DateTime.now()),
-    ]);
+    state = state.copyWith(
+      messages: [CoachMessage(id: 'seed', text: _opener, fromCoach: true, at: DateTime.now())],
+    );
   }
 
   Future<void> ask(String question) async {
@@ -110,8 +106,8 @@ class CoachNotifier extends StateNotifier<CoachChat> {
       _replace(
         replyId,
         e.isAuthFailure
-            ? 'I need an API key to answer that. Add one in Settings — until then '
-                'I can still handle the basics.'
+            ? 'I need an API key to answer that. Add one in Settings. Until then '
+                  'I can still handle the basics.'
             : 'Could not reach the coach right now (${e.message}).',
         pending: false,
       );
@@ -137,8 +133,9 @@ class CoachNotifier extends StateNotifier<CoachChat> {
   void clear() => state = const CoachChat();
 }
 
-final coachChatProvider =
-    StateNotifierProvider<CoachNotifier, CoachChat>((ref) => CoachNotifier(ref));
+final coachChatProvider = StateNotifierProvider<CoachNotifier, CoachChat>(
+  (ref) => CoachNotifier(ref),
+);
 
 /// One-shot helpers used outside the chat screen.
 class CoachOneShot {
@@ -167,12 +164,14 @@ class CoachOneShot {
     if (client is OfflineCoach) return offline;
 
     try {
-      final reply = await client.complete(AiRequest(
-        system: AiPrompts.postWorkout(ctx),
-        messages: const [AiMessage.user('Write the message.')],
-        maxTokens: 120,
-        effort: AiEffort.low,
-      ));
+      final reply = await client.complete(
+        AiRequest(
+          system: AiPrompts.postWorkout(ctx),
+          messages: const [AiMessage.user('Write the message.')],
+          maxTokens: 120,
+          effort: AiEffort.low,
+        ),
+      );
       return reply.text.isEmpty ? offline : reply.text;
     } catch (_) {
       return offline;
@@ -196,12 +195,14 @@ class CoachOneShot {
     if (client is OfflineCoach) return offline;
 
     try {
-      final reply = await client.complete(AiRequest(
-        system: AiPrompts.dailyMotivation(ctx),
-        messages: const [AiMessage.user('Write the line.')],
-        maxTokens: 80,
-        effort: AiEffort.low,
-      ));
+      final reply = await client.complete(
+        AiRequest(
+          system: AiPrompts.dailyMotivation(ctx),
+          messages: const [AiMessage.user('Write the line.')],
+          maxTokens: 80,
+          effort: AiEffort.low,
+        ),
+      );
       return reply.text.isEmpty ? offline : reply.text;
     } catch (_) {
       return offline;
@@ -212,23 +213,31 @@ class CoachOneShot {
   Stream<String> mealIdeas(MealSlot slot) {
     final ctx = _ref.read(coachContextProvider);
     if (ctx == null) return const Stream.empty();
-    return _ref.read(aiClientProvider).stream(AiRequest(
-          system: AiPrompts.mealSuggestion(ctx, slot),
-          messages: const [AiMessage.user('Give me the options.')],
-          maxTokens: 500,
-        ));
+    return _ref
+        .read(aiClientProvider)
+        .stream(
+          AiRequest(
+            system: AiPrompts.mealSuggestion(ctx, slot),
+            messages: const [AiMessage.user('Give me the options.')],
+            maxTokens: 500,
+          ),
+        );
   }
 
   /// Critique of the saved split, streamed into the routines screen.
   Stream<String> reviewRoutines() {
     final ctx = _ref.read(coachContextProvider);
     if (ctx == null) return const Stream.empty();
-    return _ref.read(aiClientProvider).stream(AiRequest(
-          system: AiPrompts.routineReview(ctx, _ref.read(routinesProvider)),
-          messages: const [AiMessage.user('Review my split.')],
-          maxTokens: 600,
-          effort: AiEffort.high,
-        ));
+    return _ref
+        .read(aiClientProvider)
+        .stream(
+          AiRequest(
+            system: AiPrompts.routineReview(ctx, _ref.read(routinesProvider)),
+            messages: const [AiMessage.user('Review my split.')],
+            maxTokens: 600,
+            effort: AiEffort.high,
+          ),
+        );
   }
 }
 

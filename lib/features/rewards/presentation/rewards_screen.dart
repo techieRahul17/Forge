@@ -30,10 +30,6 @@ class RewardsScreen extends ConsumerWidget {
         appBar: AppBar(
           title: const Text('Rewards'),
           bottom: TabBar(
-            indicatorColor: AppColors.goldInk,
-            indicatorSize: TabBarIndicatorSize.label,
-            labelColor: AppColors.goldInk,
-            unselectedLabelColor: AppColors.textLow,
             tabs: [
               Tab(text: 'Badges  $unlocked/${Achievement.catalog.length}'),
               const Tab(text: 'Cheats'),
@@ -87,7 +83,6 @@ class _BadgeTile extends StatelessWidget {
     final on = progress.unlocked;
 
     return GdCard(
-      accent: on ? tint : null,
       padding: const EdgeInsets.all(Gap.md),
       child: Row(
         children: [
@@ -100,21 +95,26 @@ class _BadgeTile extends StatelessWidget {
                 Row(
                   children: [
                     Flexible(
-                      child: Text(a.title,
-                          style: Theme.of(context).textTheme.titleMedium,
-                          overflow: TextOverflow.ellipsis),
+                      child: Text(
+                        a.title,
+                        style: Theme.of(context).textTheme.titleMedium,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                     Gap.w8,
-                    Text(a.tier.label.toUpperCase(),
-                        style: AppType.body(9,
-                            w: FontWeight.w800, c: AppColors.ink(tint))),
+                    Text(
+                      a.tier.label,
+                      style: AppType.body(9, w: FontWeight.w800, c: AppColors.ink(tint)),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text(a.description,
-                    style: Theme.of(context).textTheme.bodySmall,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis),
+                Text(
+                  a.description,
+                  style: Theme.of(context).textTheme.bodySmall,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 Gap.h8,
                 if (on)
                   Row(
@@ -123,7 +123,7 @@ class _BadgeTile extends StatelessWidget {
                       Gap.w4,
                       Text(
                         'Unlocked ${Dates.relative(progress.unlockedAt!)} '
-                        '· +${a.tier.cheatMeals} cheat meal${a.tier.cheatMeals > 1 ? 's' : ''}',
+                        'for +${a.tier.cheatMeals} cheat meal${a.tier.cheatMeals > 1 ? 's' : ''}',
                         style: AppType.body(11.5, w: FontWeight.w600, c: AppColors.ink(tint)),
                       ),
                     ],
@@ -171,11 +171,7 @@ class _BadgeTile extends StatelessWidget {
 
 /// Circular medal — a ring that fills as you approach, solid once earned.
 class _Medal extends StatelessWidget {
-  const _Medal({
-    required this.achievement,
-    required this.unlocked,
-    required this.fraction,
-  });
+  const _Medal({required this.achievement, required this.unlocked, required this.fraction});
 
   final Achievement achievement;
   final bool unlocked;
@@ -194,24 +190,14 @@ class _Medal extends StatelessWidget {
             progress: unlocked ? 1 : fraction,
             size: 48,
             strokeWidth: 3.5,
-            color: unlocked ? tint : tint.withValues(alpha: 0.7),
+            color: tint,
           ),
           Container(
             width: 34,
             height: 34,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: unlocked
-                  ? LinearGradient(
-                      colors: [
-                        Color.lerp(tint, Colors.white, 0.30)!,
-                        Color.lerp(tint, Colors.black, 0.20)!,
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    )
-                  : null,
-              color: unlocked ? null : AppColors.surfaceHi,
+              color: unlocked ? tint : AppColors.surfaceHi,
             ),
             child: Icon(
               unlocked ? achievement.icon : Icons.lock_rounded,
@@ -242,11 +228,15 @@ class _CheatsTab extends ConsumerWidget {
     Future<void> spend(CheatKind kind) async {
       final ok = await ref.read(rewardsProvider.notifier).spend(kind, today);
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(ok
-            ? '${kind.label} applied to today. Enjoy it.'
-            : 'No ${kind.label.toLowerCase()}s banked yet — go earn one.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            ok
+                ? '${kind.label} applied to today. Enjoy it.'
+                : 'No ${kind.label.toLowerCase()}s banked yet. Go earn one.',
+          ),
+        ),
+      );
     }
 
     return ListView(
@@ -258,7 +248,7 @@ class _CheatsTab extends ConsumerWidget {
               child: _WalletCard(
                 kind: CheatKind.meal,
                 count: rewards.meals,
-                accent: AppColors.ember,
+                accent: AppColors.pink,
                 icon: Icons.local_pizza_rounded,
                 onUse: rewards.meals > 0 ? () => spend(CheatKind.meal) : null,
               ),
@@ -268,7 +258,7 @@ class _CheatsTab extends ConsumerWidget {
               child: _WalletCard(
                 kind: CheatKind.day,
                 count: rewards.days,
-                accent: AppColors.plasma,
+                accent: AppColors.pink,
                 icon: Icons.celebration_rounded,
                 onUse: rewards.days > 0 ? () => spend(CheatKind.day) : null,
               ),
@@ -279,24 +269,23 @@ class _CheatsTab extends ConsumerWidget {
 
         if (activeToday != null)
           GdCard(
-            accent: activeToday == CheatKind.day ? AppColors.plasma : AppColors.ember,
             child: Row(
               children: [
                 Icon(
                   activeToday == CheatKind.day
                       ? Icons.celebration_rounded
                       : Icons.local_pizza_rounded,
-                  color: activeToday == CheatKind.day
-                      ? AppColors.plasmaInk
-                      : AppColors.emberInk,
+                  color: activeToday == CheatKind.day ? AppColors.pinkInk : AppColors.pinkInk,
                 ),
                 Gap.w12,
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${activeToday.label} active today',
-                          style: Theme.of(context).textTheme.titleMedium),
+                      Text(
+                        '${activeToday.label} active today',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
                       const SizedBox(height: 2),
                       Text(
                         activeToday == CheatKind.day
@@ -311,9 +300,7 @@ class _CheatsTab extends ConsumerWidget {
                   GdIconButton(
                     icon: Icons.undo_rounded,
                     tooltip: 'Put it back',
-                    onPressed: () => ref
-                        .read(rewardsProvider.notifier)
-                        .refund(spentToday.last.id),
+                    onPressed: () => ref.read(rewardsProvider.notifier).refund(spentToday.last.id),
                   ),
               ],
             ),
@@ -327,7 +314,7 @@ class _CheatsTab extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     'Badges pay out cheat meals. Arena promotions pay out cheat days. '
-                    'Spend one and today\'s targets loosen automatically — protein stays put.',
+                    'Spend one and today\'s targets loosen automatically. Protein stays put.',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
@@ -377,7 +364,7 @@ class _WalletCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GdCard(
-      accent: count > 0 ? accent : null,
+      selected: count > 0,
       padding: const EdgeInsets.all(Gap.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -386,10 +373,7 @@ class _WalletCard extends StatelessWidget {
             children: [
               Icon(icon, size: 16, color: AppColors.ink(accent)),
               Gap.w8,
-              Expanded(
-                child: Text('${kind.label}s'.toUpperCase(),
-                    style: AppType.overline(), maxLines: 1),
-              ),
+              Expanded(child: Text('${kind.label}s', style: AppType.label(), maxLines: 1)),
             ],
           ),
           Gap.h12,
@@ -417,7 +401,7 @@ class _TokenRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = token.kind == CheatKind.day ? AppColors.plasma : AppColors.ember;
+    final accent = AppColors.pink;
     return GdCard(
       padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: Gap.sm + 2),
       child: Row(
@@ -425,14 +409,9 @@ class _TokenRow extends StatelessWidget {
           Container(
             width: 34,
             height: 34,
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.14),
-              borderRadius: Radii.rSm,
-            ),
+            decoration: BoxDecoration(color: AppColors.surfaceHi, borderRadius: Radii.rSm),
             child: Icon(
-              token.kind == CheatKind.day
-                  ? Icons.celebration_rounded
-                  : Icons.local_pizza_rounded,
+              token.kind == CheatKind.day ? Icons.celebration_rounded : Icons.local_pizza_rounded,
               size: 17,
               color: AppColors.ink(accent),
             ),
@@ -442,8 +421,7 @@ class _TokenRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(token.kind.label,
-                    style: AppType.body(13.5, w: FontWeight.w700)),
+                Text(token.kind.label, style: AppType.body(13.5, w: FontWeight.w700)),
                 const SizedBox(height: 1),
                 Text(
                   token.used
@@ -456,7 +434,7 @@ class _TokenRow extends StatelessWidget {
               ],
             ),
           ),
-          Text(Dates.relative(token.earnedAt), style: AppType.overline()),
+          Text(Dates.relative(token.earnedAt), style: AppType.label()),
         ],
       ),
     );

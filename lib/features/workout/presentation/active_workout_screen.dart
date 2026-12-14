@@ -95,7 +95,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(confirmLabel, style: const TextStyle(color: AppColors.rose)),
+            child: Text(confirmLabel, style: TextStyle(color: AppColors.pinkInk)),
           ),
         ],
       ),
@@ -187,11 +187,11 @@ class _Header extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(Gap.lg, 0, Gap.lg, Gap.lg),
       decoration: BoxDecoration(
-        gradient: AppColors.ambient(AppColors.volt),
         border: Border(bottom: BorderSide(color: AppColors.stroke)),
       ),
       child: SafeArea(
         bottom: false,
+        minimum: const EdgeInsets.only(top: Gap.md),
         child: Column(
           children: [
             Row(
@@ -203,10 +203,18 @@ class _Header extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(session.title, style: AppType.display(18, w: FontWeight.w800)),
-                      Text('IN PROGRESS', style: AppType.overline(c: AppColors.voltInk)),
+                      Text('In progress', style: AppType.label(c: AppColors.limeInk)),
                     ],
                   ),
                 ),
+                GdIconButton(
+                  icon: Icons.slideshow_rounded,
+                  tooltip: 'Follow along',
+                  onPressed: session.logs.isEmpty
+                      ? null
+                      : () => context.pushReplacement(Routes.followAlong),
+                ),
+                Gap.w8,
                 GdButton(
                   label: 'Finish',
                   icon: Icons.check_rounded,
@@ -221,7 +229,7 @@ class _Header extends StatelessWidget {
                 _HeaderStat(
                   label: 'Elapsed',
                   value: Dates.stopwatch(session.duration),
-                  color: AppColors.volt,
+                  color: AppColors.limeInk,
                 ),
                 _HeaderStat(
                   label: 'Volume',
@@ -232,7 +240,7 @@ class _Header extends StatelessWidget {
                 _HeaderStat(
                   label: 'Burn',
                   value: Fmt.int0(session.caloriesBurned),
-                  color: AppColors.ember,
+                  color: AppColors.pinkInk,
                 ),
               ],
             ),
@@ -255,7 +263,7 @@ class _HeaderStat extends StatelessWidget {
     return Expanded(
       child: Column(
         children: [
-          Text(label.toUpperCase(), style: AppType.overline()),
+          Text(label, style: AppType.label()),
           Gap.h4,
           Text(value, style: AppType.metric(18, c: color)),
         ],
@@ -273,12 +281,12 @@ class _RestBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: Gap.sm + 2),
-      color: AppColors.aqua.withValues(alpha: 0.16),
+      padding: const EdgeInsets.symmetric(vertical: Gap.md),
+      color: AppColors.pink,
       child: Text(
-        'REST  ${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
+        'Rest ${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
         textAlign: TextAlign.center,
-        style: AppType.body(13, w: FontWeight.w800, c: AppColors.aquaInk, ls: 1.5),
+        style: AppType.metric(20, c: AppColors.onAccent),
       ),
     );
   }
@@ -337,11 +345,7 @@ class _ExerciseBlock extends ConsumerWidget {
                         targetSummary(exercise),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppType.body(
-                          12,
-                          w: FontWeight.w700,
-                          c: AppColors.ink(groupColor(exercise.group)),
-                        ),
+                        style: AppType.body(12, w: FontWeight.w700, c: AppColors.pinkInk),
                       ),
                     ],
                   ),
@@ -386,9 +390,9 @@ class _ExerciseBlock extends ConsumerWidget {
           else ...[
             Row(
               children: [
-                SizedBox(width: 28, child: Text('SET', style: AppType.overline())),
-                Expanded(child: Text('KG', style: AppType.overline())),
-                Expanded(child: Text('REPS', style: AppType.overline())),
+                SizedBox(width: 28, child: Text('Set', style: AppType.label())),
+                Expanded(child: Text('KG', style: AppType.label())),
+                Expanded(child: Text('Reps', style: AppType.label())),
                 const SizedBox(width: 44),
               ],
             ),
@@ -414,7 +418,7 @@ class _ExerciseBlock extends ConsumerWidget {
               onPressed: () => notifier.addSet(index),
               icon: const Icon(Icons.add_rounded, size: 18),
               label: const Text('Add set'),
-              style: TextButton.styleFrom(foregroundColor: AppColors.voltInk),
+              style: TextButton.styleFrom(foregroundColor: AppColors.limeInk),
             ),
           ],
         ],
@@ -449,14 +453,14 @@ class _SetRow extends StatelessWidget {
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: Gap.lg),
-        color: AppColors.rose.withValues(alpha: 0.2),
-        child: Icon(Icons.delete_outline_rounded, color: AppColors.roseInk),
+        color: AppColors.tint(AppColors.pink),
+        child: Icon(Icons.delete_outline_rounded, color: AppColors.pinkInk),
       ),
       child: Container(
         margin: const EdgeInsets.only(bottom: Gap.sm),
         padding: const EdgeInsets.symmetric(vertical: 2),
         decoration: BoxDecoration(
-          color: set.done ? AppColors.volt.withValues(alpha: 0.08) : Colors.transparent,
+          color: set.done ? AppColors.tint(AppColors.lime) : Colors.transparent,
           borderRadius: Radii.rSm,
         ),
         child: Row(
@@ -481,7 +485,7 @@ class _SetRow extends StatelessWidget {
                 onPressed: onToggle,
                 icon: Icon(
                   set.done ? Icons.check_circle_rounded : Icons.circle_outlined,
-                  color: set.done ? AppColors.volt : AppColors.textLow,
+                  color: set.done ? AppColors.limeInk : AppColors.textLow,
                 ),
               ),
             ),
@@ -566,7 +570,7 @@ class _CardioRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Text('$minutes min', style: AppType.metric(24, c: AppColors.emberInk)),
+        Text('$minutes min', style: AppType.metric(24, c: AppColors.pinkInk)),
         const Spacer(),
         for (final step in [5, 10]) ...[
           GdButton(

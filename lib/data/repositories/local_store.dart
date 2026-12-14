@@ -59,6 +59,7 @@ class LocalStore {
   static const kOnboarded = 'onboarded';
   static const kSeeded = 'seeded';
   static const kThemeMode = 'theme_mode';
+  static const kVoiceMuted = 'voice_muted';
 
   // ---- Primitive access ----
 

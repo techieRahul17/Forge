@@ -42,6 +42,17 @@ Tick them off as they ship.
 - [x] Plans adapt: starter plans are fitted to your gear, and saved routines offer swaps with a preview, undo, or "save a copy"
 - [x] The AI coach is told what equipment you have
 
+## ✅ Shipped — H3 follow-along player and new look (Dec 2026)
+
+- [x] Full-screen guided session you can read from the floor: the whole screen is lime for get ready, black for work, pink for rest
+- [x] Demo moves in time with the rep counter inside a progress ring; holds and cardio count seconds down
+- [x] Automatic rest from the routine, with the next set previewed, "+15 seconds" and skip
+- [x] Voice cues (get ready, 3-2-1, reps, halfway, what's next) with a mute button that is remembered; the screen stays awake
+- [x] Logs each set as it ends into the same session as the set list, so you can leave, switch or resume
+- [x] Phone, landscape and desktop layouts, plus keyboard control (space, left, right)
+- [x] Starting a routine no longer silently overwrites one that is already running
+- [x] New look: pure black, lime and pink, Barlow Condensed headlines, no gradients or glows, redrawn launcher icon
+
 ## 🏠 Next big track — Home Workouts (no gym needed)
 
 Reuses the demo engine and muscle map, so each new movement only needs poses and copy.
@@ -50,7 +61,7 @@ Reuses the demo engine and muscle map, so each new movement only needs poses and
 |---|---------|--------------|------|
 | ~~H1~~ ✅ | **Home exercise pack (40+ moves)** | Squats, lunges, glute bridges, pike push-ups, diamond push-ups, dips on a chair, supermans, mountain climbers, jumping jacks, high knees, wall sit, side plank, dead bug, bird dog, Bulgarian split squats on the sofa, all with demos | M |
 | ~~H2~~ ✅ | **Equipment filter** | "What do you have?": nothing / dumbbells / resistance band / pull-up bar / kettlebell. Plans and the library adapt to the answer | S |
-| H3 | **Follow-along player** | Full-screen guided session: big demo, countdown ring, rep or second counter, voice cues ("3… 2… 1… go"), "next up" preview, auto rest | M |
+| ~~H3~~ ✅ | **Follow-along player** | Full-screen guided session: big demo, countdown ring, rep or second counter, voice cues ("3… 2… 1… go"), "next up" preview, auto rest | M |
 | H4 | **Ready-made home programs** | 7-minute HIIT, 20-min full body, Core Crusher, Desk-worker mobility, 4-week beginner bodyweight plan, Tabata | S |
 | H5 | **Workout builder by time and space** | Pick 10/20/30 min, quiet mode (no jumping, for flats), small-space mode; FORGE builds a balanced session | M |
 | H6 | **Bodyweight progressions** | Skill ladders: knee push-up → push-up → decline → archer → one-arm. Unlock the next step when you hit the rep target | M |
@@ -58,7 +69,7 @@ Reuses the demo engine and muscle map, so each new movement only needs poses and
 | H8 | **Resistance band loads** | Log bands by colour/tension instead of kg; band-specific demos | S |
 | H9 | **Mobility and stretching** | Morning routine, post-workout cooldown, hip and shoulder openers; hold timers on the demo | S |
 | H10 | **Family / partner mode** | Two people follow the same home session and their reps sync to both profiles and the arena | M |
-| H11 | **Casting and big screen** | The follow-along player in landscape, for tablets and TVs (uses the responsive layouts) | S |
+| H11 | **Casting and big screen** | Cast the follow-along player to a TV (its landscape layout is already done) | S |
 | H12 | **Home streak quests** | "5 home sessions this week" quests that feed the trophy ladder | S |
 
 ## 🔥 Tier 1 — quick wins with high impact
@@ -70,7 +81,7 @@ Reuses the demo engine and muscle map, so each new movement only needs poses and
 | 3 | **1RM and PR detector** | Estimates your 1RM (Epley formula) after each set; confetti and a badge when you hit a new PR | S |
 | 4 | **Barcode food scanner** | Scan a packaged food and fill in its macros from Open Food Facts | M |
 | 5 | **Water quick-add widget** | One-tap +250 ml chips on Today, plus a home-screen widget | S |
-| 6 | **Dark/light/auto + accent picker** | Pick volt, ember, plasma or aqua as the app's main colour | S |
+| 6 | **Dark/light/auto + accent picker** | Choose which of lime or pink leads | S |
 | 7 | **Skeleton loaders and empty-state art** | Shimmer placeholders instead of blank flashes | S |
 | 8 | **Haptic set-complete feedback** | Distinct haptic patterns for completing a set, a PR or the end of the rest timer | S |
 
@@ -117,7 +128,7 @@ Reuses the demo engine and muscle map, so each new movement only needs poses and
 | 30 | **Health Connect / Apple Health sync** | Imports steps, sleep and heart rate; exports workouts | M |
 | 31 | **Wear OS / watch companion** | Log sets and run the rest timer from your wrist | L |
 | 32 | **Cloud backup and multi-device** | Backs up Hive data to the signed-in account | M |
-| 33 | **Offline-first fonts** | Bundle Sora and Inter so the first launch works with no internet | S |
+| 33 | **Offline-first fonts** | Bundle Barlow and Barlow Condensed so the first launch works with no internet | S |
 | 34 | **Localization (Hindi, Tamil, Malayalam…)** | Uses `intl` ARB files | M |
 | 35 | **Accessibility pass** | Screen-reader labels on every chart, a reduced-motion setting, a contrast audit | M |
 

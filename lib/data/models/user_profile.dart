@@ -10,45 +10,45 @@ enum ActivityLevel { sedentary, light, moderate, high, athlete }
 
 extension FitnessGoalX on FitnessGoal {
   String get label => switch (this) {
-        FitnessGoal.loseFat => 'Lose fat',
-        FitnessGoal.buildMuscle => 'Build muscle',
-        FitnessGoal.getStronger => 'Get stronger',
-        FitnessGoal.stayHealthy => 'Stay healthy',
-      };
+    FitnessGoal.loseFat => 'Lose fat',
+    FitnessGoal.buildMuscle => 'Build muscle',
+    FitnessGoal.getStronger => 'Get stronger',
+    FitnessGoal.stayHealthy => 'Stay healthy',
+  };
 
   /// Calorie delta applied on top of TDEE.
   double get kcalDelta => switch (this) {
-        FitnessGoal.loseFat => -450,
-        FitnessGoal.buildMuscle => 300,
-        FitnessGoal.getStronger => 150,
-        FitnessGoal.stayHealthy => 0,
-      };
+    FitnessGoal.loseFat => -450,
+    FitnessGoal.buildMuscle => 300,
+    FitnessGoal.getStronger => 150,
+    FitnessGoal.stayHealthy => 0,
+  };
 
   /// Grams of protein per kg of bodyweight.
   double get proteinPerKg => switch (this) {
-        FitnessGoal.loseFat => 2.2,
-        FitnessGoal.buildMuscle => 2.0,
-        FitnessGoal.getStronger => 1.9,
-        FitnessGoal.stayHealthy => 1.6,
-      };
+    FitnessGoal.loseFat => 2.2,
+    FitnessGoal.buildMuscle => 2.0,
+    FitnessGoal.getStronger => 1.9,
+    FitnessGoal.stayHealthy => 1.6,
+  };
 }
 
 extension ActivityLevelX on ActivityLevel {
   String get label => switch (this) {
-        ActivityLevel.sedentary => 'Mostly sitting',
-        ActivityLevel.light => 'Lightly active',
-        ActivityLevel.moderate => 'Moderately active',
-        ActivityLevel.high => 'Very active',
-        ActivityLevel.athlete => 'Athlete',
-      };
+    ActivityLevel.sedentary => 'Mostly sitting',
+    ActivityLevel.light => 'Lightly active',
+    ActivityLevel.moderate => 'Moderately active',
+    ActivityLevel.high => 'Very active',
+    ActivityLevel.athlete => 'Athlete',
+  };
 
   double get multiplier => switch (this) {
-        ActivityLevel.sedentary => 1.2,
-        ActivityLevel.light => 1.375,
-        ActivityLevel.moderate => 1.55,
-        ActivityLevel.high => 1.725,
-        ActivityLevel.athlete => 1.9,
-      };
+    ActivityLevel.sedentary => 1.2,
+    ActivityLevel.light => 1.375,
+    ActivityLevel.moderate => 1.55,
+    ActivityLevel.high => 1.725,
+    ActivityLevel.athlete => 1.9,
+  };
 }
 
 /// Everything the app knows about the athlete. Immutable — mutate through
@@ -131,7 +131,11 @@ class UserProfile {
 
   /// Mifflin-St Jeor basal metabolic rate.
   double get bmr {
-    final s = switch (sex) { Sex.male => 5.0, Sex.female => -161.0, Sex.other => -78.0 };
+    final s = switch (sex) {
+      Sex.male => 5.0,
+      Sex.female => -161.0,
+      Sex.other => -78.0,
+    };
     return 10 * weightKg + 6.25 * heightCm - 5 * age + s;
   }
 
@@ -170,80 +174,77 @@ class UserProfile {
     // `copyWith` cannot distinguish "leave it" from "clear it" for nullable
     // fields, so clearing the favourites is an explicit opt-in.
     bool clearFavourites = false,
-  }) =>
-      UserProfile(
-        id: id,
-        name: name ?? this.name,
-        sex: sex ?? this.sex,
-        age: age ?? this.age,
-        heightCm: heightCm ?? this.heightCm,
-        weightKg: weightKg ?? this.weightKg,
-        bodyFatPct: bodyFatPct ?? this.bodyFatPct,
-        targetWeightKg: targetWeightKg ?? this.targetWeightKg,
-        goal: goal ?? this.goal,
-        activity: activity ?? this.activity,
-        avatarSeed: avatarSeed ?? this.avatarSeed,
-        createdAt: createdAt,
-        weeklyWorkoutTarget: weeklyWorkoutTarget ?? this.weeklyWorkoutTarget,
-        dpId: dpId ?? this.dpId,
-        favouriteMuscle:
-            clearFavourites ? null : (favouriteMuscle ?? this.favouriteMuscle),
-        favouriteExerciseId:
-            clearFavourites ? null : (favouriteExerciseId ?? this.favouriteExerciseId),
-        skinTone: skinTone ?? this.skinTone,
-        hairStyle: hairStyle ?? this.hairStyle,
-        gear: gear ?? this.gear,
-      );
+  }) => UserProfile(
+    id: id,
+    name: name ?? this.name,
+    sex: sex ?? this.sex,
+    age: age ?? this.age,
+    heightCm: heightCm ?? this.heightCm,
+    weightKg: weightKg ?? this.weightKg,
+    bodyFatPct: bodyFatPct ?? this.bodyFatPct,
+    targetWeightKg: targetWeightKg ?? this.targetWeightKg,
+    goal: goal ?? this.goal,
+    activity: activity ?? this.activity,
+    avatarSeed: avatarSeed ?? this.avatarSeed,
+    createdAt: createdAt,
+    weeklyWorkoutTarget: weeklyWorkoutTarget ?? this.weeklyWorkoutTarget,
+    dpId: dpId ?? this.dpId,
+    favouriteMuscle: clearFavourites ? null : (favouriteMuscle ?? this.favouriteMuscle),
+    favouriteExerciseId: clearFavourites ? null : (favouriteExerciseId ?? this.favouriteExerciseId),
+    skinTone: skinTone ?? this.skinTone,
+    hairStyle: hairStyle ?? this.hairStyle,
+    gear: gear ?? this.gear,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'sex': sex.name,
-        'age': age,
-        'heightCm': heightCm,
-        'weightKg': weightKg,
-        'bodyFatPct': bodyFatPct,
-        'targetWeightKg': targetWeightKg,
-        'goal': goal.name,
-        'activity': activity.name,
-        'avatarSeed': avatarSeed,
-        'createdAt': createdAt?.toIso8601String(),
-        'weeklyWorkoutTarget': weeklyWorkoutTarget,
-        'dpId': dpId,
-        'favouriteMuscle': favouriteMuscle?.name,
-        'favouriteExerciseId': favouriteExerciseId,
-        'skinTone': skinTone,
-        'hairStyle': hairStyle,
-        'gear': [for (final g in gear) g.name],
-      };
+    'id': id,
+    'name': name,
+    'sex': sex.name,
+    'age': age,
+    'heightCm': heightCm,
+    'weightKg': weightKg,
+    'bodyFatPct': bodyFatPct,
+    'targetWeightKg': targetWeightKg,
+    'goal': goal.name,
+    'activity': activity.name,
+    'avatarSeed': avatarSeed,
+    'createdAt': createdAt?.toIso8601String(),
+    'weeklyWorkoutTarget': weeklyWorkoutTarget,
+    'dpId': dpId,
+    'favouriteMuscle': favouriteMuscle?.name,
+    'favouriteExerciseId': favouriteExerciseId,
+    'skinTone': skinTone,
+    'hairStyle': hairStyle,
+    'gear': [for (final g in gear) g.name],
+  };
 
   factory UserProfile.fromJson(Map<dynamic, dynamic> j) => UserProfile(
-        id: j['id'] as String,
-        name: j['name'] as String,
-        sex: Sex.values.byName(j['sex'] as String? ?? 'other'),
-        age: (j['age'] as num).toInt(),
-        heightCm: (j['heightCm'] as num).toDouble(),
-        weightKg: (j['weightKg'] as num).toDouble(),
-        bodyFatPct: (j['bodyFatPct'] as num?)?.toDouble(),
-        targetWeightKg: (j['targetWeightKg'] as num?)?.toDouble(),
-        goal: FitnessGoal.values.byName(j['goal'] as String? ?? 'stayHealthy'),
-        activity: ActivityLevel.values.byName(j['activity'] as String? ?? 'moderate'),
-        avatarSeed: (j['avatarSeed'] as num?)?.toInt() ?? 0,
-        createdAt: j['createdAt'] == null ? null : DateTime.parse(j['createdAt'] as String),
-        weeklyWorkoutTarget: (j['weeklyWorkoutTarget'] as num?)?.toInt() ?? 4,
-        dpId: j['dpId'] as String? ?? '',
-        favouriteMuscle: j['favouriteMuscle'] == null
-            ? null
-            : MuscleGroup.values.byName(j['favouriteMuscle'] as String),
-        favouriteExerciseId: j['favouriteExerciseId'] as String?,
-        skinTone: (j['skinTone'] as num?)?.toInt() ?? 2,
-        hairStyle: (j['hairStyle'] as num?)?.toInt() ?? 0,
-        gear: switch (j['gear']) {
-          final List<dynamic> names => {
-              for (final g in Gear.values)
-                if (names.contains(g.name)) g,
-            },
-          _ => const {Gear.gym},
-        },
-      );
+    id: j['id'] as String,
+    name: j['name'] as String,
+    sex: Sex.values.byName(j['sex'] as String? ?? 'other'),
+    age: (j['age'] as num).toInt(),
+    heightCm: (j['heightCm'] as num).toDouble(),
+    weightKg: (j['weightKg'] as num).toDouble(),
+    bodyFatPct: (j['bodyFatPct'] as num?)?.toDouble(),
+    targetWeightKg: (j['targetWeightKg'] as num?)?.toDouble(),
+    goal: FitnessGoal.values.byName(j['goal'] as String? ?? 'stayHealthy'),
+    activity: ActivityLevel.values.byName(j['activity'] as String? ?? 'moderate'),
+    avatarSeed: (j['avatarSeed'] as num?)?.toInt() ?? 0,
+    createdAt: j['createdAt'] == null ? null : DateTime.parse(j['createdAt'] as String),
+    weeklyWorkoutTarget: (j['weeklyWorkoutTarget'] as num?)?.toInt() ?? 4,
+    dpId: j['dpId'] as String? ?? '',
+    favouriteMuscle: j['favouriteMuscle'] == null
+        ? null
+        : MuscleGroup.values.byName(j['favouriteMuscle'] as String),
+    favouriteExerciseId: j['favouriteExerciseId'] as String?,
+    skinTone: (j['skinTone'] as num?)?.toInt() ?? 2,
+    hairStyle: (j['hairStyle'] as num?)?.toInt() ?? 0,
+    gear: switch (j['gear']) {
+      final List<dynamic> names => {
+        for (final g in Gear.values)
+          if (names.contains(g.name)) g,
+      },
+      _ => const {Gear.gym},
+    },
+  );
 }

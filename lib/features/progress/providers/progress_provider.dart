@@ -19,15 +19,17 @@ class BodyLogNotifier extends StateNotifier<List<BodyLog>> {
     String note = '',
     DateTime? on,
   }) async {
-    state = await _repo.upsert(BodyLog(
-      dayKey: (on ?? DateTime.now()).dayKey,
-      weightKg: weightKg,
-      bodyFatPct: bodyFatPct,
-      waistCm: waistCm,
-      chestCm: chestCm,
-      armCm: armCm,
-      note: note,
-    ));
+    state = await _repo.upsert(
+      BodyLog(
+        dayKey: (on ?? DateTime.now()).dayKey,
+        weightKg: weightKg,
+        bodyFatPct: bodyFatPct,
+        waistCm: waistCm,
+        chestCm: chestCm,
+        armCm: armCm,
+        note: note,
+      ),
+    );
   }
 
   Future<void> remove(String dayKey) async {

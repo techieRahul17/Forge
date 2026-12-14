@@ -33,13 +33,12 @@ class AiRequest {
   final int maxTokens;
   final AiEffort effort;
 
-  AiRequest copyWith({List<AiMessage>? messages, int? maxTokens, AiEffort? effort}) =>
-      AiRequest(
-        system: system,
-        messages: messages ?? this.messages,
-        maxTokens: maxTokens ?? this.maxTokens,
-        effort: effort ?? this.effort,
-      );
+  AiRequest copyWith({List<AiMessage>? messages, int? maxTokens, AiEffort? effort}) => AiRequest(
+    system: system,
+    messages: messages ?? this.messages,
+    maxTokens: maxTokens ?? this.maxTokens,
+    effort: effort ?? this.effort,
+  );
 }
 
 /// Maps to the API's `output_config.effort`. Short motivational lines are cheap

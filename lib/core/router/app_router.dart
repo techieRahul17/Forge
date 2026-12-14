@@ -27,6 +27,7 @@ import '../../features/social/presentation/social_screen.dart';
 import '../../features/workout/presentation/active_workout_screen.dart';
 import '../../features/workout/presentation/exercise_detail_screen.dart';
 import '../../features/workout/presentation/exercise_picker_screen.dart';
+import '../../features/workout/presentation/follow_along_screen.dart';
 import '../../features/workout/presentation/routine_editor_screen.dart';
 import '../../features/workout/presentation/week_planner_screen.dart';
 import '../../features/workout/presentation/workout_complete_screen.dart';
@@ -44,6 +45,7 @@ abstract final class Routes {
   static const progress = '/progress';
 
   static const activeWorkout = '/active-workout';
+  static const followAlong = '/follow-along';
   static const workoutComplete = '/workout-complete';
   static const routineEditor = '/routine';
   static const exercisePicker = '/exercises';
@@ -130,6 +132,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootKey,
         builder: (_, _) =>
             ResponsiveFrame(maxWidth: Breakpoints.focused, child: const ActiveWorkoutScreen()),
+      ),
+      // Edge to edge at every size: it is meant to be read from the floor.
+      GoRoute(
+        path: Routes.followAlong,
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) => const FollowAlongScreen(),
       ),
       GoRoute(
         path: Routes.workoutComplete,

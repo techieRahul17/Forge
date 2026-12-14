@@ -22,7 +22,7 @@ class MuscleMap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final a = accent ?? AppColors.voltInk;
+    final a = accent ?? AppColors.limeInk;
     Widget figure(bool back, String label) => Expanded(
       child: Column(
         children: [
@@ -42,7 +42,7 @@ class MuscleMap extends StatelessWidget {
               ),
             ),
           ),
-          if (showLabels) ...[const SizedBox(height: 6), Text(label, style: AppType.overline())],
+          if (showLabels) ...[const SizedBox(height: 6), Text(label, style: AppType.label())],
         ],
       ),
     );
@@ -51,7 +51,7 @@ class MuscleMap extends StatelessWidget {
       label:
           'Targets ${primary.map((m) => m.label).join(', ')}'
           '${secondary.isEmpty ? '' : '. Also works ${secondary.map((m) => m.label).join(', ')}'}',
-      child: ExcludeSemantics(child: Row(children: [figure(false, 'FRONT'), figure(true, 'BACK')])),
+      child: ExcludeSemantics(child: Row(children: [figure(false, 'Front'), figure(true, 'Back')])),
     );
   }
 }
@@ -235,14 +235,6 @@ class _MusclePainter extends CustomPainter {
       for (final shape in entry.value) {
         shape(path, false);
         shape(path, true);
-      }
-      if (lvl == 2) {
-        canvas.drawPath(
-          path,
-          Paint()
-            ..color = accent.withValues(alpha: 0.45)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
-        );
       }
       canvas.drawPath(
         path,

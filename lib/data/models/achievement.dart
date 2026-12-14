@@ -22,28 +22,28 @@ enum AchieveTier { bronze, silver, gold, platinum }
 
 extension AchieveTierX on AchieveTier {
   String get label => switch (this) {
-        AchieveTier.bronze => 'Bronze',
-        AchieveTier.silver => 'Silver',
-        AchieveTier.gold => 'Gold',
-        AchieveTier.platinum => 'Platinum',
-      };
+    AchieveTier.bronze => 'Bronze',
+    AchieveTier.silver => 'Silver',
+    AchieveTier.gold => 'Gold',
+    AchieveTier.platinum => 'Platinum',
+  };
 
   Color get color => switch (this) {
-        AchieveTier.bronze => const Color(0xFFCD7F32),
-        AchieveTier.silver => const Color(0xFFB6C0D4),
-        AchieveTier.gold => AppColors.gold,
-        AchieveTier.platinum => AppColors.aqua,
-      };
+    AchieveTier.bronze => const Color(0xFF9E9E9E),
+    AchieveTier.silver => const Color(0xFFF2F2F2),
+    AchieveTier.gold => AppColors.pink,
+    AchieveTier.platinum => AppColors.lime,
+  };
 
   /// Cheat **meals** paid out when the badge unlocks. Cheat *days* are reserved
   /// for arena promotions — the two rewards stay on different loops so a good
   /// week feels different from a good month.
   int get cheatMeals => switch (this) {
-        AchieveTier.bronze => 1,
-        AchieveTier.silver => 1,
-        AchieveTier.gold => 2,
-        AchieveTier.platinum => 3,
-      };
+    AchieveTier.bronze => 1,
+    AchieveTier.silver => 1,
+    AchieveTier.gold => 2,
+    AchieveTier.platinum => 3,
+  };
 }
 
 class Achievement {
@@ -329,19 +329,14 @@ class Achievement {
 
 /// An achievement paired with the user's live value for its metric.
 class AchieveProgress {
-  const AchieveProgress({
-    required this.achievement,
-    required this.value,
-    this.unlockedAt,
-  });
+  const AchieveProgress({required this.achievement, required this.value, this.unlockedAt});
 
   final Achievement achievement;
   final double value;
   final DateTime? unlockedAt;
 
   bool get unlocked => unlockedAt != null;
-  double get fraction =>
-      achievement.goal <= 0 ? 1 : (value / achievement.goal).clamp(0.0, 1.0);
+  double get fraction => achievement.goal <= 0 ? 1 : (value / achievement.goal).clamp(0.0, 1.0);
 
   /// Remaining, formatted for the badge subtitle.
   double get remaining => (achievement.goal - value).clamp(0, double.infinity);

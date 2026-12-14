@@ -1,29 +1,28 @@
 import 'package:flutter/material.dart';
 
-/// FORGE palette — molten metal on forged steel.
+/// FORGE palette: true black, neutral greys, and two accents.
 ///
-/// Three accent families carry meaning across the whole app:
-///  * [volt]    -> training / effort / streaks
-///  * [ember]   -> nutrition / calories / fuel
-///  * [plasma]  -> arena / competition / social
+///  * [lime] is you: your actions, your progress, anything done.
+///  * [pink] is everything that pushes back: working muscles, food, rest,
+///    rivals, and warnings.
+///
+/// There is no third accent. When a screen needs another level, use white or
+/// a grey, never a new hue. Accents are used flat and solid; the app has no
+/// gradients and no glows.
 ///
 /// ## Adaptive surfaces
 ///
 /// The app renders one brightness at a time, so the surface and text tokens
 /// below are **getters** that resolve against [brightness], which `ForgeApp`
-/// sets on every build. That means a widget can keep writing
-/// `AppColors.surface` and get the right value in both themes without threading
-/// a `BuildContext` through every painter — which matters here because several
-/// of the heaviest surfaces (the avatar, the arena ladder) are CustomPainters
-/// with no context at paint time.
+/// sets on every build. Painters with no context at paint time can read them
+/// too.
 ///
 /// ## Fills vs. ink
 ///
-/// Accents stay bright constants because they are mostly used as *fills*
-/// (buttons, rings, gradients) where a vivid colour is correct in both themes.
-/// For **text and icons** sitting on the page background, use the matching
-/// `…Ink` getter instead — bright volt on white is unreadable, so light mode
-/// swaps in a deepened version that clears 4.5:1.
+/// [lime] and [pink] are for *fills*, with [onAccent] on top. For **text and
+/// icons** on the page background use [limeInk] / [pinkInk]: bright lime on
+/// white is unreadable, so light mode swaps in a deeper version that clears
+/// 4.5:1.
 abstract final class AppColors {
   // -------------------------------------------------------------- brightness
 
@@ -39,25 +38,23 @@ abstract final class AppColors {
 
   // ------------------------------------------------------- raw dark surfaces
 
-  static const darkBg = Color(0xFF07080C);
-  static const darkSurface = Color(0xFF101219);
-  static const darkSurfaceHi = Color(0xFF171A24);
-  static const darkStroke = Color(0xFF232735);
-  static const darkStrokeSoft = Color(0x14FFFFFF);
-  static const darkTextHi = Color(0xFFF3F5FA);
-  static const darkTextMid = Color(0xFF9AA2B6);
-  static const darkTextLow = Color(0xFF5F6779);
+  static const darkBg = Color(0xFF000000);
+  static const darkSurface = Color(0xFF121212);
+  static const darkSurfaceHi = Color(0xFF1F1F1F);
+  static const darkStroke = Color(0xFF2B2B2B);
+  static const darkTextHi = Color(0xFFFFFFFF);
+  static const darkTextMid = Color(0xFFB0B0B0);
+  static const darkTextLow = Color(0xFF8A8A8A);
 
   // ------------------------------------------------------ raw light surfaces
 
-  static const lightBg = Color(0xFFF6F7FB);
+  static const lightBg = Color(0xFFF4F4F4);
   static const lightSurface = Color(0xFFFFFFFF);
-  static const lightSurfaceHi = Color(0xFFF0F2F8);
-  static const lightStroke = Color(0xFFE3E6EF);
-  static const lightStrokeSoft = Color(0x0F000000);
-  static const lightTextHi = Color(0xFF0C0E14);
-  static const lightTextMid = Color(0xFF5A6376);
-  static const lightTextLow = Color(0xFF858DA0);
+  static const lightSurfaceHi = Color(0xFFEAEAEA);
+  static const lightStroke = Color(0xFFDDDDDD);
+  static const lightTextHi = Color(0xFF000000);
+  static const lightTextMid = Color(0xFF4D4D4D);
+  static const lightTextLow = Color(0xFF6B6B6B);
 
   // ------------------------------------------------------- resolved surfaces
 
@@ -67,11 +64,11 @@ abstract final class AppColors {
   /// Cards.
   static Color get surface => _pick(darkSurface, lightSurface);
 
-  /// Raised cards, sheets, dialogs.
+  /// Controls on a card, sheets, dialogs.
   static Color get surfaceHi => _pick(darkSurfaceHi, lightSurfaceHi);
 
+  /// Tracks, dividers, unselected outlines.
   static Color get stroke => _pick(darkStroke, lightStroke);
-  static Color get strokeSoft => _pick(darkStrokeSoft, lightStrokeSoft);
 
   static Color get textHi => _pick(darkTextHi, lightTextHi);
   static Color get textMid => _pick(darkTextMid, lightTextMid);
@@ -79,79 +76,39 @@ abstract final class AppColors {
 
   // ---------------------------------------------------------- accents (fill)
 
-  static const volt = Color(0xFFCCFF3D);
-  static const voltDeep = Color(0xFF8FD400);
-  static const ember = Color(0xFFFF7A3C);
-  static const emberDeep = Color(0xFFE04E1B);
-  static const plasma = Color(0xFF9B5CFF);
-  static const plasmaDeep = Color(0xFF5B2BD6);
-  static const aqua = Color(0xFF32E0C4);
-  static const rose = Color(0xFFFF4D79);
-  static const gold = Color(0xFFFFC93C);
+  static const lime = Color(0xFFC6FF00);
+  static const pink = Color(0xFFFF3D8B);
+
+  /// Text and icons on a solid [lime] or [pink] fill.
+  static const onAccent = Color(0xFF000000);
 
   // ---- Macro colours (diet rings/bars) ----
-  static const protein = Color(0xFF4DA3FF);
-  static const carbs = Color(0xFFFFC93C);
-  static const fat = Color(0xFFFF6B9D);
+  static const protein = lime;
+  static const carbs = pink;
+  static const fat = Color(0xFF9E9E9E);
 
   // ----------------------------------------------------------- accents (ink)
 
-  /// Deepened accents for text and icons on the page background. In dark mode
-  /// these are the bright originals; in light mode they clear 4.5:1 contrast.
-  static Color get voltInk => _pick(volt, const Color(0xFF4C7A00));
-  static Color get emberInk => _pick(ember, const Color(0xFFC2410C));
-  static Color get plasmaInk => _pick(plasma, const Color(0xFF6D28D9));
-  static Color get aquaInk => _pick(aqua, const Color(0xFF0F766E));
-  static Color get roseInk => _pick(rose, const Color(0xFFBE123C));
-  static Color get goldInk => _pick(gold, const Color(0xFFA16207));
-  static Color get proteinInk => _pick(protein, const Color(0xFF1D4ED8));
-  static Color get carbsInk => _pick(carbs, const Color(0xFFA16207));
-  static Color get fatInk => _pick(fat, const Color(0xFFBE185D));
+  static const limeDeep = Color(0xFF4A6B00);
+  static const pinkDeep = Color(0xFFC2004F);
 
-  /// Ink variant for an arbitrary accent — darkens it in light mode so any
+  static Color get limeInk => _pick(lime, limeDeep);
+  static Color get pinkInk => _pick(pink, pinkDeep);
+
+  /// Ink variant for an arbitrary accent: darkens it in light mode so any
   /// dynamically-tinted label (arena tiers, routine accents) stays readable.
-  static Color ink(Color accent) =>
-      _dark ? accent : Color.lerp(accent, const Color(0xFF101010), 0.42)!;
+  static Color ink(Color accent) {
+    if (_dark) return accent;
+    if (accent == lime) return limeDeep;
+    if (accent == pink) return pinkDeep;
+    return Color.lerp(accent, Colors.black, 0.5)!;
+  }
 
   /// The colour that reads on top of a filled [accent] swatch.
-  static Color on(Color accent) =>
-      accent.computeLuminance() > 0.45 ? const Color(0xFF0A1400) : Colors.white;
+  static Color on(Color accent) => accent.computeLuminance() > 0.18 ? onAccent : Colors.white;
 
-  // ------------------------------------------------------------- gradients
-
-  static const gVolt = LinearGradient(
-    colors: [volt, Color(0xFF6FE36B)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-  static const gEmber = LinearGradient(
-    colors: [Color(0xFFFFB03C), emberDeep],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-  static const gPlasma = LinearGradient(
-    colors: [Color(0xFFC08BFF), plasmaDeep],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-  static const gAqua = LinearGradient(
-    colors: [aqua, Color(0xFF2FA8FF)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-  static LinearGradient get gGlass => LinearGradient(
-        colors: _pick(
-          const [Color(0x14FFFFFF), Color(0x05FFFFFF)],
-          const [Color(0x0A000000), Color(0x03000000)],
-        ),
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      );
-
-  /// Background wash used behind the hero sections of each tab.
-  static LinearGradient ambient(Color seed) => LinearGradient(
-        colors: [seed.withValues(alpha: _dark ? 0.22 : 0.16), Colors.transparent],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      );
+  /// Quiet solid fill for a selected or tinted area. Opaque on purpose, so it
+  /// looks the same on the page and on a card.
+  static Color tint(Color accent) =>
+      Color.alphaBlend(accent.withValues(alpha: _dark ? 0.16 : 0.14), surface);
 }

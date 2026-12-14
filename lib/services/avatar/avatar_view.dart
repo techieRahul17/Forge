@@ -16,14 +16,12 @@ class AvatarView extends StatefulWidget {
     required this.spec,
     this.size = 220,
     this.accent,
-    this.showAura = true,
     this.animated = true,
   });
 
   final AvatarSpec spec;
   final double size;
   final Color? accent;
-  final bool showAura;
   final bool animated;
 
   @override
@@ -41,10 +39,7 @@ class _AvatarViewState extends State<AvatarView> with TickerProviderStateMixin {
     super.initState();
     _from = widget.spec;
     _to = widget.spec;
-    _breath = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 4),
-    );
+    _breath = AnimationController(vsync: this, duration: const Duration(seconds: 4));
     _morph = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
@@ -78,11 +73,11 @@ class _AvatarViewState extends State<AvatarView> with TickerProviderStateMixin {
   Color get _accent =>
       widget.accent ??
       switch (_to.tier) {
-        AvatarTier.rookie => AppColors.aqua,
-        AvatarTier.grinder => AppColors.volt,
-        AvatarTier.athlete => AppColors.ember,
-        AvatarTier.beast => AppColors.plasma,
-        AvatarTier.legend => AppColors.gold,
+        AvatarTier.rookie => AppColors.lime,
+        AvatarTier.grinder => AppColors.lime,
+        AvatarTier.athlete => AppColors.pink,
+        AvatarTier.beast => AppColors.pink,
+        AvatarTier.legend => AppColors.lime,
       };
 
   @override
@@ -98,7 +93,6 @@ class _AvatarViewState extends State<AvatarView> with TickerProviderStateMixin {
             painter: AvatarPainter(
               spec: _from.lerpTo(_to, t),
               accent: _accent,
-              showAura: widget.showAura,
               pulse: widget.animated ? _breath.value : 0,
               // Below ~72 px the face and striations turn to mush; drop them
               // and let the silhouette do the work.
@@ -123,7 +117,6 @@ class ForgeAvatar extends StatelessWidget {
     required this.spec,
     this.dpId = '',
     this.size = 120,
-    this.showAura = true,
     this.animated = true,
     this.accent,
   });
@@ -131,7 +124,6 @@ class ForgeAvatar extends StatelessWidget {
   final AvatarSpec? spec;
   final String dpId;
   final double size;
-  final bool showAura;
   final bool animated;
   final Color? accent;
 
@@ -142,18 +134,7 @@ class ForgeAvatar extends StatelessWidget {
       return Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.stroke, width: 2),
-          boxShadow: showAura
-              ? [
-                  BoxShadow(
-                    color: cartoon.bg.last.withValues(alpha: 0.4),
-                    blurRadius: size * 0.25,
-                  ),
-                ]
-              : null,
-        ),
+        decoration: BoxDecoration(shape: BoxShape.circle),
         clipBehavior: Clip.antiAlias,
         child: GymCartoonView(cartoon: cartoon, size: size),
       );
@@ -161,13 +142,7 @@ class ForgeAvatar extends StatelessWidget {
 
     final s = spec;
     if (s == null) return SizedBox(width: size, height: size);
-    return AvatarView(
-      spec: s,
-      size: size,
-      showAura: showAura,
-      animated: animated,
-      accent: accent,
-    );
+    return AvatarView(spec: s, size: size, animated: animated, accent: accent);
   }
 }
 
@@ -204,11 +179,7 @@ class AvatarChip extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: AppColors.surfaceHi,
-        border: Border.all(color: AppColors.stroke),
-      ),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.surfaceHi),
       clipBehavior: Clip.antiAlias,
       // Chips crop to head-and-shoulders. A whole body at 26 px is a smudge;
       // OverflowBox lets the figure paint at 2.4x and be clipped by the circle.
@@ -220,7 +191,6 @@ class AvatarChip extends StatelessWidget {
           spec: specForSeed(seed),
           size: size * 2.4,
           accent: accent,
-          showAura: false,
           animated: false,
         ),
       ),

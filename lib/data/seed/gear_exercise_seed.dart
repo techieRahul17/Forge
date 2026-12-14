@@ -194,7 +194,7 @@ abstract final class GearExerciseSeed {
       secondary: [Muscle.triceps, Muscle.frontDelts],
       mechanic: Mechanic.compound,
       demo: 'db_floor_press',
-      tempo: '2s down · 1s up',
+      tempo: '2s down, 1s up',
       steps: [
         'Lie on your back with knees bent and a dumbbell in each hand.',
         'Hold the weights over your chest with straight arms.',
@@ -213,7 +213,7 @@ abstract final class GearExerciseSeed {
       secondary: [Muscle.biceps, Muscle.rearDelts, Muscle.lowerBack],
       mechanic: Mechanic.compound,
       demo: 'db_row',
-      tempo: '1s up · 2s down',
+      tempo: '1s up, 2s down',
       steps: [
         'Hold a dumbbell in each hand, feet hip-width apart.',
         'Push your hips back until your torso is close to parallel with the floor.',
@@ -232,7 +232,7 @@ abstract final class GearExerciseSeed {
       secondary: [Muscle.abs, Muscle.adductors, Muscle.upperBack],
       mechanic: Mechanic.compound,
       demo: 'db_goblet_squat',
-      tempo: '3s down · 1s up',
+      tempo: '3s down, 1s up',
       steps: [
         'Hold one dumbbell upright against your chest with both hands.',
         'Stand with feet just wider than your hips, toes slightly out.',
@@ -251,7 +251,7 @@ abstract final class GearExerciseSeed {
       secondary: [Muscle.lowerBack, Muscle.forearms],
       mechanic: Mechanic.compound,
       demo: 'db_rdl',
-      tempo: '3s down · 1s up',
+      tempo: '3s down, 1s up',
       steps: [
         'Stand tall with a dumbbell in each hand in front of your thighs.',
         'With soft knees, push your hips straight back.',
@@ -267,7 +267,7 @@ abstract final class GearExerciseSeed {
       secondary: [Muscle.triceps, Muscle.traps],
       mechanic: Mechanic.compound,
       demo: 'db_press',
-      tempo: '2s down · 1s up',
+      tempo: '2s down, 1s up',
       steps: [
         'Stand with the dumbbells at shoulder height, palms facing forward.',
         'Squeeze your glutes and brace.',
@@ -286,7 +286,7 @@ abstract final class GearExerciseSeed {
       secondary: [Muscle.abs, Muscle.frontDelts],
       mechanic: Mechanic.isolation,
       demo: 'db_overhead_extension',
-      tempo: '3s down · 1s up',
+      tempo: '3s down, 1s up',
       steps: [
         'Hold one dumbbell with both hands and press it overhead.',
         'Keep your upper arms close to your ears.',
@@ -302,7 +302,7 @@ abstract final class GearExerciseSeed {
       secondary: [Muscle.abs, Muscle.adductors, Muscle.upperBack],
       mechanic: Mechanic.compound,
       demo: 'kb_goblet_squat',
-      tempo: '3s down · 1s up',
+      tempo: '3s down, 1s up',
       steps: [
         'Hold the kettlebell by the sides of its handle at your chest.',
         'Stand with feet just wider than your hips, toes slightly out.',
@@ -318,7 +318,7 @@ abstract final class GearExerciseSeed {
       secondary: [Muscle.lowerBack, Muscle.quads, Muscle.forearms],
       mechanic: Mechanic.compound,
       demo: 'kb_deadlift',
-      tempo: '1s up · 2s down',
+      tempo: '1s up, 2s down',
       steps: [
         'Stand with the kettlebell between your feet.',
         'Push your hips back and bend your knees until you can grip the handle.',
@@ -334,7 +334,7 @@ abstract final class GearExerciseSeed {
       secondary: [Muscle.biceps, Muscle.rearDelts, Muscle.abs],
       mechanic: Mechanic.compound,
       demo: 'kb_row',
-      tempo: '1s up · 2s down',
+      tempo: '1s up, 2s down',
       steps: [
         'Hinge forward with the kettlebell in one hand and the other hand on your thigh or a chair.',
         'Let the bell hang under your shoulder.',
@@ -351,7 +351,7 @@ abstract final class GearExerciseSeed {
       mechanic: Mechanic.compound,
       difficulty: Difficulty.intermediate,
       demo: 'kb_press',
-      tempo: '1s up · 3s down',
+      tempo: '1s up, 3s down',
       steps: [
         'Bring the kettlebell to your shoulder, resting on the back of your forearm.',
         'Squeeze your glutes and brace.',
@@ -370,7 +370,7 @@ abstract final class GearExerciseSeed {
       secondary: [Muscle.triceps, Muscle.frontDelts, Muscle.abs],
       mechanic: Mechanic.compound,
       demo: 'kb_floor_press',
-      tempo: '2s down · 1s up',
+      tempo: '2s down, 1s up',
       steps: [
         'Lie on your back with knees bent, kettlebell in one hand over your chest.',
         'Lower until your upper arm rests lightly on the floor.',
@@ -386,7 +386,7 @@ abstract final class GearExerciseSeed {
       secondary: [Muscle.biceps, Muscle.rearDelts],
       mechanic: Mechanic.compound,
       demo: 'band_row',
-      tempo: '1s up · 1s squeeze · 2s down',
+      tempo: '1s up, 1s squeeze, 2s down',
       steps: [
         'Stand on the middle of the band and hold an end in each hand.',
         'Push your hips back until your torso leans well forward.',
@@ -402,7 +402,7 @@ abstract final class GearExerciseSeed {
       secondary: [Muscle.lowerBack],
       mechanic: Mechanic.compound,
       demo: 'band_rdl',
-      tempo: '3s down · 1s up',
+      tempo: '3s down, 1s up',
       steps: [
         'Stand on the band with feet hip-width apart and hold the ends.',
         'With soft knees, push your hips back and slide your hands down your legs.',
@@ -418,7 +418,7 @@ abstract final class GearExerciseSeed {
       secondary: [Muscle.hamstrings, Muscle.abs],
       mechanic: Mechanic.compound,
       demo: 'band_squat',
-      tempo: '3s down · 1s up',
+      tempo: '3s down, 1s up',
       steps: [
         'Stand on the band with feet shoulder-width apart.',
         'Hold the ends at shoulder height.',
@@ -434,7 +434,7 @@ abstract final class GearExerciseSeed {
       secondary: [Muscle.triceps, Muscle.frontDelts],
       mechanic: Mechanic.compound,
       demo: 'band_chest_press',
-      tempo: '1s out · 2s back',
+      tempo: '1s out, 2s back',
       steps: [
         'Anchor the band behind you at chest height, for example in a closed door.',
         'Take an end in each hand and step forward into a split stance.',
@@ -450,7 +450,7 @@ abstract final class GearExerciseSeed {
       secondary: [Muscle.triceps, Muscle.traps],
       mechanic: Mechanic.compound,
       demo: 'band_press',
-      tempo: '1s up · 2s down',
+      tempo: '1s up, 2s down',
       steps: [
         'Stand on the band and bring the ends to your shoulders.',
         'Brace and squeeze your glutes.',
@@ -466,7 +466,7 @@ abstract final class GearExerciseSeed {
       secondary: [Muscle.forearms],
       mechanic: Mechanic.isolation,
       demo: 'band_curl',
-      tempo: '1s up · 3s down',
+      tempo: '1s up, 3s down',
       steps: [
         'Stand on the band with an end in each hand, palms forward.',
         'Keep your elbows pinned to your sides.',
@@ -482,7 +482,7 @@ abstract final class GearExerciseSeed {
       secondary: [Muscle.traps],
       mechanic: Mechanic.isolation,
       demo: 'band_lateral_raise',
-      tempo: '1s up · 2s down',
+      tempo: '1s up, 2s down',
       steps: [
         'Stand on the band and hold the ends by your sides.',
         'With a soft bend in your elbows, raise your arms out to the sides.',
@@ -498,7 +498,7 @@ abstract final class GearExerciseSeed {
       secondary: [Muscle.traps],
       mechanic: Mechanic.isolation,
       demo: 'band_pull_apart',
-      tempo: '1s out · 1s squeeze · 2s back',
+      tempo: '1s out, 1s squeeze, 2s back',
       steps: [
         'Hold the band in front of your chest with your hands shoulder-width apart.',
         'Keeping your arms nearly straight, pull the band apart.',
@@ -514,7 +514,7 @@ abstract final class GearExerciseSeed {
       secondary: [Muscle.biceps, Muscle.upperBack],
       mechanic: Mechanic.compound,
       demo: 'band_pulldown',
-      tempo: '1s down · 1s squeeze · 2s up',
+      tempo: '1s down, 1s squeeze, 2s up',
       steps: [
         'Anchor the band high, for example over a closed door.',
         'Kneel facing it and reach up to hold an end in each hand.',
@@ -530,7 +530,7 @@ abstract final class GearExerciseSeed {
       secondary: [Muscle.forearms],
       mechanic: Mechanic.isolation,
       demo: 'band_pushdown',
-      tempo: '1s down · 2s up',
+      tempo: '1s down, 2s up',
       steps: [
         'Anchor the band high and hold an end in each hand.',
         'Pin your elbows to your sides.',
@@ -546,7 +546,7 @@ abstract final class GearExerciseSeed {
       secondary: [Muscle.traps, Muscle.biceps],
       mechanic: Mechanic.isolation,
       demo: 'band_face_pull',
-      tempo: '1s pull · 1s hold · 2s back',
+      tempo: '1s pull, 1s hold, 2s back',
       steps: [
         'Anchor the band at face height and step back until it is tight.',
         'Pull your hands toward your ears, elbows high and wide.',
@@ -563,7 +563,7 @@ abstract final class GearExerciseSeed {
       mechanic: Mechanic.compound,
       difficulty: Difficulty.intermediate,
       demo: 'pullup',
-      tempo: '1s up · 3s down',
+      tempo: '1s up, 3s down',
       steps: [
         'Hang from the bar with palms facing you, hands shoulder-width apart.',
         'Pull your shoulders down away from your ears.',
@@ -582,7 +582,7 @@ abstract final class GearExerciseSeed {
       secondary: [Muscle.obliques, Muscle.forearms],
       mechanic: Mechanic.isolation,
       demo: 'hanging_knee_raise',
-      tempo: '1s up · 2s down',
+      tempo: '1s up, 2s down',
       steps: [
         'Hang from the bar with straight arms.',
         'Brace and bend your knees.',

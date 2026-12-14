@@ -7,7 +7,6 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/utils/date_x.dart';
 import '../../../core/widgets/gd_button.dart';
 import '../../../core/widgets/gd_card.dart';
 import '../../../core/widgets/gd_stats.dart';
@@ -16,6 +15,7 @@ import '../../../data/models/workout.dart';
 import '../providers/workout_provider.dart';
 import 'exercise_detail_screen.dart';
 import 'gear_picker.dart';
+import 'start_workout.dart';
 import 'workout_screen.dart';
 
 /// Build a routine: name it, schedule it, and set the prescription for each
@@ -80,7 +80,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
         title: const Text('Edit routine'),
         actions: [
           IconButton(
-            icon: Icon(Icons.delete_outline_rounded, color: AppColors.roseInk),
+            icon: Icon(Icons.delete_outline_rounded, color: AppColors.pinkInk),
             onPressed: () async {
               await ref.read(routinesProvider.notifier).remove(routine.id);
               if (context.mounted) context.pop();
@@ -107,52 +107,27 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
           ),
           Gap.h24,
 
-          Text('SCHEDULE', style: AppType.overline()),
+          Text('Schedule', style: AppType.label()),
           Gap.h12,
-          Row(
-            children: [
-              for (var d = DateTime.monday; d <= DateTime.sunday; d++) ...[
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () {
-                      final days = [...routine.weekdays];
-                      days.contains(d) ? days.remove(d) : days.add(d);
-                      _save((r) => r.copyWith(weekdays: days..sort()));
-                    },
-                    child: Container(
-                      height: 44,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: routine.weekdays.contains(d)
-                            ? accent.withValues(alpha: 0.18)
-                            : AppColors.surface,
-                        border: Border.all(
-                          color: routine.weekdays.contains(d) ? accent : AppColors.stroke,
-                        ),
-                        borderRadius: Radii.rSm,
-                      ),
-                      child: Text(
-                        Dates.weekdayShort(d),
-                        style: AppType.body(
-                          13,
-                          w: FontWeight.w800,
-                          c: routine.weekdays.contains(d) ? accent : AppColors.textLow,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                if (d != DateTime.sunday) Gap.w4,
-              ],
-            ],
+          GdWeekdays(
+            days: routine.weekdays,
+            height: 46,
+            onTap: (d) {
+              final days = [...routine.weekdays];
+              days.contains(d) ? days.remove(d) : days.add(d);
+              _save((r) => r.copyWith(weekdays: days..sort()));
+            },
           ),
           Gap.h24,
 
           GdSectionHeader(
             title: 'Exercises',
-            subtitle: '${routine.totalSets} sets · ~${routine.estimatedMinutes} min',
+            subtitle: '${routine.totalSets} sets, ~${routine.estimatedMinutes} min',
           ),
-          GearNotice(routine: routine, padding: const EdgeInsets.only(bottom: Gap.md)),
+          GearNotice(
+            routine: routine,
+            padding: const EdgeInsets.only(bottom: Gap.md),
+          ),
           if (routine.exercises.isEmpty)
             GdCard(
               child: Text(
@@ -206,17 +181,31 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(Gap.lg),
-          child: GdButton(
-            label: 'Start this workout',
-            icon: Icons.play_arrow_rounded,
-            accent: accent,
-            expanded: true,
-            onPressed: routine.exercises.isEmpty
-                ? null
-                : () async {
-                    await ref.read(activeWorkoutProvider.notifier).start(routine);
-                    if (context.mounted) context.pushReplacement(Routes.activeWorkout);
-                  },
+          child: Row(
+            children: [
+              Expanded(
+                child: GdButton(
+                  label: 'Start',
+                  icon: Icons.play_arrow_rounded,
+                  expanded: true,
+                  onPressed: routine.exercises.isEmpty
+                      ? null
+                      : () => startWorkout(context, ref, routine, replace: true),
+                ),
+              ),
+              Gap.w8,
+              Expanded(
+                child: GdButton(
+                  label: 'Follow along',
+                  icon: Icons.slideshow_rounded,
+                  style: GdButtonStyle.secondary,
+                  expanded: true,
+                  onPressed: routine.exercises.isEmpty
+                      ? null
+                      : () => startWorkout(context, ref, routine, follow: true, replace: true),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -274,11 +263,7 @@ class _ExerciseRow extends StatelessWidget {
                         targetSummary(exercise!),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppType.body(
-                          11.5,
-                          w: FontWeight.w700,
-                          c: AppColors.ink(groupColor(exercise!.group)),
-                        ),
+                        style: AppType.body(11.5, w: FontWeight.w700, c: AppColors.pinkInk),
                       ),
                   ],
                 ),
@@ -380,14 +365,10 @@ class _Stepper extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label.toUpperCase(), style: AppType.overline()),
+        Text(label, style: AppType.label()),
         Gap.h4,
         Container(
-          decoration: BoxDecoration(
-            color: AppColors.surfaceHi,
-            borderRadius: Radii.rSm,
-            border: Border.all(color: AppColors.stroke),
-          ),
+          decoration: BoxDecoration(color: AppColors.surfaceHi, borderRadius: Radii.rSm),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -398,7 +379,7 @@ class _Stepper extends StatelessWidget {
               ),
               Text(
                 '$value',
-                style: AppType.body(15, w: FontWeight.w800, c: accent),
+                style: AppType.body(15, w: FontWeight.w800, c: AppColors.ink(accent)),
               ),
               IconButton(
                 visualDensity: VisualDensity.compact,

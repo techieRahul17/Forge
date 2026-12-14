@@ -22,22 +22,15 @@ import '../providers/workout_provider.dart';
 class WeekPlannerScreen extends ConsumerWidget {
   const WeekPlannerScreen({super.key});
 
-  static const _accents = [
-    AppColors.volt,
-    AppColors.ember,
-    AppColors.plasma,
-    AppColors.aqua,
-    AppColors.rose,
-  ];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final routines = ref.watch(routinesProvider);
     final today = DateTime.now().weekday;
 
-    final trainingDays = List.generate(7, (i) => i + 1)
-        .where((d) => routines.any((r) => r.weekdays.contains(d)))
-        .length;
+    final trainingDays = List.generate(
+      7,
+      (i) => i + 1,
+    ).where((d) => routines.any((r) => r.weekdays.contains(d))).length;
 
     return Scaffold(
       appBar: AppBar(
@@ -46,7 +39,7 @@ class WeekPlannerScreen extends ConsumerWidget {
           GdIconButton(
             icon: Icons.add_rounded,
             tooltip: 'New routine',
-            accent: AppColors.volt,
+            accent: AppColors.lime,
             filled: true,
             onPressed: () => _createRoutine(context, ref),
           ),
@@ -57,26 +50,27 @@ class WeekPlannerScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, Gap.xxl),
         children: [
           GdCard(
-            accent: AppColors.volt,
             child: Row(
               children: [
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('$trainingDays training day${trainingDays == 1 ? '' : 's'} a week',
-                          style: Theme.of(context).textTheme.titleMedium),
+                      Text(
+                        '$trainingDays training day${trainingDays == 1 ? '' : 's'} a week',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
                       const SizedBox(height: 2),
                       Text(
                         trainingDays == 0
                             ? 'Nothing scheduled yet. Tap a day to assign a routine.'
-                            : '${7 - trainingDays} rest day${7 - trainingDays == 1 ? '' : 's'} — recovery is part of the plan.',
+                            : '${7 - trainingDays} rest day${7 - trainingDays == 1 ? '' : 's'}. Recovery is part of the plan.',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ],
                   ),
                 ),
-                Icon(Icons.calendar_month_rounded, color: AppColors.voltInk),
+                Icon(Icons.calendar_month_rounded, color: AppColors.limeInk),
               ],
             ),
           ),
@@ -87,7 +81,6 @@ class WeekPlannerScreen extends ConsumerWidget {
               weekday: weekday,
               isToday: weekday == today,
               routines: routines.where((r) => r.weekdays.contains(weekday)).toList(),
-              accent: _accents[(weekday - 1) % _accents.length],
               onEdit: () => _assignSheet(context, ref, weekday, routines),
             ),
             Gap.h12,
@@ -107,17 +100,11 @@ class WeekPlannerScreen extends ConsumerWidget {
   }
 
   Future<void> _createRoutine(BuildContext context, WidgetRef ref) async {
-    final routine =
-        await ref.read(routinesProvider.notifier).createBlank('New routine');
+    final routine = await ref.read(routinesProvider.notifier).createBlank('New routine');
     if (context.mounted) context.push(Routes.routine(routine.id));
   }
 
-  void _assignSheet(
-    BuildContext context,
-    WidgetRef ref,
-    int weekday,
-    List<Routine> routines,
-  ) {
+  void _assignSheet(BuildContext context, WidgetRef ref, int weekday, List<Routine> routines) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -127,9 +114,7 @@ class WeekPlannerScreen extends ConsumerWidget {
         onToggle: (routine, on) {
           final days = [...routine.weekdays];
           on ? days.add(weekday) : days.remove(weekday);
-          ref
-              .read(routinesProvider.notifier)
-              .replace(routine.copyWith(weekdays: days..sort()));
+          ref.read(routinesProvider.notifier).replace(routine.copyWith(weekdays: days..sort()));
         },
         onCreate: () async {
           Navigator.of(sheetContext).pop();
@@ -137,9 +122,7 @@ class WeekPlannerScreen extends ConsumerWidget {
               .read(routinesProvider.notifier)
               .createBlank('${Dates.weekdayLabel(weekday)} session');
           // A routine created from a day slot should already be on that day.
-          await ref
-              .read(routinesProvider.notifier)
-              .replace(routine.copyWith(weekdays: [weekday]));
+          await ref.read(routinesProvider.notifier).replace(routine.copyWith(weekdays: [weekday]));
           if (context.mounted) context.push(Routes.routine(routine.id));
         },
       ),
@@ -152,14 +135,12 @@ class _DayCard extends StatelessWidget {
     required this.weekday,
     required this.isToday,
     required this.routines,
-    required this.accent,
     required this.onEdit,
   });
 
   final int weekday;
   final bool isToday;
   final List<Routine> routines;
-  final Color accent;
   final VoidCallback onEdit;
 
   @override
@@ -168,7 +149,7 @@ class _DayCard extends StatelessWidget {
     final minutes = routines.fold(0, (m, r) => m + r.estimatedMinutes);
 
     return GdCard(
-      accent: isToday ? accent : null,
+      selected: isToday,
       onTap: onEdit,
       padding: const EdgeInsets.all(Gap.md),
       child: Row(
@@ -178,20 +159,17 @@ class _DayCard extends StatelessWidget {
             width: 46,
             height: 46,
             decoration: BoxDecoration(
-              color: rest
-                  ? AppColors.surfaceHi
-                  : accent.withValues(alpha: AppColors.isDark ? 0.16 : 0.13),
+              color: rest ? AppColors.surfaceHi : AppColors.lime,
               borderRadius: Radii.rSm,
-              border: Border.all(
-                color: rest ? AppColors.stroke : accent.withValues(alpha: 0.4),
-              ),
             ),
             alignment: Alignment.center,
             child: Text(
-              Dates.weekdayLabel(weekday).toUpperCase(),
-              style: AppType.body(11,
-                  w: FontWeight.w800,
-                  c: rest ? AppColors.textLow : AppColors.ink(accent)),
+              Dates.weekdayLabel(weekday),
+              style: AppType.body(
+                13,
+                w: FontWeight.w800,
+                c: rest ? AppColors.textLow : AppColors.onAccent,
+              ),
             ),
           ),
           Gap.w12,
@@ -205,26 +183,14 @@ class _DayCard extends StatelessWidget {
                       rest ? 'Rest day' : routines.map((r) => r.name).join(' + '),
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    if (isToday) ...[
-                      Gap.w8,
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: accent.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                        child: Text('TODAY',
-                            style: AppType.body(9,
-                                w: FontWeight.w800, c: AppColors.ink(accent))),
-                      ),
-                    ],
+                    if (isToday) ...[Gap.w8, const GdBadge('Today')],
                   ],
                 ),
                 const SizedBox(height: 3),
                 Text(
                   rest
-                      ? 'Nothing scheduled — tap to add one'
-                      : '${routines.fold(0, (s, r) => s + r.totalSets)} sets · ~$minutes min',
+                      ? 'Nothing scheduled. Tap to add a workout'
+                      : '${routines.fold(0, (s, r) => s + r.totalSets)} sets, ~$minutes min',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
@@ -269,11 +235,15 @@ class _AssignSheetState extends State<_AssignSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(Dates.weekdayLabel(widget.weekday),
-                style: Theme.of(context).textTheme.headlineMedium),
+            Text(
+              Dates.weekdayLabel(widget.weekday),
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
             Gap.h4,
-            Text('Pick what you train on this day. Leave it empty for a rest day.',
-                style: Theme.of(context).textTheme.bodySmall),
+            Text(
+              'Pick what you train on this day. Leave it empty for a rest day.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
             Gap.h24,
 
             if (widget.routines.isEmpty)
@@ -318,11 +288,7 @@ class _AssignSheetState extends State<_AssignSheet> {
 }
 
 class _RoutineRow extends StatelessWidget {
-  const _RoutineRow({
-    required this.routine,
-    required this.selected,
-    required this.onChanged,
-  });
+  const _RoutineRow({required this.routine, required this.selected, required this.onChanged});
 
   final Routine routine;
   final bool selected;
@@ -331,7 +297,7 @@ class _RoutineRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GdCard(
-      accent: selected ? AppColors.volt : null,
+      selected: selected,
       onTap: () => onChanged(!selected),
       padding: const EdgeInsets.all(Gap.md),
       child: Row(
@@ -339,7 +305,7 @@ class _RoutineRow extends StatelessWidget {
           Icon(
             selected ? Icons.check_circle_rounded : Icons.circle_outlined,
             size: 20,
-            color: selected ? AppColors.voltInk : AppColors.textLow,
+            color: selected ? AppColors.limeInk : AppColors.textLow,
           ),
           Gap.w12,
           Expanded(
@@ -349,18 +315,15 @@ class _RoutineRow extends StatelessWidget {
                 Text(routine.name, style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 2),
                 Text(
-                  '${routine.exercises.length} exercises · ${routine.totalSets} sets '
-                  '· ~${routine.estimatedMinutes} min',
+                  '${routine.exercises.length} exercises, ${routine.totalSets} sets'
+                  ', ~${routine.estimatedMinutes} min',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
             ),
           ),
           if (routine.weekdays.isNotEmpty)
-            Text(
-              routine.weekdays.map(Dates.weekdayShort).join(' '),
-              style: AppType.overline(),
-            ),
+            Text(routine.weekdays.map(Dates.weekdayShort).join(' '), style: AppType.label()),
         ],
       ),
     );

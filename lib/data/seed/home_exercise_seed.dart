@@ -282,7 +282,7 @@ abstract final class HomeExerciseSeed {
       secondary: [Muscle.hamstrings, Muscle.adductors, Muscle.abs],
       mechanic: Mechanic.compound,
       demo: 'air_squat',
-      tempo: '2s down · 1s up',
+      tempo: '2s down, 1s up',
       steps: [
         'Stand with feet shoulder-width apart, toes turned out slightly.',
         'Reach your arms forward for balance and brace your core.',
@@ -299,14 +299,14 @@ abstract final class HomeExerciseSeed {
       mechanic: Mechanic.compound,
       difficulty: Difficulty.intermediate,
       demo: 'jump_squat',
-      tempo: 'Controlled down · explosive up',
+      tempo: 'Controlled down, explosive up',
       steps: [
         'Stand with feet shoulder-width apart and arms by your sides.',
         'Drop into a squat, swinging your arms back.',
         'Explode up, driving your arms overhead and leaving the floor.',
         'Land softly on the balls of your feet and sink straight into the next squat.',
       ],
-      tips: ['Land quietly — soft knees absorb the impact', 'Reset between reps if form slips'],
+      tips: ['Land quietly. Soft knees absorb the impact', 'Reset between reps if form slips'],
       mistakes: ['Landing with straight, locked legs', 'Knees collapsing on the landing'],
     ),
     ExerciseGuide(
@@ -315,7 +315,7 @@ abstract final class HomeExerciseSeed {
       secondary: [Muscle.hamstrings, Muscle.adductors, Muscle.calves],
       mechanic: Mechanic.compound,
       demo: 'lunge_bw',
-      tempo: '2s down · 1s up',
+      tempo: '2s down, 1s up',
       steps: [
         'Stand tall with your hands on your hips.',
         'Take a long step back and lower your back knee toward the floor.',
@@ -335,7 +335,7 @@ abstract final class HomeExerciseSeed {
       mechanic: Mechanic.compound,
       difficulty: Difficulty.intermediate,
       demo: 'bulgarian_split_squat',
-      tempo: '3s down · 1s up',
+      tempo: '3s down, 1s up',
       steps: [
         'Stand about two steps in front of a sofa, chair or step.',
         'Rest the top of your back foot on it behind you.',
@@ -351,7 +351,7 @@ abstract final class HomeExerciseSeed {
       secondary: [Muscle.hamstrings, Muscle.lowerBack],
       mechanic: Mechanic.isolation,
       demo: 'glute_bridge',
-      tempo: '1s up · 2s hold · 2s down',
+      tempo: '1s up, 2s hold, 2s down',
       steps: [
         'Lie on your back with knees bent and feet flat, hip-width apart.',
         'Rest your arms by your sides, palms down.',
@@ -368,11 +368,11 @@ abstract final class HomeExerciseSeed {
       mechanic: Mechanic.isolation,
       difficulty: Difficulty.intermediate,
       demo: 'single_leg_bridge',
-      tempo: '1s up · 2s hold · 2s down',
+      tempo: '1s up, 2s hold, 2s down',
       steps: [
         'Set up like a glute bridge, then extend one leg straight.',
         'Drive through the planted heel to raise your hips.',
-        'Keep your hips level — don\'t let the free side drop.',
+        'Keep your hips level. Don\'t let the free side drop.',
         'Lower with control and finish the set before switching legs.',
       ],
       tips: ['Hold the top for a full second on every rep'],
@@ -391,7 +391,7 @@ abstract final class HomeExerciseSeed {
         'Keep your back pressed into the wall and arms relaxed.',
         'Hold for time, then slide back up.',
       ],
-      tips: ['Breathe steadily — don\'t hold your breath', 'Log the hold time as reps'],
+      tips: ['Breathe steadily. Don\'t hold your breath', 'Log the hold time as reps'],
       mistakes: ['Knees pushed past the toes', 'Resting your hands on your thighs'],
     ),
     ExerciseGuide(
@@ -400,7 +400,7 @@ abstract final class HomeExerciseSeed {
       secondary: [],
       mechanic: Mechanic.isolation,
       demo: 'calf_raise_bw',
-      tempo: '1s up · 1s pause · 2s down',
+      tempo: '1s up, 1s pause, 2s down',
       steps: [
         'Stand tall with feet hip-width apart, hands on hips or a wall.',
         'Rise onto the balls of your feet as high as you can.',
@@ -415,7 +415,7 @@ abstract final class HomeExerciseSeed {
       secondary: [Muscle.hamstrings, Muscle.calves],
       mechanic: Mechanic.compound,
       demo: 'step_up',
-      tempo: '1s up · 2s down',
+      tempo: '1s up, 2s down',
       steps: [
         'Stand facing a sturdy step, bench or bottom stair.',
         'Place your whole foot on the step.',
@@ -431,7 +431,7 @@ abstract final class HomeExerciseSeed {
       secondary: [Muscle.hamstrings, Muscle.abs],
       mechanic: Mechanic.isolation,
       demo: 'donkey_kick',
-      tempo: '1s up · 1s squeeze · 1s down',
+      tempo: '1s up, 1s squeeze, 1s down',
       steps: [
         'Start on all fours, hands under shoulders and knees under hips.',
         'Keeping the knee bent at 90°, drive one foot up toward the ceiling.',
@@ -447,7 +447,7 @@ abstract final class HomeExerciseSeed {
       secondary: [Muscle.lowerBack],
       mechanic: Mechanic.compound,
       demo: 'good_morning',
-      tempo: '3s down · 1s up',
+      tempo: '3s down, 1s up',
       steps: [
         'Stand with feet hip-width apart, hands lightly behind your head.',
         'With a soft bend in the knees, push your hips straight back.',
@@ -465,7 +465,7 @@ abstract final class HomeExerciseSeed {
       secondary: [Muscle.frontDelts, Muscle.triceps, Muscle.abs],
       mechanic: Mechanic.compound,
       demo: 'knee_pushup',
-      tempo: '2s down · 1s up',
+      tempo: '2s down, 1s up',
       steps: [
         'Kneel and place your hands slightly wider than your shoulders.',
         'Walk your hands forward until your body is straight from knees to head.',
@@ -481,7 +481,7 @@ abstract final class HomeExerciseSeed {
       secondary: [Muscle.frontDelts, Muscle.triceps, Muscle.abs],
       mechanic: Mechanic.compound,
       demo: 'pushup',
-      tempo: '2s down · 1s up',
+      tempo: '2s down, 1s up',
       steps: [
         'Set up in a plank with hands about one and a half shoulder-widths apart.',
         'Lower your chest to just above the floor.',
@@ -497,7 +497,7 @@ abstract final class HomeExerciseSeed {
       mechanic: Mechanic.compound,
       difficulty: Difficulty.intermediate,
       demo: 'decline_pushup',
-      tempo: '2s down · 1s up',
+      tempo: '2s down, 1s up',
       steps: [
         'Place your feet on a sofa, chair or step behind you.',
         'Walk your hands out until your body is a straight line.',
@@ -514,7 +514,7 @@ abstract final class HomeExerciseSeed {
       mechanic: Mechanic.compound,
       difficulty: Difficulty.intermediate,
       demo: 'pushup',
-      tempo: '2s down · 1s up',
+      tempo: '2s down, 1s up',
       steps: [
         'Get into a plank with your hands together under your chest, thumbs and index fingers forming a diamond.',
         'Lower your chest toward your hands, elbows tracking back along your sides.',
@@ -529,7 +529,7 @@ abstract final class HomeExerciseSeed {
       secondary: [Muscle.chest, Muscle.frontDelts],
       mechanic: Mechanic.compound,
       demo: 'chair_dip',
-      tempo: '2s down · 1s up',
+      tempo: '2s down, 1s up',
       steps: [
         'Sit on the edge of a sturdy chair and grip the seat beside your hips.',
         'Slide your hips off the front with your legs extended.',
@@ -546,7 +546,7 @@ abstract final class HomeExerciseSeed {
       mechanic: Mechanic.compound,
       difficulty: Difficulty.intermediate,
       demo: 'pike_pushup',
-      tempo: '2s down · 1s up',
+      tempo: '2s down, 1s up',
       steps: [
         'Start in a downward-dog shape: hips high, hands and feet on the floor.',
         'Walk your feet in so your torso is close to vertical.',
@@ -583,14 +583,14 @@ abstract final class HomeExerciseSeed {
       mechanic: Mechanic.compound,
       difficulty: Difficulty.intermediate,
       demo: 'table_row',
-      tempo: '1s up · 1s squeeze · 2s down',
+      tempo: '1s up, 1s squeeze, 2s down',
       steps: [
         'Lie under a sturdy table and grip its edge with both hands.',
         'Dig your heels in and lift your hips so your body is straight.',
         'Pull your chest up to the table edge, squeezing your shoulder blades.',
         'Lower until your arms are straight.',
       ],
-      tips: ['Test the table first — it must not tip', 'Bend your knees to make it easier'],
+      tips: ['Test the table first. It must not tip', 'Bend your knees to make it easier'],
       mistakes: ['Hips sagging toward the floor', 'Shrugging instead of rowing'],
     ),
     ExerciseGuide(
@@ -599,14 +599,14 @@ abstract final class HomeExerciseSeed {
       secondary: [Muscle.glutes, Muscle.upperBack, Muscle.hamstrings],
       mechanic: Mechanic.isolation,
       demo: 'superman',
-      tempo: '1s up · 2s hold · 1s down',
+      tempo: '1s up, 2s hold, 1s down',
       steps: [
         'Lie face down with your arms extended overhead.',
         'Lift your arms, chest and legs off the floor at the same time.',
         'Hold for a breath with your gaze on the floor.',
         'Lower slowly and repeat.',
       ],
-      tips: ['Think "long", not "high" — reach away through fingers and toes'],
+      tips: ['Think "long", not "high". Reach away through fingers and toes'],
       mistakes: ['Cranking the neck up to look forward', 'Jerking up with momentum'],
     ),
     ExerciseGuide(
@@ -622,7 +622,7 @@ abstract final class HomeExerciseSeed {
         'Sweep your arms in a wide arc until they meet overhead.',
         'Sweep them back to your sides without touching down.',
       ],
-      tips: ['Keep your shoulder blades squeezed the whole time', 'Go slow — it burns fast'],
+      tips: ['Keep your shoulder blades squeezed the whole time', 'Go slow. It burns fast'],
       mistakes: ['Letting the arms touch the floor', 'Rushing the arc'],
     ),
 
@@ -633,7 +633,7 @@ abstract final class HomeExerciseSeed {
       secondary: [Muscle.obliques],
       mechanic: Mechanic.isolation,
       demo: 'crunch',
-      tempo: '1s up · 2s down',
+      tempo: '1s up, 2s down',
       steps: [
         'Lie on your back with knees bent and feet flat.',
         'Place your fingertips lightly behind your ears.',
@@ -665,7 +665,7 @@ abstract final class HomeExerciseSeed {
       secondary: [Muscle.obliques],
       mechanic: Mechanic.isolation,
       demo: 'leg_raise',
-      tempo: '2s up · 3s down',
+      tempo: '2s up, 3s down',
       steps: [
         'Lie flat with legs straight and hands under your hips or by your sides.',
         'Press your lower back into the floor.',
@@ -728,7 +728,7 @@ abstract final class HomeExerciseSeed {
       secondary: [Muscle.hipFlexors, Muscle.obliques],
       mechanic: Mechanic.isolation,
       demo: 'dead_bug',
-      tempo: '3s reach · 1s return',
+      tempo: '3s reach, 1s return',
       steps: [
         'Lie on your back with arms pointing up and knees bent at 90° over your hips.',
         'Flatten your lower back into the floor.',
@@ -744,7 +744,7 @@ abstract final class HomeExerciseSeed {
       secondary: [Muscle.glutes, Muscle.rearDelts],
       mechanic: Mechanic.isolation,
       demo: 'bird_dog',
-      tempo: '2s reach · 2s hold',
+      tempo: '2s reach, 2s hold',
       steps: [
         'Start on all fours with a flat back.',
         'Reach one arm forward and the opposite leg back at the same time.',
@@ -778,7 +778,7 @@ abstract final class HomeExerciseSeed {
       mechanic: Mechanic.isolation,
       difficulty: Difficulty.advanced,
       demo: 'v_up',
-      tempo: '1s up · 2s down',
+      tempo: '1s up, 2s down',
       steps: [
         'Lie flat with arms extended overhead and legs straight.',
         'In one motion, lift your legs and torso to reach your hands toward your toes.',
@@ -818,7 +818,7 @@ abstract final class HomeExerciseSeed {
         'Run in place, driving each knee up to hip height.',
         'Pump your arms in rhythm with your legs.',
       ],
-      tips: ['Stay on the balls of your feet', 'Keep your chest up — don\'t lean back'],
+      tips: ['Stay on the balls of your feet', 'Keep your chest up. Don\'t lean back'],
       mistakes: ['Knees only coming halfway up', 'Landing heavily on the heels'],
     ),
     ExerciseGuide(
@@ -845,14 +845,14 @@ abstract final class HomeExerciseSeed {
       mechanic: Mechanic.compound,
       difficulty: Difficulty.advanced,
       demo: 'tuck_jump',
-      tempo: 'Explosive · reset each rep',
+      tempo: 'Explosive, reset each rep',
       steps: [
         'Stand with feet hip-width apart and dip into a quarter squat.',
         'Jump explosively, driving your knees up toward your chest.',
         'Extend your legs again before you land.',
         'Land softly with bent knees and go again.',
       ],
-      tips: ['Quality over speed — stop when the knees stop coming up'],
+      tips: ['Quality over speed. Stop when the knees stop coming up'],
       mistakes: ['Landing with straight legs', 'Rounding forward to meet the knees'],
     ),
     ExerciseGuide(

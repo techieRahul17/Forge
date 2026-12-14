@@ -34,9 +34,9 @@ class FriendsScreen extends ConsumerWidget {
         appBar: AppBar(
           title: const Text('People'),
           bottom: TabBar(
-            indicatorColor: AppColors.plasmaInk,
+            indicatorColor: AppColors.pinkInk,
             indicatorSize: TabBarIndicatorSize.label,
-            labelColor: AppColors.plasmaInk,
+            labelColor: AppColors.pinkInk,
             unselectedLabelColor: AppColors.textLow,
             tabs: [
               Tab(text: 'Friends  ${friends.friends.length}'),
@@ -65,12 +65,12 @@ class _FriendsTab extends ConsumerWidget {
         icon: Icons.group_rounded,
         title: 'No friends yet',
         message:
-            'Find people in Discover and send a request — accepted requests '
+            'Find people in Discover and send a request. Accepted requests '
             'open a chat straight away.',
         action: GdButton(
           label: 'Discover people',
           icon: Icons.person_search_rounded,
-          accent: AppColors.plasma,
+          accent: AppColors.pink,
           onPressed: () => DefaultTabController.of(context).animateTo(2),
         ),
       );
@@ -91,7 +91,7 @@ class _FriendsTab extends ConsumerWidget {
               GdIconButton(
                 icon: Icons.chat_bubble_rounded,
                 tooltip: 'Message',
-                accent: AppColors.plasma,
+                accent: AppColors.pink,
                 filled: true,
                 size: 36,
                 onPressed: () => context.push(Routes.chatThread(threadIdFor(p.id))),
@@ -126,7 +126,7 @@ class _FriendsTab extends ConsumerWidget {
               ref.read(friendsProvider.notifier).remove(p.id);
               Navigator.pop(dialogContext);
             },
-            child: Text('Remove', style: TextStyle(color: AppColors.roseInk)),
+            child: Text('Remove', style: TextStyle(color: AppColors.pinkInk)),
           ),
         ],
       ),
@@ -165,7 +165,7 @@ class _RequestsTab extends ConsumerWidget {
           for (final p in incoming) ...[
             _PersonCard(
               person: p,
-              accent: AppColors.plasma,
+              accent: AppColors.pink,
               note: state.links[p.id]?.message ?? '',
               footer: Row(
                 children: [
@@ -173,7 +173,7 @@ class _RequestsTab extends ConsumerWidget {
                     child: GdButton(
                       label: 'Accept',
                       icon: Icons.check_rounded,
-                      accent: AppColors.plasma,
+                      accent: AppColors.pink,
                       compact: true,
                       expanded: true,
                       onPressed: () async {
@@ -288,7 +288,7 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
                       trailing: GdButton(
                         label: 'Add',
                         icon: Icons.person_add_rounded,
-                        accent: AppColors.plasma,
+                        accent: AppColors.pink,
                         compact: true,
                         onPressed: () => _requestSheet(context, notifier, p),
                       ),
@@ -341,7 +341,7 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
             GdButton(
               label: 'Send request',
               icon: Icons.send_rounded,
-              accent: AppColors.plasma,
+              accent: AppColors.pink,
               expanded: true,
               onPressed: () {
                 notifier.sendRequest(p.id, message: note.text.trim());
@@ -380,7 +380,6 @@ class _PersonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GdCard(
-      accent: accent,
       onTap: onTap,
       padding: const EdgeInsets.all(Gap.md),
       child: Column(
@@ -404,17 +403,17 @@ class _PersonCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        Icon(Icons.emoji_events_rounded, size: 11, color: AppColors.goldInk),
+                        Icon(Icons.emoji_events_rounded, size: 11, color: AppColors.limeInk),
                         Gap.w4,
-                        Text('${person.trophies}', style: AppType.overline()),
+                        Text('${person.trophies}', style: AppType.label()),
                         Gap.w12,
                         Icon(
                           Icons.local_fire_department_rounded,
                           size: 11,
-                          color: AppColors.emberInk,
+                          color: AppColors.pinkInk,
                         ),
                         Gap.w4,
-                        Text('${person.streak}d', style: AppType.overline()),
+                        Text('${person.streak}d', style: AppType.label()),
                       ],
                     ),
                   ],

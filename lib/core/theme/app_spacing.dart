@@ -24,11 +24,13 @@ abstract final class Gap {
   static const w24 = SizedBox(width: xl);
 }
 
+/// Corners get tighter as things get smaller, so a tile inside a card never
+/// has the same radius as the card. Buttons and pills are fully round.
 abstract final class Radii {
-  static const sm = Radius.circular(10);
-  static const md = Radius.circular(16);
-  static const lg = Radius.circular(24);
-  static const xl = Radius.circular(32);
+  static const sm = Radius.circular(8);
+  static const md = Radius.circular(12);
+  static const lg = Radius.circular(20);
+  static const xl = Radius.circular(28);
   static const rSm = BorderRadius.all(sm);
   static const rMd = BorderRadius.all(md);
   static const rLg = BorderRadius.all(lg);

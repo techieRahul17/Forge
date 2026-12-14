@@ -11,7 +11,7 @@ abstract final class FriendsSeed {
     Person(
       id: 'arjun',
       name: 'Arjun',
-      headline: 'Powerlifter · chasing a 200 kg deadlift',
+      headline: 'Powerlifter, chasing a 200 kg deadlift',
       avatarSeed: 2,
       trophies: 2140,
       streak: 12,
@@ -19,7 +19,7 @@ abstract final class FriendsSeed {
     Person(
       id: 'meera',
       name: 'Meera',
-      headline: 'Hybrid athlete · runs before she lifts',
+      headline: 'Hybrid athlete, runs before she lifts',
       avatarSeed: 5,
       trophies: 1880,
       streak: 21,
@@ -35,7 +35,7 @@ abstract final class FriendsSeed {
     Person(
       id: 'nisha',
       name: 'Nisha',
-      headline: 'Calisthenics · first muscle-up last week',
+      headline: 'Calisthenics, first muscle-up last week',
       avatarSeed: 11,
       trophies: 1520,
       streak: 9,
@@ -51,7 +51,7 @@ abstract final class FriendsSeed {
     Person(
       id: 'aisha',
       name: 'Aisha',
-      headline: 'Marathon block · 60 km weeks',
+      headline: 'Marathon block, 60 km weeks',
       avatarSeed: 17,
       trophies: 2620,
       streak: 18,
@@ -67,7 +67,7 @@ abstract final class FriendsSeed {
     Person(
       id: 'tara',
       name: 'Tara',
-      headline: 'Yoga + kettlebells · mobility gremlin',
+      headline: 'Yoga + kettlebells, mobility gremlin',
       avatarSeed: 23,
       trophies: 1290,
       streak: 15,
@@ -83,7 +83,7 @@ abstract final class FriendsSeed {
     Person(
       id: 'sana',
       name: 'Sana',
-      headline: 'Strongwoman training · loves a yoke walk',
+      headline: 'Strongwoman training, loves a yoke walk',
       avatarSeed: 29,
       trophies: 3450,
       streak: 26,
@@ -99,7 +99,7 @@ abstract final class FriendsSeed {
     Person(
       id: 'leah',
       name: 'Leah',
-      headline: 'Climber · pull day is every day',
+      headline: 'Climber, pull day is every day',
       avatarSeed: 35,
       trophies: 2240,
       streak: 22,
@@ -125,7 +125,7 @@ abstract final class FriendsSeed {
         'nisha',
         FriendState.incoming,
         const Duration(days: 1),
-        'Hey! We are in the same arena — add me?',
+        'Hey! We are in the same arena. Add me?',
       ),
     };
   }

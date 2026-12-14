@@ -54,7 +54,7 @@ class GearChoices extends StatelessWidget {
           onTap: () => onChanged({}),
         ),
         Gap.h16,
-        Text('OR PICK WHAT YOU HAVE AT HOME', style: AppType.overline()),
+        Text('Or pick what you have at home', style: AppType.label()),
         Gap.h8,
         for (final g in Gear.values.where((g) => g != Gear.gym)) ...[
           _GearRow(
@@ -92,11 +92,11 @@ class _GearRow extends StatelessWidget {
       selected: selected,
       child: GdCard(
         onTap: onTap,
-        accent: selected ? AppColors.volt : null,
+        selected: selected,
         padding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.md),
         child: Row(
           children: [
-            Icon(icon, size: 22, color: selected ? AppColors.voltInk : AppColors.textMid),
+            Icon(icon, size: 22, color: selected ? AppColors.limeInk : AppColors.textMid),
             Gap.w16,
             Expanded(
               child: Column(
@@ -111,7 +111,7 @@ class _GearRow extends StatelessWidget {
             Gap.w8,
             Icon(
               selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-              color: selected ? AppColors.voltInk : AppColors.textLow,
+              color: selected ? AppColors.limeInk : AppColors.textLow,
             ),
           ],
         ),
@@ -228,7 +228,7 @@ class GearNotice extends ConsumerWidget {
     return Padding(
       padding: padding,
       child: Material(
-        color: AppColors.ember.withValues(alpha: 0.12),
+        color: AppColors.surfaceHi,
         borderRadius: Radii.rSm,
         child: InkWell(
           borderRadius: Radii.rSm,
@@ -237,7 +237,7 @@ class GearNotice extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: Gap.md),
             child: Row(
               children: [
-                Icon(Icons.swap_horiz_rounded, size: 20, color: AppColors.ink(AppColors.ember)),
+                Icon(Icons.swap_horiz_rounded, size: 20, color: AppColors.ink(AppColors.pink)),
                 Gap.w8,
                 Expanded(
                   child: Text(
@@ -250,7 +250,7 @@ class GearNotice extends ConsumerWidget {
                 Gap.w8,
                 Text(
                   'See swaps',
-                  style: AppType.body(12.5, w: FontWeight.w800, c: AppColors.ink(AppColors.ember)),
+                  style: AppType.body(12.5, w: FontWeight.w800, c: AppColors.ink(AppColors.pink)),
                 ),
               ],
             ),
@@ -379,7 +379,7 @@ class _SwapRow extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                if (to != null) Text(to.equipmentLabel.toUpperCase(), style: AppType.overline()),
+                if (to != null) Text(to.equipmentLabel, style: AppType.label()),
               ],
             ),
           ),

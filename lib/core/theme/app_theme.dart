@@ -40,14 +40,14 @@ abstract final class AppTheme {
 
     final scheme = ColorScheme(
       brightness: brightness,
-      primary: isDark ? AppColors.volt : const Color(0xFF4C7A00),
-      onPrimary: isDark ? const Color(0xFF0A1400) : Colors.white,
-      secondary: AppColors.plasma,
-      onSecondary: Colors.white,
-      tertiary: AppColors.ember,
-      onTertiary: Colors.white,
-      error: AppColors.rose,
-      onError: Colors.white,
+      primary: isDark ? AppColors.lime : AppColors.limeDeep,
+      onPrimary: isDark ? AppColors.onAccent : Colors.white,
+      secondary: AppColors.pink,
+      onSecondary: AppColors.onAccent,
+      tertiary: AppColors.pink,
+      onTertiary: AppColors.onAccent,
+      error: isDark ? AppColors.pink : AppColors.pinkDeep,
+      onError: isDark ? AppColors.onAccent : Colors.white,
       surface: surface,
       onSurface: hi,
       surfaceContainerHighest: raised,
@@ -83,9 +83,8 @@ abstract final class AppTheme {
       ),
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
-          color: isDark ? AppColors.darkSurfaceHi : const Color(0xFF1B1F2B),
+          color: isDark ? AppColors.darkSurfaceHi : const Color(0xFF1A1A1A),
           borderRadius: Radii.rSm,
-          border: Border.all(color: isDark ? AppColors.darkStroke : Colors.transparent),
         ),
         textStyle: AppType.body(12, w: FontWeight.w600, c: AppColors.darkTextHi),
         waitDuration: const Duration(milliseconds: 400),
@@ -113,15 +112,15 @@ abstract final class AppTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: Radii.rLg,
-          side: BorderSide(color: stroke),
+          side: isDark ? BorderSide.none : BorderSide(color: stroke),
         ),
       ),
       dividerTheme: DividerThemeData(color: stroke, thickness: 1, space: 1),
       chipTheme: ChipThemeData(
-        backgroundColor: surface,
-        side: BorderSide(color: stroke),
+        backgroundColor: raised,
+        side: BorderSide.none,
         labelStyle: AppType.body(12.5, w: FontWeight.w600, c: mid),
-        shape: const RoundedRectangleBorder(borderRadius: Radii.rSm),
+        shape: const StadiumBorder(),
         padding: const EdgeInsets.symmetric(horizontal: Gap.sm, vertical: 2),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -129,17 +128,14 @@ abstract final class AppTheme {
         fillColor: raised,
         hintStyle: AppType.body(14, c: isDark ? AppColors.darkTextLow : AppColors.lightTextLow),
         contentPadding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.lg),
-        border: OutlineInputBorder(
+        border: const OutlineInputBorder(borderRadius: Radii.rMd, borderSide: BorderSide.none),
+        enabledBorder: const OutlineInputBorder(
           borderRadius: Radii.rMd,
-          borderSide: BorderSide(color: stroke),
+          borderSide: BorderSide.none,
         ),
-        enabledBorder: OutlineInputBorder(
+        focusedBorder: OutlineInputBorder(
           borderRadius: Radii.rMd,
-          borderSide: BorderSide(color: stroke),
-        ),
-        focusedBorder: const OutlineInputBorder(
-          borderRadius: Radii.rMd,
-          borderSide: BorderSide(color: AppColors.volt, width: 1.6),
+          borderSide: BorderSide(color: scheme.primary, width: 2),
         ),
       ),
       sliderTheme: SliderThemeData(
@@ -147,7 +143,7 @@ abstract final class AppTheme {
         inactiveTrackColor: stroke,
         thumbColor: scheme.primary,
         overlayColor: scheme.primary.withValues(alpha: 0.15),
-        trackHeight: 6,
+        trackHeight: 4,
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
@@ -160,11 +156,29 @@ abstract final class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         // Inverted, so a toast reads as an overlay rather than another card.
-        backgroundColor: isDark ? AppColors.darkSurfaceHi : const Color(0xFF1B1F2B),
+        backgroundColor: isDark ? AppColors.darkSurfaceHi : const Color(0xFF1A1A1A),
         contentTextStyle: AppType.body(13.5, c: AppColors.darkTextHi),
-        actionTextColor: AppColors.volt,
+        actionTextColor: AppColors.lime,
         behavior: SnackBarBehavior.floating,
         shape: const RoundedRectangleBorder(borderRadius: Radii.rMd),
+      ),
+      tabBarTheme: TabBarThemeData(
+        dividerColor: stroke,
+        indicatorColor: scheme.primary,
+        labelColor: hi,
+        unselectedLabelColor: mid,
+        labelStyle: AppType.body(14.5, w: FontWeight.w700),
+        unselectedLabelStyle: AppType.body(14.5, w: FontWeight.w500),
+        overlayColor: WidgetStatePropertyAll(hi.withValues(alpha: 0.05)),
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: AppColors.lime,
+        foregroundColor: AppColors.onAccent,
+        elevation: 0,
+        focusElevation: 0,
+        hoverElevation: 0,
+        highlightElevation: 0,
+        shape: StadiumBorder(),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: raised,

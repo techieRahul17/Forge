@@ -71,21 +71,21 @@ class _WorkoutCompleteScreenState extends ConsumerState<WorkoutCompleteScreen> {
                 child: Column(
                   children: [
                     if (spec != null)
-                      AvatarView(spec: spec, size: 160)
-                          .animate()
-                          .scale(duration: 700.ms, curve: Curves.easeOutBack),
+                      AvatarView(
+                        spec: spec,
+                        size: 160,
+                      ).animate().scale(duration: 700.ms, curve: Curves.easeOutBack),
                     Gap.h16,
-                    Text('SESSION COMPLETE',
-                            style: AppType.overline(c: AppColors.voltInk))
-                        .animate(delay: 200.ms)
-                        .fadeIn(),
+                    Text(
+                      'Session complete',
+                      style: AppType.label(c: AppColors.limeInk),
+                    ).animate(delay: 200.ms).fadeIn(),
                     Gap.h8,
-                    Text(session.title,
-                            style: AppType.display(30, w: FontWeight.w800),
-                            textAlign: TextAlign.center)
-                        .animate(delay: 260.ms)
-                        .fadeIn()
-                        .slideY(begin: 0.2, end: 0),
+                    Text(
+                      session.title,
+                      style: AppType.display(30, w: FontWeight.w800),
+                      textAlign: TextAlign.center,
+                    ).animate(delay: 260.ms).fadeIn().slideY(begin: 0.2, end: 0),
                   ],
                 ),
               ),
@@ -96,20 +96,20 @@ class _WorkoutCompleteScreenState extends ConsumerState<WorkoutCompleteScreen> {
 
               if (prs.isNotEmpty) ...[
                 const GdSectionHeader(
-                    title: 'Personal records', subtitle: 'New numbers as of today'),
+                  title: 'Personal records',
+                  subtitle: 'New numbers as of today',
+                ),
                 for (final pr in prs) ...[
                   GdCard(
-                    accent: AppColors.gold,
                     child: Row(
                       children: [
-                        Icon(Icons.emoji_events_rounded, color: AppColors.goldInk),
+                        Icon(Icons.emoji_events_rounded, color: AppColors.limeInk),
                         Gap.w12,
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(pr.exerciseName,
-                                  style: Theme.of(context).textTheme.titleMedium),
+                              Text(pr.exerciseName, style: Theme.of(context).textTheme.titleMedium),
                               Text(
                                 pr.isFirstEver
                                     ? 'First logged 1RM'
@@ -119,8 +119,10 @@ class _WorkoutCompleteScreenState extends ConsumerState<WorkoutCompleteScreen> {
                             ],
                           ),
                         ),
-                        Text('${Fmt.dec1(pr.value)} kg',
-                            style: AppType.metric(18, c: AppColors.goldInk)),
+                        Text(
+                          '${Fmt.dec1(pr.value)} kg',
+                          style: AppType.metric(18, c: AppColors.limeInk),
+                        ),
                       ],
                     ),
                   ),
@@ -137,7 +139,7 @@ class _WorkoutCompleteScreenState extends ConsumerState<WorkoutCompleteScreen> {
                       label: 'Volume',
                       value: Fmt.compact(session.totalVolume),
                       unit: 'kg',
-                      accent: AppColors.volt,
+                      accent: AppColors.lime,
                       dense: true,
                     ),
                   ),
@@ -147,7 +149,7 @@ class _WorkoutCompleteScreenState extends ConsumerState<WorkoutCompleteScreen> {
                       label: 'Burned',
                       value: Fmt.int0(session.caloriesBurned),
                       unit: 'kcal',
-                      accent: AppColors.ember,
+                      accent: AppColors.pink,
                       dense: true,
                     ),
                   ),
@@ -158,9 +160,9 @@ class _WorkoutCompleteScreenState extends ConsumerState<WorkoutCompleteScreen> {
                 children: [
                   Expanded(
                     child: GdStatTile(
-                      label: 'Sets · reps',
-                      value: '${session.totalSets} · ${session.totalReps}',
-                      accent: AppColors.aqua,
+                      label: 'Sets / reps',
+                      value: '${session.totalSets} / ${session.totalReps}',
+                      accent: AppColors.lime,
                       dense: true,
                     ),
                   ),
@@ -170,7 +172,7 @@ class _WorkoutCompleteScreenState extends ConsumerState<WorkoutCompleteScreen> {
                       label: 'Duration',
                       value: '${session.duration.inMinutes}',
                       unit: 'min',
-                      accent: AppColors.plasma,
+                      accent: AppColors.pink,
                       dense: true,
                     ),
                   ),
@@ -179,17 +181,13 @@ class _WorkoutCompleteScreenState extends ConsumerState<WorkoutCompleteScreen> {
               Gap.h16,
 
               GdCard(
-                gradient: LinearGradient(colors: [
-                  AppColors.volt.withValues(alpha: 0.14),
-                  AppColors.plasma.withValues(alpha: 0.10),
-                ]),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('LIFETIME', style: AppType.overline()),
+                    Text('Lifetime', style: AppType.label()),
                     Gap.h8,
                     Text(
-                      '${Fmt.compact(stats.totalVolumeKg)} kg moved — that is '
+                      '${Fmt.compact(stats.totalVolumeKg)} kg moved. That is '
                       '${Fmt.dec1(stats.elephantsLifted)} elephants.',
                       style: AppType.body(14.5, h: 1.5, c: AppColors.textHi),
                     ),
@@ -212,15 +210,11 @@ class _WorkoutCompleteScreenState extends ConsumerState<WorkoutCompleteScreen> {
                 onPressed: _shared
                     ? null
                     : () async {
-                        await ref
-                            .read(storiesProvider.notifier)
-                            .shareWorkout(session, name);
+                        await ref.read(storiesProvider.notifier).shareWorkout(session, name);
                         if (prs.isNotEmpty) {
-                          await ref.read(storiesProvider.notifier).sharePr(
-                                prs.first.exerciseName,
-                                prs.first.value,
-                                name,
-                              );
+                          await ref
+                              .read(storiesProvider.notifier)
+                              .sharePr(prs.first.exerciseName, prs.first.value, name);
                         }
                         if (mounted) setState(() => _shared = true);
                       },
@@ -241,12 +235,7 @@ class _WorkoutCompleteScreenState extends ConsumerState<WorkoutCompleteScreen> {
             maxBlastForce: 18,
             minBlastForce: 6,
             gravity: 0.25,
-            colors: const [
-              AppColors.volt,
-              AppColors.plasma,
-              AppColors.ember,
-              AppColors.gold,
-            ],
+            colors: const [AppColors.lime, AppColors.pink, Colors.white],
           ),
         ],
       ),
@@ -262,18 +251,14 @@ class _CoachCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GdCard(
-      accent: AppColors.plasma,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             width: 36,
             height: 36,
-            decoration: const BoxDecoration(
-              gradient: AppColors.gPlasma,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.auto_awesome_rounded, size: 18, color: Colors.white),
+            decoration: const BoxDecoration(color: AppColors.pink, shape: BoxShape.circle),
+            child: const Icon(Icons.auto_awesome_rounded, size: 18, color: AppColors.onAccent),
           ),
           Gap.w16,
           Expanded(

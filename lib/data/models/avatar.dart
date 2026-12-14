@@ -10,21 +10,21 @@ enum AvatarTier { rookie, grinder, athlete, beast, legend }
 
 extension AvatarTierX on AvatarTier {
   String get label => switch (this) {
-        AvatarTier.rookie => 'Rookie',
-        AvatarTier.grinder => 'Grinder',
-        AvatarTier.athlete => 'Athlete',
-        AvatarTier.beast => 'Beast',
-        AvatarTier.legend => 'Legend',
-      };
+    AvatarTier.rookie => 'Rookie',
+    AvatarTier.grinder => 'Grinder',
+    AvatarTier.athlete => 'Athlete',
+    AvatarTier.beast => 'Beast',
+    AvatarTier.legend => 'Legend',
+  };
 
   /// Lifetime volume in kg required to reach the tier.
   double get volumeGate => switch (this) {
-        AvatarTier.rookie => 0,
-        AvatarTier.grinder => 25000,
-        AvatarTier.athlete => 120000,
-        AvatarTier.beast => 400000,
-        AvatarTier.legend => 1000000,
-      };
+    AvatarTier.rookie => 0,
+    AvatarTier.grinder => 25000,
+    AvatarTier.athlete => 120000,
+    AvatarTier.beast => 400000,
+    AvatarTier.legend => 1000000,
+  };
 
   AvatarTier? get next {
     final i = AvatarTier.values.indexOf(this);
@@ -147,8 +147,8 @@ class AvatarSpec {
     final progress = next == null
         ? 1.0
         : ((lifetimeVolumeKg - tier.volumeGate) / (next.volumeGate - tier.volumeGate))
-            .clamp(0.0, 1.0)
-            .toDouble();
+              .clamp(0.0, 1.0)
+              .toDouble();
 
     return AvatarSpec(
       shoulder: shoulder,
@@ -171,22 +171,22 @@ class AvatarSpec {
   }
 
   AvatarSpec lerpTo(AvatarSpec other, double t) => AvatarSpec(
-        shoulder: shoulder + (other.shoulder - shoulder) * t,
-        waist: waist + (other.waist - waist) * t,
-        muscle: muscle + (other.muscle - muscle) * t,
-        height: height + (other.height - height) * t,
-        tier: t > 0.5 ? other.tier : tier,
-        tierProgress: tierProgress + (other.tierProgress - tierProgress) * t,
-        sex: other.sex,
-        glow: glow + (other.glow - glow) * t,
-        hasBelt: t > 0.5 ? other.hasBelt : hasBelt,
-        hasBand: t > 0.5 ? other.hasBand : hasBand,
-        hasWraps: t > 0.5 ? other.hasWraps : hasWraps,
-        skinIndex: t > 0.5 ? other.skinIndex : skinIndex,
-        hairIndex: t > 0.5 ? other.hairIndex : hairIndex,
-        hairStyle: t > 0.5 ? other.hairStyle : hairStyle,
-        pump: pump + (other.pump - pump) * t,
-      );
+    shoulder: shoulder + (other.shoulder - shoulder) * t,
+    waist: waist + (other.waist - waist) * t,
+    muscle: muscle + (other.muscle - muscle) * t,
+    height: height + (other.height - height) * t,
+    tier: t > 0.5 ? other.tier : tier,
+    tierProgress: tierProgress + (other.tierProgress - tierProgress) * t,
+    sex: other.sex,
+    glow: glow + (other.glow - glow) * t,
+    hasBelt: t > 0.5 ? other.hasBelt : hasBelt,
+    hasBand: t > 0.5 ? other.hasBand : hasBand,
+    hasWraps: t > 0.5 ? other.hasWraps : hasWraps,
+    skinIndex: t > 0.5 ? other.skinIndex : skinIndex,
+    hairIndex: t > 0.5 ? other.hairIndex : hairIndex,
+    hairStyle: t > 0.5 ? other.hairStyle : hairStyle,
+    pump: pump + (other.pump - pump) * t,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -208,7 +208,21 @@ class AvatarSpec {
       other.pump == pump;
 
   @override
-  int get hashCode => Object.hash(shoulder, waist, muscle, height, tier,
-      tierProgress, sex, glow, hasBelt, hasBand, hasWraps, skinIndex, hairIndex,
-      hairStyle, pump);
+  int get hashCode => Object.hash(
+    shoulder,
+    waist,
+    muscle,
+    height,
+    tier,
+    tierProgress,
+    sex,
+    glow,
+    hasBelt,
+    hasBand,
+    hasWraps,
+    skinIndex,
+    hairIndex,
+    hairStyle,
+    pump,
+  );
 }

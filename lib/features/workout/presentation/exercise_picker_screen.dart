@@ -168,7 +168,6 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
                 for (final g in MuscleGroup.values)
                   _FilterChip(
                     label: g.label,
-                    color: groupColor(g),
                     selected: _group == g,
                     onTap: () => setState(() => _group = _group == g ? null : g),
                   ),
@@ -181,18 +180,18 @@ class _ExercisePickerScreenState extends ConsumerState<ExercisePickerScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    '${results.length} EXERCISES'
-                    '${_scope == _Scope.myGear && gear.isNotEmpty ? ' · ${gear.summary.toUpperCase()}' : ''}',
+                    '${results.length} exercises'
+                    '${_scope == _Scope.myGear && gear.isNotEmpty ? ', ${gear.summary}' : ''}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppType.overline(),
+                    style: AppType.label(),
                   ),
                 ),
                 Gap.w8,
                 if (!widget.browse) ...[
                   Icon(Icons.play_circle_outline_rounded, size: 14, color: AppColors.textLow),
                   Gap.w4,
-                  Text('Tap ⓘ for demo & muscles', style: AppType.body(11.5, c: AppColors.textLow)),
+                  Text('Tap the i for a demo', style: AppType.body(11.5, c: AppColors.textLow)),
                 ],
               ],
             ),
@@ -269,14 +268,10 @@ class _ExerciseRow extends StatelessWidget {
                   targetSummary(e),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppType.body(
-                    12,
-                    w: FontWeight.w600,
-                    c: AppColors.ink(groupColor(e.group)),
-                  ),
+                  style: AppType.body(12, w: FontWeight.w600, c: AppColors.pinkInk),
                 ),
                 const SizedBox(height: 2),
-                Text(e.equipmentLabel.toUpperCase(), maxLines: 1, style: AppType.overline()),
+                Text(e.equipmentLabel, maxLines: 1, style: AppType.label()),
               ],
             ),
           ),
@@ -291,7 +286,7 @@ class _ExerciseRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: Gap.sm),
             child: Icon(
               browse ? Icons.chevron_right_rounded : Icons.add_circle_rounded,
-              color: browse ? AppColors.textLow : AppColors.voltInk,
+              color: browse ? AppColors.textLow : AppColors.limeInk,
               size: browse ? 22 : 26,
             ),
           ),
@@ -302,58 +297,18 @@ class _ExerciseRow extends StatelessWidget {
 }
 
 class _FilterChip extends StatelessWidget {
-  const _FilterChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.color,
-    this.icon,
-  });
+  const _FilterChip({required this.label, required this.selected, required this.onTap, this.icon});
 
   final String label;
   final IconData? icon;
   final bool selected;
   final VoidCallback onTap;
-  final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    final c = AppColors.ink(color ?? AppColors.volt);
     return Padding(
       padding: const EdgeInsets.only(right: Gap.sm),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(99),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: Gap.sm),
-            decoration: BoxDecoration(
-              color: selected ? c.withValues(alpha: 0.16) : AppColors.surface,
-              borderRadius: BorderRadius.circular(99),
-              border: Border.all(color: selected ? c : AppColors.stroke),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (icon != null) ...[
-                  Icon(icon, size: 15, color: selected ? c : AppColors.textMid),
-                  const SizedBox(width: 5),
-                ],
-                Text(
-                  label,
-                  style: AppType.body(
-                    12.5,
-                    w: selected ? FontWeight.w800 : FontWeight.w600,
-                    c: selected ? c : AppColors.textMid,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+      child: GdPill(label: label, icon: icon, selected: selected, onTap: onTap),
     );
   }
 }

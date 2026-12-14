@@ -172,7 +172,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         value: (_index + 1) / _steps,
                         minHeight: 5,
                         backgroundColor: AppColors.stroke,
-                        color: AppColors.volt,
+                        color: AppColors.lime,
                       ),
                     ),
                   ),
@@ -181,7 +181,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     width: 40,
                     child: Text(
                       '${_index + 1}/$_steps',
-                      style: AppType.overline(),
+                      style: AppType.label(),
                       textAlign: TextAlign.end,
                     ),
                   ),
@@ -314,7 +314,7 @@ class _NameStep extends StatelessWidget {
           decoration: const InputDecoration(hintText: 'Your name'),
         ),
         Gap.h32,
-        Text('SEX (FOR CALORIE MATH)', style: AppType.overline()),
+        Text('Sex, for calorie maths', style: AppType.label()),
         Gap.h12,
         Row(
           children: [
@@ -403,10 +403,9 @@ class _BodyStep extends StatelessWidget {
         ),
         Gap.h24,
         GdCard(
-          accent: AppColors.aqua,
           child: Row(
             children: [
-              Icon(Icons.insights_rounded, color: AppColors.aquaInk),
+              Icon(Icons.insights_rounded, color: AppColors.limeInk),
               Gap.w12,
               Expanded(
                 child: Text(
@@ -463,7 +462,7 @@ class _GoalStep extends StatelessWidget {
           Gap.h12,
         ],
         Gap.h16,
-        Text('DAY-TO-DAY ACTIVITY', style: AppType.overline()),
+        Text('Day-to-day activity', style: AppType.label()),
         Gap.h12,
         Wrap(
           spacing: Gap.sm,
@@ -502,13 +501,13 @@ class _PlanStep extends StatelessWidget {
           _ChoiceCard(
             title: entry.key,
             subtitle:
-                '${entry.value.length} routines · '
+                '${entry.value.length} routines, '
                 '${entry.value.fold(0, (s, r) => s + r.weekdays.length)} days/week',
             icon: Icons.calendar_month_rounded,
             selected: pack == entry.key,
             onTap: () => onPack(entry.key),
             trailing: Text(
-              entry.value.map((r) => r.name).join(' · '),
+              entry.value.map((r) => r.name).join(', '),
               style: AppType.body(11.5, c: AppColors.textLow),
             ),
           ),
@@ -545,7 +544,7 @@ class _AvatarStep extends StatelessWidget {
                 label: 'BMI',
                 value: Fmt.dec1(profile.bmi),
                 delta: profile.bmiBand,
-                accent: AppColors.aqua,
+                accent: AppColors.lime,
                 dense: true,
               ),
             ),
@@ -555,7 +554,7 @@ class _AvatarStep extends StatelessWidget {
                 label: 'Body fat',
                 value: Fmt.dec1(profile.estimatedBodyFat),
                 unit: '%',
-                accent: AppColors.ember,
+                accent: AppColors.pink,
                 dense: true,
               ),
             ),
@@ -569,7 +568,7 @@ class _AvatarStep extends StatelessWidget {
                 label: 'Daily calories',
                 value: Fmt.int0(profile.calorieTarget),
                 unit: 'kcal',
-                accent: AppColors.ember,
+                accent: AppColors.pink,
                 dense: true,
               ),
             ),
@@ -587,14 +586,13 @@ class _AvatarStep extends StatelessWidget {
         ),
         Gap.h16,
         GdCard(
-          accent: AppColors.volt,
           child: Row(
             children: [
-              Icon(Icons.notifications_active_rounded, color: AppColors.voltInk),
+              Icon(Icons.notifications_active_rounded, color: AppColors.limeInk),
               Gap.w12,
               Expanded(
                 child: Text(
-                  'We\'ll ask for notification permission next — that is how the '
+                  'We\'ll ask for notification permission next. That is how the '
                   'reminders and daily motivation reach you.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
@@ -633,9 +631,9 @@ class _SliderRow extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text(label.toUpperCase(), style: AppType.overline()),
+            Text(label, style: AppType.label()),
             const Spacer(),
-            Text(display, style: AppType.metric(20, c: AppColors.voltInk)),
+            Text(display, style: AppType.metric(20, c: AppColors.limeInk)),
           ],
         ),
         Slider(value: value.clamp(min, max), min: min, max: max, onChanged: onChanged),
@@ -666,19 +664,15 @@ class _ChoicePill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.md),
         alignment: expand ? Alignment.center : null,
         decoration: BoxDecoration(
-          color: selected ? AppColors.volt.withValues(alpha: 0.14) : AppColors.surface,
+          color: selected ? AppColors.lime : AppColors.surfaceHi,
           borderRadius: Radii.rMd,
-          border: Border.all(
-            color: selected ? AppColors.volt : AppColors.stroke,
-            width: selected ? 1.5 : 1,
-          ),
         ),
         child: Text(
           label,
           style: AppType.body(
             13.5,
             w: FontWeight.w600,
-            c: selected ? AppColors.volt : AppColors.textMid,
+            c: selected ? AppColors.onAccent : AppColors.textMid,
           ),
         ),
       ),
@@ -707,17 +701,17 @@ class _ChoiceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GdCard(
       onTap: onTap,
-      accent: selected ? AppColors.volt : null,
+      selected: selected,
       child: Row(
         children: [
           Container(
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: (selected ? AppColors.volt : AppColors.textLow).withValues(alpha: 0.14),
+              color: selected ? AppColors.lime : AppColors.surfaceHi,
               borderRadius: Radii.rMd,
             ),
-            child: Icon(icon, color: selected ? AppColors.volt : AppColors.textMid, size: 22),
+            child: Icon(icon, color: selected ? AppColors.onAccent : AppColors.textMid, size: 22),
           ),
           Gap.w16,
           Expanded(
@@ -734,7 +728,7 @@ class _ChoiceCard extends StatelessWidget {
           AnimatedScale(
             duration: const Duration(milliseconds: 200),
             scale: selected ? 1 : 0,
-            child: Icon(Icons.check_circle_rounded, color: AppColors.voltInk),
+            child: Icon(Icons.check_circle_rounded, color: AppColors.limeInk),
           ),
         ],
       ),

@@ -37,9 +37,10 @@ class ArenaNotifier extends StateNotifier<List<Challenge>> {
   Future<bool> join(String code, String myName) async {
     final before = state.length;
     state = await _repo.joinByCode(code, myName);
-    return state.any((c) =>
-        c.joinCode.toUpperCase() == code.trim().toUpperCase() &&
-        c.members.any((m) => m.isMe)) ||
+    return state.any(
+          (c) =>
+              c.joinCode.toUpperCase() == code.trim().toUpperCase() && c.members.any((m) => m.isMe),
+        ) ||
         state.length != before;
   }
 
@@ -89,13 +90,17 @@ final arenaSyncProvider = Provider<void>((ref) {
   final stats = ref.watch(lifetimeStatsProvider);
   final proteinDays = ref.watch(proteinHitDaysProvider);
 
-  Future.microtask(() => ref.read(arenaProvider.notifier).sync(
-        volumeKg: stats.totalVolumeKg,
-        calories: stats.totalCaloriesBurned,
-        workouts: stats.totalWorkouts,
-        proteinDays: proteinDays,
-        streak: stats.currentStreak,
-      ));
+  Future.microtask(
+    () => ref
+        .read(arenaProvider.notifier)
+        .sync(
+          volumeKg: stats.totalVolumeKg,
+          calories: stats.totalCaloriesBurned,
+          workouts: stats.totalWorkouts,
+          proteinDays: proteinDays,
+          streak: stats.currentStreak,
+        ),
+  );
 });
 
 /// The single room shown on the home screen — the one where the user is closest
@@ -107,6 +112,4 @@ final featuredChallengeProvider = Provider<Challenge?>((ref) {
   return live.first;
 });
 
-final myNameProvider = Provider<String>(
-  (ref) => ref.watch(profileProvider)?.name ?? 'You',
-);
+final myNameProvider = Provider<String>((ref) => ref.watch(profileProvider)?.name ?? 'You');

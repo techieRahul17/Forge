@@ -33,9 +33,44 @@ class ForgeApp extends ConsumerWidget {
         return MediaQuery.withClampedTextScaling(
           minScaleFactor: 0.9,
           maxScaleFactor: 1.2,
-          child: child!,
+          child: _RepaintOnThemeChange(brightness: Theme.of(context).brightness, child: child!),
         );
       },
     );
   }
+}
+
+/// Rebuilds every widget on screen when light and dark swap.
+///
+/// The palette is read through static getters, which Flutter can't track, so a
+/// widget that never asks for `Theme.of` would keep its old colours until you
+/// left the page. Marking the tree dirty keeps all state, unlike a new key.
+class _RepaintOnThemeChange extends StatefulWidget {
+  const _RepaintOnThemeChange({required this.brightness, required this.child});
+
+  final Brightness brightness;
+  final Widget child;
+
+  @override
+  State<_RepaintOnThemeChange> createState() => _RepaintOnThemeChangeState();
+}
+
+class _RepaintOnThemeChangeState extends State<_RepaintOnThemeChange> {
+  @override
+  void didUpdateWidget(_RepaintOnThemeChange old) {
+    super.didUpdateWidget(old);
+    if (old.brightness == widget.brightness) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      void visit(Element e) {
+        e.markNeedsBuild();
+        e.visitChildren(visit);
+      }
+
+      (context as Element).visitChildren(visit);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

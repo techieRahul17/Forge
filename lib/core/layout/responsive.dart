@@ -92,7 +92,7 @@ class ResponsiveFrame extends StatelessWidget {
   final double maxWidth;
 
   /// Paint for the gutters either side of the column. Defaults to the page
-  /// background with a faint ambient wash so the edges don't look empty.
+  /// background.
   final Color? background;
 
   @override
@@ -106,25 +106,8 @@ class ResponsiveFrame extends StatelessWidget {
         final width = math.min(maxWidth, constraints.maxWidth);
         final gutter = (constraints.maxWidth - width) / 2;
 
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            color: background ?? AppColors.void0,
-            gradient: background == null
-                ? RadialGradient(
-                    center: const Alignment(0, -1.2),
-                    radius: 1.4,
-                    // Opaque stops: a gradient replaces `color`, so a
-                    // translucent stop would let the bare canvas show through.
-                    colors: [
-                      Color.alphaBlend(
-                        AppColors.volt.withValues(alpha: AppColors.isDark ? 0.06 : 0.08),
-                        AppColors.void0,
-                      ),
-                      AppColors.void0,
-                    ],
-                  )
-                : null,
-          ),
+        return ColoredBox(
+          color: background ?? AppColors.void0,
           child: Center(
             child: SizedBox(
               width: width,
@@ -141,12 +124,7 @@ class ResponsiveFrame extends StatelessWidget {
                     right: math.max(0, mq.viewPadding.right - gutter),
                   ),
                 ),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: Border.symmetric(vertical: BorderSide(color: AppColors.strokeSoft)),
-                  ),
-                  child: child,
-                ),
+                child: child,
               ),
             ),
           ),

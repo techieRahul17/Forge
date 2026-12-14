@@ -251,20 +251,22 @@ class GymCartoonPainter extends CustomPainter {
 
     // ---- Shoulders ----
     canvas.drawPath(
-      Path()
-        ..addRRect(RRect.fromRectAndRadius(
+      Path()..addRRect(
+        RRect.fromRectAndRadius(
           Rect.fromCenter(center: o(0.5, 1.02), width: u(0.74), height: u(0.44)),
           Radius.circular(u(0.20)),
-        )),
+        ),
+      ),
       fur,
     );
     // Tank top
     canvas.drawPath(
-      Path()
-        ..addRRect(RRect.fromRectAndRadius(
+      Path()..addRRect(
+        RRect.fromRectAndRadius(
           Rect.fromCenter(center: o(0.5, 1.06), width: u(0.62), height: u(0.34)),
           Radius.circular(u(0.14)),
-        )),
+        ),
+      ),
       Paint()..color = c.band ?? c.furDark,
     );
 
@@ -329,19 +331,21 @@ class GymCartoonPainter extends CustomPainter {
     // ---- Sweatband ----
     if (c.band != null) {
       canvas.drawPath(
-        Path()
-          ..addRRect(RRect.fromRectAndRadius(
+        Path()..addRRect(
+          RRect.fromRectAndRadius(
             Rect.fromCenter(center: o(0.5, 0.345), width: u(0.60), height: u(0.075)),
             Radius.circular(u(0.03)),
-          )),
+          ),
+        ),
         Paint()..color = c.band!,
       );
       canvas.drawPath(
-        Path()
-          ..addRRect(RRect.fromRectAndRadius(
+        Path()..addRRect(
+          RRect.fromRectAndRadius(
             Rect.fromCenter(center: o(0.5, 0.345), width: u(0.60), height: u(0.018)),
             Radius.circular(u(0.01)),
-          )),
+          ),
+        ),
         Paint()..color = Colors.white.withValues(alpha: 0.30),
       );
     }
@@ -434,8 +438,7 @@ class GymCartoonPainter extends CustomPainter {
       case CartoonMark.pandaPatch:
         for (final side in [-1.0, 1.0]) {
           canvas.drawOval(
-            Rect.fromCenter(
-                center: o(0.5 + side * 0.105, 0.487), width: u(0.16), height: u(0.185)),
+            Rect.fromCenter(center: o(0.5 + side * 0.105, 0.487), width: u(0.16), height: u(0.185)),
             Paint()..color = c.furDark,
           );
         }
@@ -490,7 +493,10 @@ class GymCartoonPainter extends CustomPainter {
           canvas.drawRRect(
             RRect.fromRectAndRadius(
               Rect.fromCenter(
-                  center: centre.translate(side * u(0.095), 0), width: u(0.06), height: u(0.14)),
+                center: centre.translate(side * u(0.095), 0),
+                width: u(0.06),
+                height: u(0.14),
+              ),
               Radius.circular(u(0.02)),
             ),
             Paint()..color = const Color(0xFF232936),
@@ -522,7 +528,10 @@ class GymCartoonPainter extends CustomPainter {
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromCenter(
-                center: centre.translate(0, -u(0.115)), width: u(0.10), height: u(0.05)),
+              center: centre.translate(0, -u(0.115)),
+              width: u(0.10),
+              height: u(0.05),
+            ),
             Radius.circular(u(0.02)),
           ),
           Paint()..color = c.band ?? const Color(0xFF232936),
@@ -538,7 +547,10 @@ class GymCartoonPainter extends CustomPainter {
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromCenter(
-                center: centre.translate(0, -u(0.125)), width: u(0.055), height: u(0.05)),
+              center: centre.translate(0, -u(0.125)),
+              width: u(0.055),
+              height: u(0.05),
+            ),
             Radius.circular(u(0.018)),
           ),
           Paint()..color = const Color(0xFF2E3A50),

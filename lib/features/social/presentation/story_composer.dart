@@ -46,13 +46,7 @@ class _StoryComposerState extends ConsumerState<_StoryComposer> {
   int _accent = 0;
   bool _posting = false;
 
-  static const _accents = [
-    AppColors.volt,
-    AppColors.ember,
-    AppColors.plasma,
-    AppColors.aqua,
-    AppColors.rose,
-  ];
+  static const _accents = [AppColors.lime, AppColors.pink, Colors.white];
 
   @override
   void dispose() {
@@ -133,7 +127,7 @@ class _StoryComposerState extends ConsumerState<_StoryComposer> {
           Gap.h24,
 
           // ---- Quick picks from real data ----
-          Text('FROM YOUR LOG', style: AppType.overline()),
+          Text('From your log', style: AppType.label()),
           Gap.h12,
           Wrap(
             spacing: Gap.sm,
@@ -156,7 +150,7 @@ class _StoryComposerState extends ConsumerState<_StoryComposer> {
                 GdPill(
                   label: 'Weigh-in',
                   icon: Icons.monitor_weight_rounded,
-                  accent: AppColors.aqua,
+                  accent: AppColors.lime,
                   selected: _kind == StoryKind.weighIn,
                   onTap: () => _apply(
                     kind: StoryKind.weighIn,
@@ -172,7 +166,7 @@ class _StoryComposerState extends ConsumerState<_StoryComposer> {
                 GdPill(
                   label: 'Nutrition',
                   icon: Icons.restaurant_rounded,
-                  accent: AppColors.ember,
+                  accent: AppColors.pink,
                   selected: _kind == StoryKind.meal,
                   onTap: () => _apply(
                     kind: StoryKind.meal,
@@ -186,7 +180,7 @@ class _StoryComposerState extends ConsumerState<_StoryComposer> {
                 GdPill(
                   label: 'Streak',
                   icon: Icons.local_fire_department_rounded,
-                  accent: AppColors.rose,
+                  accent: AppColors.pink,
                   selected: _kind == StoryKind.pr,
                   onTap: () => _apply(
                     kind: StoryKind.pr,
@@ -207,7 +201,7 @@ class _StoryComposerState extends ConsumerState<_StoryComposer> {
           ),
 
           Gap.h24,
-          Text('PREVIEW', style: AppType.overline()),
+          Text('Preview', style: AppType.label()),
           Gap.h12,
           _Preview(
             headline: _headline.text,
@@ -258,7 +252,7 @@ class _StoryComposerState extends ConsumerState<_StoryComposer> {
           ),
 
           Gap.h16,
-          Text('COLOUR', style: AppType.overline()),
+          Text('Colour', style: AppType.label()),
           Gap.h12,
           Row(
             children: [
@@ -330,35 +324,32 @@ class _Preview extends StatelessWidget {
   Widget build(BuildContext context) {
     return GdCard(
       padding: EdgeInsets.zero,
-      accent: accent,
       child: ClipRRect(
         borderRadius: Radii.rLg,
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(vertical: Gap.xl, horizontal: Gap.lg),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [accent.withValues(alpha: 0.28), accent.withValues(alpha: 0.06)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
+          color: accent,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                headline.isEmpty ? 'YOUR HEADLINE' : headline.toUpperCase(),
-                style: AppType.overline(c: headline.isEmpty ? AppColors.textLow : AppColors.textHi),
+                headline.isEmpty ? 'Your headline' : headline,
+                style: AppType.body(
+                  15,
+                  w: FontWeight.w600,
+                  c: headline.isEmpty ? Colors.black54 : AppColors.onAccent,
+                ),
               ),
               Gap.h8,
               Text(
                 stat.isEmpty ? '0' : stat,
-                style: AppType.metric(40, c: stat.isEmpty ? AppColors.textLow : AppColors.textHi),
+                style: AppType.metric(48, c: stat.isEmpty ? Colors.black54 : AppColors.onAccent),
               ),
               Gap.h4,
               Text(
-                statLabel.isEmpty ? 'caption' : statLabel,
-                style: Theme.of(context).textTheme.bodySmall,
+                statLabel.isEmpty ? 'Caption' : statLabel,
+                style: AppType.body(13, c: statLabel.isEmpty ? Colors.black54 : AppColors.onAccent),
               ),
             ],
           ),

@@ -29,16 +29,18 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
   Future<void> _apply() async {
     setState(() => _saving = true);
     final line = await ref.read(coachOneShotProvider).dailyLine();
-    await ref.read(notificationServiceProvider).rescheduleAll(
+    await ref
+        .read(notificationServiceProvider)
+        .rescheduleAll(
           prefs: ref.read(reminderPrefsProvider),
           routines: ref.read(routinesProvider),
           motivationLine: line,
         );
     if (!mounted) return;
     setState(() => _saving = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Reminders rescheduled')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Reminders rescheduled')));
   }
 
   void _update(ReminderPrefs Function(ReminderPrefs) mutate) {
@@ -55,10 +57,9 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
         padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, 120),
         children: [
           GdCard(
-            accent: AppColors.volt,
             child: Row(
               children: [
-                Icon(Icons.notifications_active_rounded, color: AppColors.voltInk),
+                Icon(Icons.notifications_active_rounded, color: AppColors.limeInk),
                 Gap.w12,
                 Expanded(
                   child: Text(
@@ -119,7 +120,8 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
           ],
           _Toggle(
             title: 'Water reminders',
-            subtitle: 'Every ${p.waterEveryHours}h between '
+            subtitle:
+                'Every ${p.waterEveryHours}h between '
                 '${_fmtHour(p.waterStartHour)} and ${_fmtHour(p.waterEndHour)}',
             value: p.waterEnabled,
             onChanged: (v) => _update((x) => x.copyWith(waterEnabled: v)),
@@ -129,7 +131,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
               padding: const EdgeInsets.symmetric(horizontal: Gap.md),
               child: Row(
                 children: [
-                  Text('EVERY', style: AppType.overline()),
+                  Text('Every', style: AppType.label()),
                   Expanded(
                     child: Slider(
                       value: p.waterEveryHours.toDouble(),
@@ -137,12 +139,13 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
                       max: 6,
                       divisions: 5,
                       label: '${p.waterEveryHours}h',
-                      onChanged: (v) =>
-                          _update((x) => x.copyWith(waterEveryHours: v.round())),
+                      onChanged: (v) => _update((x) => x.copyWith(waterEveryHours: v.round())),
                     ),
                   ),
-                  Text('${p.waterEveryHours}h',
-                      style: AppType.body(13, w: FontWeight.w800, c: AppColors.aquaInk)),
+                  Text(
+                    '${p.waterEveryHours}h',
+                    style: AppType.body(13, w: FontWeight.w800, c: AppColors.limeInk),
+                  ),
                 ],
               ),
             ),
@@ -163,7 +166,8 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
             ),
           _Toggle(
             title: 'Weekly weigh-in',
-            subtitle: 'Every ${Dates.weekdayLabel(p.weighInWeekday)} at '
+            subtitle:
+                'Every ${Dates.weekdayLabel(p.weighInWeekday)} at '
                 '${_fmtHour(p.weighInHour)}',
             value: p.weighInEnabled,
             onChanged: (v) => _update((x) => x.copyWith(weighInEnabled: v)),
@@ -171,40 +175,9 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
           if (p.weighInEnabled)
             Padding(
               padding: const EdgeInsets.all(Gap.md),
-              child: Row(
-                children: [
-                  for (var d = DateTime.monday; d <= DateTime.sunday; d++) ...[
-                    Expanded(
-                      child: GestureDetector(
-                        onTap: () => _update((x) => x.copyWith(weighInWeekday: d)),
-                        child: Container(
-                          height: 36,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: p.weighInWeekday == d
-                                ? AppColors.aqua.withValues(alpha: 0.18)
-                                : AppColors.surface,
-                            border: Border.all(
-                              color: p.weighInWeekday == d
-                                  ? AppColors.aqua
-                                  : AppColors.stroke,
-                            ),
-                            borderRadius: Radii.rSm,
-                          ),
-                          child: Text(
-                            Dates.weekdayShort(d),
-                            style: AppType.body(12,
-                                w: FontWeight.w800,
-                                c: p.weighInWeekday == d
-                                    ? AppColors.aqua
-                                    : AppColors.textLow),
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (d != DateTime.sunday) Gap.w4,
-                  ],
-                ],
+              child: GdWeekdays(
+                days: [p.weighInWeekday],
+                onTap: (d) => _update((x) => x.copyWith(weighInWeekday: d)),
               ),
             ),
           _Toggle(
@@ -281,7 +254,7 @@ class _HourRow extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(Gap.md, 0, Gap.md, Gap.md),
       child: Row(
         children: [
-          SizedBox(width: 76, child: Text(label.toUpperCase(), style: AppType.overline())),
+          SizedBox(width: 76, child: Text(label, style: AppType.label())),
           Expanded(
             child: Slider(
               value: hour.toDouble(),
@@ -297,7 +270,7 @@ class _HourRow extends StatelessWidget {
             child: Text(
               _RemindersScreenState._fmtHour(hour),
               textAlign: TextAlign.end,
-              style: AppType.body(13, w: FontWeight.w800, c: AppColors.voltInk),
+              style: AppType.body(13, w: FontWeight.w800, c: AppColors.limeInk),
             ),
           ),
         ],

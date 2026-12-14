@@ -34,30 +34,40 @@ class CoachContext {
     final b = StringBuffer()
       ..writeln('ATHLETE')
       ..writeln('- Name: ${profile.name}')
-      ..writeln('- Age ${profile.age}, ${profile.heightCm.round()} cm, '
-          '${Fmt.dec1(profile.weightKg)} kg, BMI ${Fmt.dec1(profile.bmi)} (${profile.bmiBand})')
+      ..writeln(
+        '- Age ${profile.age}, ${profile.heightCm.round()} cm, '
+        '${Fmt.dec1(profile.weightKg)} kg, BMI ${Fmt.dec1(profile.bmi)} (${profile.bmiBand})',
+      )
       ..writeln('- Estimated body fat: ${Fmt.dec1(profile.estimatedBodyFat)}%')
       ..writeln('- Goal: ${profile.goal.label}; activity: ${profile.activity.label}')
       ..writeln('- Equipment available: ${profile.gear.summary}')
-      ..writeln('- Daily targets: ${profile.calorieTarget} kcal, '
-          '${profile.proteinTargetG} g protein, ${profile.carbTargetG} g carbs, '
-          '${profile.fatTargetG} g fat');
+      ..writeln(
+        '- Daily targets: ${profile.calorieTarget} kcal, '
+        '${profile.proteinTargetG} g protein, ${profile.carbTargetG} g carbs, '
+        '${profile.fatTargetG} g fat',
+      );
 
     b
       ..writeln()
       ..writeln('TRAINING HISTORY')
-      ..writeln('- ${stats.totalWorkouts} sessions, ${Fmt.compact(stats.totalVolumeKg)} kg lifted total')
+      ..writeln(
+        '- ${stats.totalWorkouts} sessions, ${Fmt.compact(stats.totalVolumeKg)} kg lifted total',
+      )
       ..writeln('- ${Fmt.compact(stats.totalCaloriesBurned)} kcal burned in training')
       ..writeln('- Current streak: ${stats.currentStreak} days (best ${stats.longestStreak})');
 
     if (lastSession != null) {
       final s = lastSession!;
-      b.writeln('- Last session: ${s.title}, ${Fmt.int0(s.totalVolume)} kg across '
-          '${s.totalSets} sets in ${s.duration.inMinutes} min');
+      b.writeln(
+        '- Last session: ${s.title}, ${Fmt.int0(s.totalVolume)} kg across '
+        '${s.totalSets} sets in ${s.duration.inMinutes} min',
+      );
     }
 
     if (prs.isNotEmpty) {
-      b.writeln('- Recent PRs: ${prs.take(3).map((p) => '${p.exerciseName} ${Fmt.dec1(p.value)} kg').join(', ')}');
+      b.writeln(
+        '- Recent PRs: ${prs.take(3).map((p) => '${p.exerciseName} ${Fmt.dec1(p.value)} kg').join(', ')}',
+      );
     }
 
     if (plannedToday.isNotEmpty) {
@@ -105,7 +115,8 @@ Rules:
 ''';
 
   /// Conversational coach on the AI tab.
-  static String chat(CoachContext ctx) => '''
+  static String chat(CoachContext ctx) =>
+      '''
 $_voice
 
 Answer the athlete's questions about their training, nutrition and progress.
@@ -115,7 +126,8 @@ ${ctx.toBriefing()}
 ''';
 
   /// The message shown on the celebration screen right after a workout.
-  static String postWorkout(CoachContext ctx) => '''
+  static String postWorkout(CoachContext ctx) =>
+      '''
 $_voice
 
 Write ONE short message (max 35 words) celebrating the session that just
@@ -127,7 +139,8 @@ ${ctx.toBriefing()}
 ''';
 
   /// The 6am push notification body.
-  static String dailyMotivation(CoachContext ctx) => '''
+  static String dailyMotivation(CoachContext ctx) =>
+      '''
 $_voice
 
 Write ONE line (max 18 words) for this morning's notification. Make it about
@@ -138,7 +151,8 @@ ${ctx.toBriefing()}
 ''';
 
   /// "What should I eat?" given what is left in the day's budget.
-  static String mealSuggestion(CoachContext ctx, MealSlot slot) => '''
+  static String mealSuggestion(CoachContext ctx, MealSlot slot) =>
+      '''
 $_voice
 
 Suggest 3 options for ${slot.label.toLowerCase()} that fit what is left of the
@@ -152,8 +166,11 @@ ${ctx.toBriefing()}
   /// Critique of the user's saved routines.
   static String routineReview(CoachContext ctx, List<Routine> routines) {
     final plan = routines
-        .map((r) => '- ${r.name} (${r.weekdays.length}x/week): '
-            '${r.exercises.length} exercises, ${r.totalSets} sets')
+        .map(
+          (r) =>
+              '- ${r.name} (${r.weekdays.length}x/week): '
+              '${r.exercises.length} exercises, ${r.totalSets} sets',
+        )
         .join('\n');
     return '''
 $_voice

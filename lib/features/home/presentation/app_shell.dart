@@ -26,11 +26,11 @@ class AppShell extends ConsumerStatefulWidget {
   final StatefulNavigationShell shell;
 
   static const List<_Tab> _tabs = [
-    (icon: Icons.bolt_rounded, label: 'Today', color: AppColors.volt),
-    (icon: Icons.fitness_center_rounded, label: 'Train', color: AppColors.volt),
-    (icon: Icons.restaurant_rounded, label: 'Diet', color: AppColors.ember),
-    (icon: Icons.emoji_events_rounded, label: 'Arena', color: AppColors.plasma),
-    (icon: Icons.show_chart_rounded, label: 'Progress', color: AppColors.aqua),
+    (icon: Icons.bolt_rounded, label: 'Today'),
+    (icon: Icons.fitness_center_rounded, label: 'Train'),
+    (icon: Icons.restaurant_rounded, label: 'Diet'),
+    (icon: Icons.emoji_events_rounded, label: 'Arena'),
+    (icon: Icons.show_chart_rounded, label: 'Progress'),
   ];
 
   @override
@@ -111,7 +111,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 }
 
-typedef _Tab = ({IconData icon, String label, Color color});
+typedef _Tab = ({IconData icon, String label});
 
 /// Phone navigation: five evenly spaced destinations with a pill that glides
 /// to the selected tab rather than blinking between positions.
@@ -127,15 +127,8 @@ class _BottomNav extends StatelessWidget {
     final tabs = AppShell._tabs;
     return Container(
       decoration: BoxDecoration(
-        color: scheme.surface,
+        color: AppColors.void0,
         border: Border(top: BorderSide(color: scheme.outline)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: AppColors.isDark ? 0.35 : 0.05),
-            blurRadius: 24,
-            offset: const Offset(0, -6),
-          ),
-        ],
       ),
       child: SafeArea(
         top: false,
@@ -144,7 +137,6 @@ class _BottomNav extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, c) {
               final slot = c.maxWidth / tabs.length;
-              final tab = tabs[index];
               return Stack(
                 children: [
                   // Gliding top indicator.
@@ -153,18 +145,7 @@ class _BottomNav extends StatelessWidget {
                     curve: Curves.easeOutCubic,
                     left: slot * index + slot / 2 - 14,
                     top: 0,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 320),
-                      width: 28,
-                      height: 3,
-                      decoration: BoxDecoration(
-                        color: AppColors.ink(tab.color),
-                        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(3)),
-                        boxShadow: [
-                          BoxShadow(color: tab.color.withValues(alpha: 0.6), blurRadius: 10),
-                        ],
-                      ),
-                    ),
+                    child: Container(width: 28, height: 3, color: AppColors.limeInk),
                   ),
                   Row(
                     children: [
@@ -197,7 +178,6 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = AppColors.ink(data.color);
     return Semantics(
       selected: selected,
       button: true,
@@ -206,37 +186,18 @@ class _NavItem extends StatelessWidget {
         onTap: onTap,
         radius: 36,
         highlightColor: Colors.transparent,
-        splashColor: data.color.withValues(alpha: 0.12),
+        splashColor: AppColors.textHi.withValues(alpha: 0.08),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 260),
-              curve: Curves.easeOutCubic,
-              padding: EdgeInsets.symmetric(
-                horizontal: selected ? Gap.lg + 2 : Gap.md,
-                vertical: Gap.xs + 2,
-              ),
-              decoration: BoxDecoration(
-                color: selected
-                    ? data.color.withValues(alpha: AppColors.isDark ? 0.16 : 0.14)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(99),
-              ),
-              child: AnimatedScale(
-                scale: selected ? 1.08 : 1,
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOutBack,
-                child: Icon(data.icon, size: 22, color: selected ? tint : AppColors.textLow),
-              ),
-            ),
+            Icon(data.icon, size: 24, color: selected ? AppColors.limeInk : AppColors.textLow),
             const SizedBox(height: 4),
             AnimatedDefaultTextStyle(
               duration: const Duration(milliseconds: 200),
               style: AppType.body(
-                10.5,
-                w: selected ? FontWeight.w800 : FontWeight.w600,
-                c: selected ? tint : AppColors.textLow,
+                11,
+                w: FontWeight.w600,
+                c: selected ? AppColors.textHi : AppColors.textLow,
               ),
               child: Text(data.label, maxLines: 1, overflow: TextOverflow.fade, softWrap: false),
             ),
@@ -282,7 +243,7 @@ class _SideNav extends StatelessWidget {
       curve: Curves.easeOutCubic,
       width: width,
       decoration: BoxDecoration(
-        color: scheme.surface,
+        color: AppColors.void0,
         border: Border(right: BorderSide(color: scheme.outline)),
       ),
       child: SafeArea(
@@ -312,13 +273,12 @@ class _SideNav extends StatelessWidget {
                     if (expanded)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(Gap.xl, 0, Gap.xl, Gap.sm),
-                        child: Text('TRAIN', style: AppType.overline()),
+                        child: Text('Train', style: AppType.label()),
                       ),
                     for (var i = 0; i < AppShell._tabs.length; i++)
                       _SideItem(
                         icon: AppShell._tabs[i].icon,
                         label: AppShell._tabs[i].label,
-                        color: AppShell._tabs[i].color,
                         selected: index == i,
                         expanded: expanded,
                         onTap: () => onSelect(i),
@@ -327,7 +287,7 @@ class _SideNav extends StatelessWidget {
                     if (expanded)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.lg, Gap.xl, Gap.sm),
-                        child: Text('MORE', style: AppType.overline()),
+                        child: Text('More', style: AppType.label()),
                       )
                     else
                       Padding(
@@ -338,7 +298,6 @@ class _SideNav extends StatelessWidget {
                       _SideItem(
                         icon: s.icon,
                         label: s.label,
-                        color: AppColors.plasma,
                         selected: false,
                         expanded: expanded,
                         onTap: () => context.push(s.route),
@@ -364,7 +323,6 @@ class _SideItem extends StatefulWidget {
   const _SideItem({
     required this.icon,
     required this.label,
-    required this.color,
     required this.selected,
     required this.expanded,
     required this.onTap,
@@ -372,7 +330,6 @@ class _SideItem extends StatefulWidget {
 
   final IconData icon;
   final String label;
-  final Color color;
   final bool selected;
   final bool expanded;
   final VoidCallback onTap;
@@ -386,11 +343,10 @@ class _SideItemState extends State<_SideItem> {
 
   @override
   Widget build(BuildContext context) {
-    final tint = AppColors.ink(widget.color);
     final sel = widget.selected;
-    final fg = sel ? tint : (_hover ? AppColors.textHi : AppColors.textMid);
+    final fg = sel ? AppColors.onAccent : (_hover ? AppColors.textHi : AppColors.textMid);
     final bg = sel
-        ? widget.color.withValues(alpha: AppColors.isDark ? 0.14 : 0.12)
+        ? AppColors.lime
         : _hover
         ? AppColors.textHi.withValues(alpha: 0.05)
         : Colors.transparent;
@@ -412,16 +368,6 @@ class _SideItemState extends State<_SideItem> {
                     style: AppType.body(14, w: sel ? FontWeight.w800 : FontWeight.w600, c: fg),
                   ),
                 ),
-                if (sel)
-                  Container(
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: tint,
-                      shape: BoxShape.circle,
-                      boxShadow: [BoxShadow(color: widget.color, blurRadius: 8)],
-                    ),
-                  ),
               ],
             )
           : Column(
@@ -488,13 +434,13 @@ class _ResumeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const ink = Color(0xFF0A1400);
+    const ink = AppColors.onAccent;
     return Material(
       color: Colors.transparent,
       borderRadius: Radii.rMd,
       clipBehavior: Clip.antiAlias,
       child: Ink(
-        decoration: const BoxDecoration(gradient: AppColors.gVolt, borderRadius: Radii.rMd),
+        decoration: const BoxDecoration(color: AppColors.lime, borderRadius: Radii.rMd),
         child: InkWell(
           onTap: () => context.push(Routes.activeWorkout),
           child: Padding(
@@ -508,7 +454,7 @@ class _ResumeTile extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('IN PROGRESS', style: AppType.overline(c: ink)),
+                            Text('In progress', style: AppType.label(c: ink)),
                             Text(
                               title,
                               maxLines: 1,
@@ -542,20 +488,23 @@ class _ResumeBar extends StatelessWidget {
         onTap: () => context.push(Routes.activeWorkout),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.md),
-          decoration: const BoxDecoration(gradient: AppColors.gVolt),
+          decoration: const BoxDecoration(color: AppColors.lime),
           child: Row(
             children: [
-              const Icon(Icons.play_circle_fill_rounded, color: Color(0xFF0A1400), size: 20),
+              const Icon(Icons.play_circle_fill_rounded, color: AppColors.onAccent, size: 20),
               Gap.w12,
               Expanded(
                 child: Text(
                   '$title in progress',
-                  style: AppType.body(13.5, w: FontWeight.w800, c: const Color(0xFF0A1400)),
+                  style: AppType.body(13.5, w: FontWeight.w800, c: AppColors.onAccent),
                 ),
               ),
-              Text('RESUME', style: AppType.overline(c: const Color(0xFF0A1400))),
+              Text(
+                'Resume',
+                style: AppType.body(13, w: FontWeight.w700, c: AppColors.onAccent),
+              ),
               Gap.w4,
-              const Icon(Icons.chevron_right_rounded, color: Color(0xFF0A1400), size: 18),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.onAccent, size: 18),
             ],
           ),
         ),

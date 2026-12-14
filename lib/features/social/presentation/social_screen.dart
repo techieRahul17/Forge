@@ -23,31 +23,29 @@ import 'story_viewer.dart';
 class SocialScreen extends ConsumerWidget {
   const SocialScreen({super.key});
 
-  static const accents = [
-    AppColors.volt,
-    AppColors.ember,
-    AppColors.plasma,
-    AppColors.aqua,
-    AppColors.rose,
-  ];
+  static const accents = [AppColors.lime, AppColors.pink, Colors.white];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pending = ref.watch(pendingRequestCountProvider);
+    // The empty state has its own button, so don't offer the same one twice.
+    final empty = ref.watch(storiesProvider).isEmpty;
 
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        floatingActionButton: FloatingActionButton.extended(
-          backgroundColor: AppColors.volt,
-          foregroundColor: const Color(0xFF0A1400),
-          icon: const Icon(Icons.add_rounded),
-          label: Text(
-            'Post a story',
-            style: AppType.body(14, w: FontWeight.w800, c: const Color(0xFF0A1400)),
-          ),
-          onPressed: () => showStoryComposer(context),
-        ),
+        floatingActionButton: empty
+            ? null
+            : FloatingActionButton.extended(
+                backgroundColor: AppColors.lime,
+                foregroundColor: AppColors.onAccent,
+                icon: const Icon(Icons.add_rounded),
+                label: Text(
+                  'Post a story',
+                  style: AppType.body(14, w: FontWeight.w800, c: AppColors.onAccent),
+                ),
+                onPressed: () => showStoryComposer(context),
+              ),
         appBar: AppBar(
           title: const Text('Social'),
           actions: [
@@ -57,7 +55,7 @@ class SocialScreen extends ConsumerWidget {
                 GdIconButton(
                   icon: Icons.group_rounded,
                   tooltip: 'People',
-                  accent: AppColors.plasma,
+                  accent: AppColors.pink,
                   filled: pending > 0,
                   onPressed: () => context.push(Routes.friends),
                 ),
@@ -65,7 +63,7 @@ class SocialScreen extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                     decoration: BoxDecoration(
-                      color: AppColors.rose,
+                      color: AppColors.pink,
                       borderRadius: BorderRadius.circular(99),
                       border: Border.all(color: AppColors.void0, width: 1.5),
                     ),
@@ -79,10 +77,6 @@ class SocialScreen extends ConsumerWidget {
             Gap.w16,
           ],
           bottom: TabBar(
-            indicatorColor: AppColors.voltInk,
-            indicatorSize: TabBarIndicatorSize.label,
-            labelColor: AppColors.voltInk,
-            unselectedLabelColor: AppColors.textLow,
             tabs: const [
               Tab(text: 'Stories'),
               Tab(text: 'Messages'),
@@ -167,8 +161,10 @@ class _SocialStoryRail extends StatelessWidget {
                     padding: const EdgeInsets.all(2.5),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      gradient: b.allViewed ? null : AppColors.gVolt,
-                      border: b.allViewed ? Border.all(color: AppColors.stroke) : null,
+                      border: Border.all(
+                        color: b.allViewed ? AppColors.stroke : AppColors.pinkInk,
+                        width: 2,
+                      ),
                     ),
                     child: AvatarChip(seed: b.avatarSeed, size: 54),
                   ),
@@ -206,7 +202,6 @@ class _StoryCard extends ConsumerWidget {
 
     return GdCard(
       padding: EdgeInsets.zero,
-      accent: accent,
       onTap: onOpen,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -225,18 +220,11 @@ class _StoryCard extends ConsumerWidget {
                         story.authorId == 'me' ? 'You' : story.authorName,
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
-                      Text(Dates.relative(story.createdAt), style: AppType.overline()),
+                      Text(Dates.relative(story.createdAt), style: AppType.label()),
                     ],
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: Gap.sm, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                  child: Text(_kindLabel(story.kind), style: AppType.overline(c: accent)),
-                ),
+                GdBadge(_kindLabel(story.kind)),
                 // Only your own stories can be taken down early.
                 if (story.authorId == 'me') ...[
                   Gap.w4,
@@ -255,21 +243,18 @@ class _StoryCard extends ConsumerWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: Gap.xxl, horizontal: Gap.xl),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [accent.withValues(alpha: 0.28), accent.withValues(alpha: 0.06)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
+            color: accent,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(story.headline.toUpperCase(), style: AppType.overline(c: AppColors.textHi)),
+                Text(
+                  story.headline,
+                  style: AppType.body(15, w: FontWeight.w600, c: AppColors.onAccent),
+                ),
                 Gap.h8,
-                Text(story.stat, style: AppType.metric(44, c: AppColors.textHi)),
+                Text(story.stat, style: AppType.metric(56, c: AppColors.onAccent)),
                 Gap.h4,
-                Text(story.statLabel, style: Theme.of(context).textTheme.bodySmall),
+                Text(story.statLabel, style: AppType.body(13, c: AppColors.onAccent)),
               ],
             ),
           ),
@@ -295,7 +280,7 @@ class _StoryCard extends ConsumerWidget {
                             const Icon(
                               Icons.local_fire_department_rounded,
                               size: 18,
-                              color: AppColors.rose,
+                              color: AppColors.pink,
                             ),
                             Gap.w4,
                             Text(
@@ -321,7 +306,7 @@ class _StoryCard extends ConsumerWidget {
                                 : context.push(Routes.friends),
                             child: Text(
                               isFriend ? 'Message' : 'Add friend',
-                              style: AppType.body(13, w: FontWeight.w700, c: accent),
+                              style: AppType.body(13, w: FontWeight.w700, c: AppColors.ink(accent)),
                             ),
                           );
                         },
@@ -349,7 +334,7 @@ class _StoryCard extends ConsumerWidget {
               ref.read(storiesProvider.notifier).remove(story.id);
               Navigator.pop(dialogContext);
             },
-            child: Text('Delete', style: TextStyle(color: AppColors.roseInk)),
+            child: Text('Delete', style: TextStyle(color: AppColors.pinkInk)),
           ),
         ],
       ),
@@ -357,11 +342,11 @@ class _StoryCard extends ConsumerWidget {
   }
 
   static String _kindLabel(StoryKind kind) => switch (kind) {
-    StoryKind.workout => 'WORKOUT',
-    StoryKind.meal => 'NUTRITION',
+    StoryKind.workout => 'Workout',
+    StoryKind.meal => 'Nutrition',
     StoryKind.pr => 'PR',
-    StoryKind.weighIn => 'WEIGH-IN',
-    StoryKind.text => 'NOTE',
+    StoryKind.weighIn => 'Weigh-in',
+    StoryKind.text => 'Note',
   };
 }
 
@@ -382,7 +367,7 @@ class _MessagesTab extends ConsumerWidget {
         action: GdButton(
           label: 'Find people',
           icon: Icons.person_search_rounded,
-          accent: AppColors.plasma,
+          accent: AppColors.pink,
           onPressed: () => context.push(Routes.friends),
         ),
       );
@@ -411,7 +396,7 @@ class _MessagesTab extends ConsumerWidget {
                         width: 12,
                         height: 12,
                         decoration: BoxDecoration(
-                          color: AppColors.volt,
+                          color: AppColors.lime,
                           shape: BoxShape.circle,
                           border: Border.all(color: AppColors.surface, width: 2),
                         ),
@@ -429,8 +414,7 @@ class _MessagesTab extends ConsumerWidget {
                         Expanded(
                           child: Text(t.peerName, style: Theme.of(context).textTheme.titleMedium),
                         ),
-                        if (last != null)
-                          Text(Dates.relative(last.sentAt), style: AppType.overline()),
+                        if (last != null) Text(Dates.relative(last.sentAt), style: AppType.label()),
                       ],
                     ),
                     const SizedBox(height: 2),
@@ -452,12 +436,12 @@ class _MessagesTab extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                   decoration: BoxDecoration(
-                    color: AppColors.volt,
+                    color: AppColors.lime,
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: Text(
                     '${t.unread}',
-                    style: AppType.body(11, w: FontWeight.w800, c: const Color(0xFF0A1400)),
+                    style: AppType.body(11, w: FontWeight.w800, c: AppColors.onAccent),
                   ),
                 ),
               ],

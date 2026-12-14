@@ -20,23 +20,11 @@ import '../../../data/seed/exercise_guide_seed.dart';
 import '../../../services/demo/exercise_demo.dart';
 import '../providers/workout_provider.dart';
 
-/// Colour that represents a muscle group across the exercise screens.
-Color groupColor(MuscleGroup g) => switch (g) {
-  MuscleGroup.chest => AppColors.rose,
-  MuscleGroup.back => AppColors.aqua,
-  MuscleGroup.legs => AppColors.plasma,
-  MuscleGroup.shoulders => AppColors.gold,
-  MuscleGroup.arms => AppColors.volt,
-  MuscleGroup.core => AppColors.ember,
-  MuscleGroup.cardio => AppColors.ember,
-  MuscleGroup.fullBody => AppColors.volt,
-};
-
-/// One-line target summary: "Chest · Front delts · Triceps".
+/// One-line target summary: "Chest, Front delts, Triceps".
 String targetSummary(Exercise e, {int max = 3}) {
   final g = ExerciseGuideSeed.byId(e.id);
   if (g == null) return e.group.label;
-  return g.allMuscles.take(max).map((m) => m.label).join(' · ');
+  return g.allMuscles.take(max).map((m) => m.label).join(', ');
 }
 
 /// Opens an exercise's guide. With [selectable] the page shows an "Add"
@@ -58,22 +46,17 @@ class ExerciseThumb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final guide = ExerciseGuideSeed.byId(exercise.id);
-    final c = groupColor(exercise.group);
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: c.withValues(alpha: AppColors.isDark ? 0.10 : 0.09),
-        borderRadius: BorderRadius.circular(size * 0.26),
-        border: Border.all(color: c.withValues(alpha: 0.22)),
-      ),
+      decoration: BoxDecoration(color: AppColors.surfaceHi, borderRadius: Radii.rMd),
       child: guide == null
-          ? Icon(Icons.fitness_center_rounded, color: AppColors.ink(c), size: size * 0.42)
+          ? Icon(Icons.fitness_center_rounded, color: AppColors.textMid, size: size * 0.42)
           : ExerciseDemo(
               demoId: guide.demo,
               primary: guide.primary,
               playing: playing,
-              accent: AppColors.ink(c),
+              accent: AppColors.pinkInk,
             ),
     );
   }
@@ -109,8 +92,8 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
     }
     final guide = ExerciseGuideSeed.byId(exercise.id);
     final history = ref.watch(exerciseHistoryProvider(exercise.id));
-    final accent = groupColor(exercise.group);
-    final ink = AppColors.ink(accent);
+    const accent = AppColors.pink;
+    final ink = AppColors.pinkInk;
 
     final demo = _DemoPanel(
       guide: guide,
@@ -128,7 +111,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
         slivers: [
           SliverAppBar(
             pinned: true,
-            backgroundColor: AppColors.void0.withValues(alpha: 0.92),
+            backgroundColor: AppColors.void0,
             title: Text(exercise.name, maxLines: 1, overflow: TextOverflow.ellipsis),
           ),
           SliverPadding(
@@ -176,7 +159,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                   _BulletCard(
                     items: [...exercise.cues, ...?guide?.tips],
                     icon: Icons.check_circle_rounded,
-                    color: AppColors.voltInk,
+                    color: AppColors.limeInk,
                   ),
                 ],
                 if (guide?.mistakes.isNotEmpty ?? false) ...[
@@ -185,7 +168,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                   _BulletCard(
                     items: guide!.mistakes,
                     icon: Icons.cancel_rounded,
-                    color: AppColors.roseInk,
+                    color: AppColors.pinkInk,
                   ),
                 ],
                 Gap.h24,
@@ -238,92 +221,77 @@ class _DemoPanel extends StatelessWidget {
     final g = guide;
     return GdCard(
       padding: EdgeInsets.zero,
-      accent: accent,
       child: ClipRRect(
         borderRadius: Radii.rLg,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: const Alignment(0, -0.2),
-              radius: 1.0,
-              colors: [
-                accent.withValues(alpha: AppColors.isDark ? 0.14 : 0.10),
-                Colors.transparent,
-              ],
-            ),
-          ),
-          child: Column(
-            children: [
-              AspectRatio(
-                aspectRatio: 4 / 3,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: GestureDetector(
-                        onTap: onTogglePlay,
-                        child: g == null
-                            ? Center(
-                                child: Icon(
-                                  Icons.fitness_center_rounded,
-                                  size: 64,
-                                  color: AppColors.textLow,
-                                ),
-                              )
-                            : Semantics(
-                                label:
-                                    'Animated demonstration. Tap to ${playing ? 'pause' : 'play'}.',
-                                child: ExerciseDemo(
-                                  demoId: g.demo,
-                                  primary: g.primary,
-                                  secondary: g.secondary,
-                                  playing: playing,
-                                  speed: slow ? 0.5 : 1,
-                                  accent: accent,
-                                ),
+        child: Column(
+          children: [
+            AspectRatio(
+              aspectRatio: 4 / 3,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: GestureDetector(
+                      onTap: onTogglePlay,
+                      child: g == null
+                          ? Center(
+                              child: Icon(
+                                Icons.fitness_center_rounded,
+                                size: 64,
+                                color: AppColors.textLow,
                               ),
-                      ),
+                            )
+                          : Semantics(
+                              label:
+                                  'Animated demonstration. Tap to ${playing ? 'pause' : 'play'}.',
+                              child: ExerciseDemo(
+                                demoId: g.demo,
+                                primary: g.primary,
+                                secondary: g.secondary,
+                                playing: playing,
+                                speed: slow ? 0.5 : 1,
+                                accent: accent,
+                              ),
+                            ),
                     ),
-                    Positioned(
-                      left: Gap.md,
-                      top: Gap.md,
-                      child: _Tag(
-                        icon: playing ? Icons.motion_photos_on_rounded : Icons.pause_rounded,
-                        label: playing ? 'DEMO' : 'PAUSED',
-                        color: accent,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                  Positioned(
+                    left: Gap.md,
+                    top: Gap.md,
+                    child: playing
+                        ? const SizedBox.shrink()
+                        : const GdBadge('Paused', icon: Icons.pause_rounded),
+                  ),
+                ],
               ),
-              Container(
-                padding: const EdgeInsets.fromLTRB(Gap.md, Gap.sm, Gap.sm, Gap.sm),
-                decoration: BoxDecoration(
-                  border: Border(top: BorderSide(color: AppColors.stroke)),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.timer_outlined, size: 16, color: AppColors.textLow),
-                    Gap.w8,
-                    Expanded(
-                      child: Text(
-                        g?.tempo ?? 'Controlled tempo',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppType.body(12.5, w: FontWeight.w600, c: AppColors.textMid),
-                      ),
-                    ),
-                    _SpeedButton(slow: slow, onTap: onToggleSpeed),
-                    GdIconButton(
-                      icon: playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                      tooltip: playing ? 'Pause' : 'Play',
-                      onPressed: onTogglePlay,
-                      size: 36,
-                    ),
-                  ],
-                ),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(Gap.md, Gap.sm, Gap.sm, Gap.sm),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: AppColors.stroke)),
               ),
-            ],
-          ),
+              child: Row(
+                children: [
+                  Icon(Icons.timer_outlined, size: 16, color: AppColors.textLow),
+                  Gap.w8,
+                  Expanded(
+                    child: Text(
+                      g?.tempo ?? 'Controlled tempo',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.body(12.5, w: FontWeight.w600, c: AppColors.textMid),
+                    ),
+                  ),
+                  _SpeedButton(slow: slow, onTap: onToggleSpeed),
+                  GdIconButton(
+                    icon: playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                    tooltip: playing ? 'Pause' : 'Play',
+                    onPressed: onTogglePlay,
+                    size: 36,
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -348,47 +316,18 @@ class _SpeedButton extends StatelessWidget {
           margin: const EdgeInsets.only(right: Gap.sm),
           padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: 6),
           decoration: BoxDecoration(
-            color: slow ? AppColors.voltInk.withValues(alpha: 0.14) : Colors.transparent,
+            color: slow ? AppColors.lime : AppColors.surfaceHi,
             borderRadius: BorderRadius.circular(99),
-            border: Border.all(color: slow ? AppColors.voltInk : AppColors.stroke),
           ),
           child: Text(
             slow ? '0.5×' : '1×',
             style: AppType.body(
               12,
               w: FontWeight.w800,
-              c: slow ? AppColors.voltInk : AppColors.textMid,
+              c: slow ? AppColors.onAccent : AppColors.textMid,
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _Tag extends StatelessWidget {
-  const _Tag({required this.icon, required this.label, required this.color});
-
-  final IconData icon;
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: Gap.sm, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: AppColors.stroke),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13, color: color),
-          Gap.w4,
-          Text(label, style: AppType.overline(c: color)),
-        ],
       ),
     );
   }
@@ -408,7 +347,7 @@ class _MusclesCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('TARGET MUSCLES', style: AppType.overline()),
+          Text('Target muscles', style: AppType.label()),
           Gap.h12,
           SizedBox(
             height: 210,
@@ -419,10 +358,8 @@ class _MusclesCard extends StatelessWidget {
             spacing: 6,
             runSpacing: 6,
             children: [
-              for (final m in guide.primary)
-                _MuscleChip(label: m.label, color: accent, primary: true),
-              for (final m in guide.secondary)
-                _MuscleChip(label: m.label, color: accent, primary: false),
+              for (final m in guide.primary) GdBadge(m.label, color: AppColors.pink, solid: true),
+              for (final m in guide.secondary) GdBadge(m.label),
             ],
           ),
           Gap.h8,
@@ -434,30 +371,6 @@ class _MusclesCard extends StatelessWidget {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _MuscleChip extends StatelessWidget {
-  const _MuscleChip({required this.label, required this.color, required this.primary});
-
-  final String label;
-  final Color color;
-  final bool primary;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: primary ? color.withValues(alpha: 0.16) : Colors.transparent,
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: primary ? color.withValues(alpha: 0.6) : AppColors.stroke),
-      ),
-      child: Text(
-        label,
-        style: AppType.body(12, w: FontWeight.w700, c: primary ? color : AppColors.textMid),
       ),
     );
   }
@@ -527,11 +440,7 @@ class _Fact extends StatelessWidget {
     final c = color ?? AppColors.textMid;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: Gap.sm),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: Radii.rSm,
-        border: Border.all(color: AppColors.stroke),
-      ),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: Radii.rSm),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -555,17 +464,13 @@ class _DifficultyFact extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = switch (difficulty) {
-      Difficulty.beginner => AppColors.voltInk,
-      Difficulty.intermediate => AppColors.goldInk,
-      Difficulty.advanced => AppColors.roseInk,
+      Difficulty.beginner => AppColors.limeInk,
+      Difficulty.intermediate => AppColors.limeInk,
+      Difficulty.advanced => AppColors.pinkInk,
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: Gap.sm),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: Radii.rSm,
-        border: Border.all(color: AppColors.stroke),
-      ),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: Radii.rSm),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -615,13 +520,12 @@ class _Steps extends StatelessWidget {
                         height: 26,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: accent.withValues(alpha: 0.15),
+                          color: AppColors.surfaceHi,
                           shape: BoxShape.circle,
-                          border: Border.all(color: accent.withValues(alpha: 0.5)),
                         ),
                         child: Text(
                           '${i + 1}',
-                          style: AppType.body(12, w: FontWeight.w800, c: accent),
+                          style: AppType.body(12.5, w: FontWeight.w700, c: AppColors.textHi),
                         ),
                       ),
                       if (i < steps.length - 1)
@@ -719,7 +623,7 @@ class _HistoryCard extends StatelessWidget {
             label: 'Sessions',
             value: '${history.sessions}',
             icon: Icons.event_available_rounded,
-            accent: AppColors.aqua,
+            accent: AppColors.lime,
             dense: true,
           ),
         ),
@@ -732,7 +636,7 @@ class _HistoryCard extends StatelessWidget {
                 : (history.lastDone == null ? '—' : Dates.relative(history.lastDone!)),
             unit: weighted ? 'kg' : null,
             icon: Icons.emoji_events_rounded,
-            accent: AppColors.gold,
+            accent: AppColors.lime,
             dense: true,
           ),
         ),

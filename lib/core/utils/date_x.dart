@@ -7,8 +7,7 @@ extension DateKeyX on DateTime {
   DateTime get startOfDay => DateTime(year, month, day);
   DateTime get startOfWeek => startOfDay.subtract(Duration(days: weekday - 1));
 
-  bool isSameDay(DateTime other) =>
-      year == other.year && month == other.month && day == other.day;
+  bool isSameDay(DateTime other) => year == other.year && month == other.month && day == other.day;
 }
 
 abstract final class Dates {

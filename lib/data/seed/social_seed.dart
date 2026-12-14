@@ -10,7 +10,7 @@ abstract final class SocialSeed {
   static List<Challenge> challenges() => [
         Challenge(
           id: 'arena_iron',
-          title: 'Iron League — Week 34',
+          title: 'Iron League, week 34',
           description: 'Every kilo you move counts. Top 3 keep their badge.',
           metric: ChallengeMetric.volumeKg,
           startsAt: _daysFromNow(-3),

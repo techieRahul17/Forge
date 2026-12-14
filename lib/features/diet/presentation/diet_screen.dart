@@ -33,14 +33,13 @@ class DietScreen extends ConsumerWidget {
         slivers: [
           SliverAppBar(
             pinned: true,
-            backgroundColor: AppColors.void0.withValues(alpha: 0.9),
+            backgroundColor: AppColors.void0,
             title: const Text('Diet'),
             actions: [
               GdIconButton(
                 icon: Icons.calendar_today_rounded,
                 tooltip: 'Jump to today',
-                onPressed: () =>
-                    ref.read(selectedDayProvider.notifier).state = Dates.today(),
+                onPressed: () => ref.read(selectedDayProvider.notifier).state = Dates.today(),
               ),
               Gap.w16,
             ],
@@ -57,24 +56,30 @@ class DietScreen extends ConsumerWidget {
           ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, 100),
-            sliver: SliverList.list(children: [
-              if (summary != null) ...[
-                _CalorieCard(summary: summary),
-                Gap.h16,
-                _MacroCard(summary: summary),
-                Gap.h16,
-                _WaterCard(
-                  ml: summary.waterMl,
-                  target: summary.waterTargetMl,
-                  onAdd: (v) => ref.read(dietDayProvider.notifier).addWater(v),
-                ),
-                Gap.h24,
+            sliver: SliverList.list(
+              children: [
+                if (summary != null) ...[
+                  _CalorieCard(summary: summary),
+                  Gap.h16,
+                  _MacroCard(summary: summary),
+                  Gap.h16,
+                  _WaterCard(
+                    ml: summary.waterMl,
+                    target: summary.waterTargetMl,
+                    onAdd: (v) => ref.read(dietDayProvider.notifier).addWater(v),
+                  ),
+                  Gap.h24,
+                ],
+                for (final slot in MealSlot.values) ...[
+                  _MealSection(
+                    slot: slot,
+                    day: day,
+                    targetKcal: summary?.effectiveKcalTarget ?? 2000,
+                  ),
+                  Gap.h16,
+                ],
               ],
-              for (final slot in MealSlot.values) ...[
-                _MealSection(slot: slot, day: day, targetKcal: summary?.effectiveKcalTarget ?? 2000),
-                Gap.h16,
-              ],
-            ]),
+            ),
           ),
         ],
       ),
@@ -123,18 +128,17 @@ class _CalorieCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final over = summary.kcalRemaining < 0;
     return GdCard(
-      accent: AppColors.ember,
       child: Row(
         children: [
           GdProgressRing(
             progress: summary.kcalProgress,
             size: 130,
-            color: AppColors.ember,
+            color: AppColors.pink,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(Fmt.int0(summary.kcal), style: AppType.metric(26)),
-                Text('KCAL EATEN', style: AppType.overline()),
+                Text('Kcal eaten', style: AppType.label()),
               ],
             ),
           ),
@@ -143,16 +147,19 @@ class _CalorieCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _Line('Target', '${summary.effectiveKcalTarget} kcal'),
+                _Line('Target', '${Fmt.int0(summary.effectiveKcalTarget)} kcal'),
                 Gap.h8,
-                _Line('Burned in training', '+${Fmt.int0(summary.burned)} kcal',
-                    color: AppColors.volt),
+                _Line(
+                  'Burned in training',
+                  '+${Fmt.int0(summary.burned)} kcal',
+                  color: AppColors.limeInk,
+                ),
                 const Divider(height: Gap.xl),
-                Text(over ? 'OVER BY' : 'REMAINING', style: AppType.overline()),
+                Text(over ? 'Over by' : 'Remaining', style: AppType.label()),
                 Gap.h4,
                 Text(
                   Fmt.kcal(summary.kcalRemaining.abs()),
-                  style: AppType.metric(24, c: over ? AppColors.rose : AppColors.aqua),
+                  style: AppType.metric(24, c: over ? AppColors.pinkInk : AppColors.limeInk),
                 ),
               ],
             ),
@@ -175,8 +182,10 @@ class _Line extends StatelessWidget {
     return Row(
       children: [
         Expanded(child: Text(label, style: Theme.of(context).textTheme.bodySmall)),
-        Text(value,
-            style: AppType.body(13, w: FontWeight.w700, c: color ?? AppColors.textHi)),
+        Text(
+          value,
+          style: AppType.body(13, w: FontWeight.w700, c: color ?? AppColors.textHi),
+        ),
       ],
     );
   }
@@ -228,17 +237,18 @@ class _WaterCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GdCard(
-      accent: AppColors.aqua,
       child: Row(
         children: [
-          Icon(Icons.water_drop_rounded, color: AppColors.aquaInk),
+          Icon(Icons.water_drop_rounded, color: AppColors.limeInk),
           Gap.w12,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${Fmt.water(ml)} of ${Fmt.water(target)}',
-                    style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  '${Fmt.water(ml)} of ${Fmt.water(target)}',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 Gap.h8,
                 ClipRRect(
                   borderRadius: BorderRadius.circular(99),
@@ -246,7 +256,7 @@ class _WaterCard extends StatelessWidget {
                     value: target == 0 ? 0 : (ml / target).clamp(0, 1),
                     minHeight: 6,
                     backgroundColor: AppColors.stroke,
-                    color: AppColors.aqua,
+                    color: AppColors.lime,
                   ),
                 ),
               ],
@@ -266,11 +276,7 @@ class _WaterCard extends StatelessWidget {
 }
 
 class _MealSection extends ConsumerWidget {
-  const _MealSection({
-    required this.slot,
-    required this.day,
-    required this.targetKcal,
-  });
+  const _MealSection({required this.slot, required this.day, required this.targetKcal});
 
   final MealSlot slot;
   final DietDay day;
@@ -293,15 +299,17 @@ class _MealSection extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(slot.label, style: Theme.of(context).textTheme.titleLarge),
-                    Text('${Fmt.int0(eaten)} of ~${Fmt.int0(suggested)} kcal',
-                        style: AppType.overline()),
+                    Text(
+                      '${Fmt.int0(eaten)} of ~${Fmt.int0(suggested)} kcal',
+                      style: AppType.label(),
+                    ),
                   ],
                 ),
               ),
               GdIconButton(
                 icon: Icons.auto_awesome_rounded,
                 tooltip: 'Ideas that fit your budget',
-                accent: AppColors.plasma,
+                accent: AppColors.pink,
                 size: 34,
                 onPressed: () => AiStreamSheet.show(
                   context,
@@ -312,7 +320,7 @@ class _MealSection extends ConsumerWidget {
               Gap.w8,
               GdIconButton(
                 icon: Icons.add_rounded,
-                accent: AppColors.ember,
+                accent: AppColors.pink,
                 size: 34,
                 onPressed: () => context.push(Routes.foodSearch, extra: slot),
               ),
@@ -327,10 +335,10 @@ class _MealSection extends ConsumerWidget {
                 onDismissed: (_) => ref.read(dietDayProvider.notifier).remove(e.id),
                 background: Container(
                   alignment: Alignment.centerRight,
-                  color: AppColors.rose.withValues(alpha: 0.2),
+                  color: AppColors.tint(AppColors.pink),
                   child: Padding(
                     padding: const EdgeInsets.only(right: Gap.lg),
-                    child: Icon(Icons.delete_outline_rounded, color: AppColors.roseInk),
+                    child: Icon(Icons.delete_outline_rounded, color: AppColors.pinkInk),
                   ),
                 ),
                 child: Padding(
@@ -343,15 +351,17 @@ class _MealSection extends ConsumerWidget {
                           children: [
                             Text(e.name, style: Theme.of(context).textTheme.bodyLarge),
                             Text(
-                              '${e.grams.round()} g · P ${e.proteinG.round()} '
+                              '${e.grams.round()} g, P ${e.proteinG.round()} '
                               'C ${e.carbsG.round()} F ${e.fatG.round()}',
-                              style: AppType.overline(),
+                              style: AppType.label(),
                             ),
                           ],
                         ),
                       ),
-                      Text(Fmt.int0(e.kcal),
-                          style: AppType.body(14, w: FontWeight.w800, c: AppColors.emberInk)),
+                      Text(
+                        Fmt.int0(e.kcal),
+                        style: AppType.body(14, w: FontWeight.w800, c: AppColors.pinkInk),
+                      ),
                     ],
                   ),
                 ),

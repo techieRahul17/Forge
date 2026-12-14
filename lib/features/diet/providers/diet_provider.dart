@@ -107,8 +107,7 @@ class MacroSummary {
   int get effectiveFatTarget =>
       cheatKcal <= 0 ? fatTarget : fatTarget + (cheatKcal * 0.45 / 9).round();
 
-  double get kcalProgress =>
-      effectiveKcalTarget == 0 ? 0 : kcal / effectiveKcalTarget;
+  double get kcalProgress => effectiveKcalTarget == 0 ? 0 : kcal / effectiveKcalTarget;
   double get proteinProgress => proteinTarget == 0 ? 0 : protein / proteinTarget;
   double get waterProgress => waterTargetMl == 0 ? 0 : waterMl / waterTargetMl;
 
@@ -121,10 +120,7 @@ final macroSummaryProvider = Provider<MacroSummary?>((ref) {
   if (profile == null) return null;
 
   final day = ref.watch(dietDayProvider);
-  final burned = ref
-      .watch(_todaysBurnProvider)
-      .clamp(0.0, 5000.0)
-      .toDouble();
+  final burned = ref.watch(_todaysBurnProvider).clamp(0.0, 5000.0).toDouble();
 
   // Cheat tokens are bound to the day they were spent on, so paging back
   // through history shows the allowance that was actually in force then.
@@ -153,9 +149,7 @@ final macroSummaryProvider = Provider<MacroSummary?>((ref) {
 final _todaysBurnProvider = Provider<double>((ref) {
   final sessions = ref.watch(_sessionsForBurnProvider);
   final today = Dates.today();
-  return sessions
-      .where((s) => s.dayKey == today)
-      .fold(0.0, (sum, s) => sum + s.calories);
+  return sessions.where((s) => s.dayKey == today).fold(0.0, (sum, s) => sum + s.calories);
 });
 
 /// Minimal projection of workout sessions so the diet feature does not import
@@ -176,17 +170,17 @@ final _sessionsForBurnProvider = Provider<List<_BurnEntry>>((ref) {
 
 // ---- Food library ----
 
-final foodSearchProvider =
-    Provider.family<List<FoodItem>, ({String query, String? category})>(
-  (ref, args) =>
-      ref.watch(dietRepositoryProvider).searchFoods(args.query, category: args.category),
+final foodSearchProvider = Provider.family<List<FoodItem>, ({String query, String? category})>(
+  (ref, args) => ref.watch(dietRepositoryProvider).searchFoods(args.query, category: args.category),
 );
 
-final foodCategoriesProvider =
-    Provider<List<String>>((ref) => ref.watch(dietRepositoryProvider).categories());
+final foodCategoriesProvider = Provider<List<String>>(
+  (ref) => ref.watch(dietRepositoryProvider).categories(),
+);
 
-final frequentFoodsProvider =
-    Provider<List<FoodItem>>((ref) => ref.watch(dietRepositoryProvider).frequentFoods());
+final frequentFoodsProvider = Provider<List<FoodItem>>(
+  (ref) => ref.watch(dietRepositoryProvider).frequentFoods(),
+);
 
 // ---- Series ----
 
@@ -203,7 +197,5 @@ final proteinSeriesProvider = Provider.family<List<ChartPoint>, int>(
 final proteinHitDaysProvider = Provider<int>((ref) {
   final profile = ref.watch(profileProvider);
   if (profile == null) return 0;
-  return ref
-      .watch(dietRepositoryProvider)
-      .proteinHitDays(profile.proteinTargetG.toDouble());
+  return ref.watch(dietRepositoryProvider).proteinHitDays(profile.proteinTargetG.toDouble());
 });

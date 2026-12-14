@@ -7,6 +7,7 @@ import '../../../core/brand/forge_logo.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/gd_button.dart';
 import '../../../core/widgets/gd_card.dart';
 import '../../../core/widgets/gd_stats.dart';
 import '../../../data/models/arena_tier.dart';
@@ -31,47 +32,50 @@ class LadderScreen extends ConsumerWidget {
         slivers: [
           SliverAppBar(
             pinned: true,
-            backgroundColor: AppColors.void0.withValues(alpha: 0.9),
+            backgroundColor: AppColors.void0,
             title: const Text('The Ladder'),
           ),
           SliverToBoxAdapter(child: ArenaBanner(standing: standing)),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.xl, Gap.lg, Gap.xxl),
-            sliver: SliverList.list(children: [
-              const GdSectionHeader(
-                title: 'Where the trophies come from',
-                subtitle: 'Every one is earned from something you logged',
-              ),
-              GdCard(
-                child: Column(
-                  children: [
-                    for (final s in breakdown) ...[
-                      _SourceRow(source: s),
-                      if (s != breakdown.last) const Divider(height: Gap.xl),
-                    ],
-                    const Divider(height: Gap.xl),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text('Total',
-                              style: AppType.body(14, w: FontWeight.w800)),
-                        ),
-                        Text('${standing.trophies}',
-                            style: AppType.metric(20, c: AppColors.goldInk)),
-                      ],
-                    ),
-                  ],
+            sliver: SliverList.list(
+              children: [
+                const GdSectionHeader(
+                  title: 'Where the trophies come from',
+                  subtitle: 'Every one is earned from something you logged',
                 ),
-              ),
-              Gap.h32,
-              const GdSectionHeader(
-                title: 'Arenas',
-                subtitle: 'Each promotion pays out cheat days',
-              ),
-              // Top arena first — you climb *up* the screen.
-              for (final arena in ForgeArena.values.reversed)
-                _LadderRow(arena: arena, standing: standing),
-            ]),
+                GdCard(
+                  child: Column(
+                    children: [
+                      for (final s in breakdown) ...[
+                        _SourceRow(source: s),
+                        if (s != breakdown.last) const Divider(height: Gap.xl),
+                      ],
+                      const Divider(height: Gap.xl),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text('Total', style: AppType.body(14, w: FontWeight.w800)),
+                          ),
+                          Text(
+                            '${standing.trophies}',
+                            style: AppType.metric(20, c: AppColors.limeInk),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                Gap.h32,
+                const GdSectionHeader(
+                  title: 'Arenas',
+                  subtitle: 'Each promotion pays out cheat days',
+                ),
+                // Top arena first — you climb *up* the screen.
+                for (final arena in ForgeArena.values.reversed)
+                  _LadderRow(arena: arena, standing: standing),
+              ],
+            ),
           ),
         ],
       ),
@@ -94,26 +98,7 @@ class ArenaBanner extends StatelessWidget {
     return Container(
       margin: EdgeInsets.fromLTRB(Gap.lg, compact ? 0 : Gap.sm, Gap.lg, 0),
       padding: EdgeInsets.all(compact ? Gap.lg : Gap.xl),
-      decoration: BoxDecoration(
-        borderRadius: Radii.rLg,
-        gradient: LinearGradient(
-          colors: [
-            arena.colors.first.withValues(alpha: AppColors.isDark ? 0.30 : 0.24),
-            arena.colors.last.withValues(alpha: AppColors.isDark ? 0.14 : 0.10),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        border: Border.all(color: arena.accent.withValues(alpha: 0.45)),
-        boxShadow: [
-          BoxShadow(
-            color: arena.accent.withValues(alpha: 0.18),
-            blurRadius: 32,
-            spreadRadius: -8,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
+      decoration: BoxDecoration(borderRadius: Radii.rLg, color: AppColors.surface),
       child: Column(
         children: [
           Row(
@@ -124,8 +109,10 @@ class ArenaBanner extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('ARENA ${arena.index + 1}',
-                        style: AppType.overline(c: AppColors.ink(arena.accent))),
+                    Text(
+                      'Arena ${arena.index + 1} of ${ForgeArena.values.length}',
+                      style: AppType.label(c: AppColors.ink(arena.accent)),
+                    ),
                     Gap.h4,
                     Text(
                       arena.label,
@@ -133,8 +120,7 @@ class ArenaBanner extends StatelessWidget {
                     ),
                     if (!compact) ...[
                       Gap.h4,
-                      Text(arena.blurb,
-                          style: Theme.of(context).textTheme.bodySmall),
+                      Text(arena.blurb, style: Theme.of(context).textTheme.bodySmall),
                     ],
                   ],
                 ),
@@ -144,14 +130,15 @@ class ArenaBanner extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.emoji_events_rounded,
-                          size: 16, color: AppColors.goldInk),
+                      Icon(Icons.emoji_events_rounded, size: 16, color: AppColors.limeInk),
                       Gap.w4,
-                      Text('${standing.trophies}',
-                          style: AppType.metric(compact ? 20 : 24, c: AppColors.goldInk)),
+                      Text(
+                        '${standing.trophies}',
+                        style: AppType.metric(compact ? 20 : 24, c: AppColors.limeInk),
+                      ),
                     ],
                   ),
-                  Text('TROPHIES', style: AppType.overline()),
+                  Text('Trophies', style: AppType.label()),
                 ],
               ),
             ],
@@ -163,14 +150,15 @@ class ArenaBanner extends StatelessWidget {
               child: LayoutBuilder(
                 builder: (context, c) => Stack(
                   children: [
-                    Container(height: 10, color: AppColors.stroke),
+                    Container(height: 8, color: AppColors.stroke),
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 500),
                       curve: Curves.easeOutCubic,
-                      height: 10,
+                      height: 8,
                       width: c.maxWidth * standing.progress,
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(colors: arena.colors),
+                        color: arena.accent,
+                        borderRadius: BorderRadius.circular(99),
                       ),
                     ),
                   ],
@@ -182,27 +170,27 @@ class ArenaBanner extends StatelessWidget {
               children: [
                 Text(
                   '${standing.toNext} to ${next.label}',
-                  style: AppType.body(12.5,
-                      w: FontWeight.w700, c: AppColors.ink(next.accent)),
+                  style: AppType.body(12.5, w: FontWeight.w700, c: AppColors.ink(next.accent)),
                 ),
                 const Spacer(),
                 if (next.cheatDayReward > 0)
                   Row(
                     children: [
-                      Icon(Icons.card_giftcard_rounded,
-                          size: 13, color: AppColors.emberInk),
+                      Icon(Icons.card_giftcard_rounded, size: 13, color: AppColors.pinkInk),
                       Gap.w4,
                       Text(
                         '${next.cheatDayReward} cheat day${next.cheatDayReward > 1 ? 's' : ''}',
-                        style: AppType.body(12, w: FontWeight.w700, c: AppColors.emberInk),
+                        style: AppType.body(12, w: FontWeight.w700, c: AppColors.pinkInk),
                       ),
                     ],
                   ),
               ],
             ),
           ] else
-            Text('Top of the ladder. Nothing above you.',
-                style: AppType.body(13, w: FontWeight.w700, c: AppColors.goldInk)),
+            Text(
+              'Top of the ladder. Nothing above you.',
+              style: AppType.body(13, w: FontWeight.w700, c: AppColors.limeInk),
+            ),
         ],
       ),
     );
@@ -245,7 +233,7 @@ class _LadderRow extends StatelessWidget {
               child: Opacity(
                 opacity: locked ? 0.55 : 1,
                 child: GdCard(
-                  accent: current ? arena.accent : null,
+                  selected: current,
                   padding: const EdgeInsets.all(Gap.md),
                   child: Row(
                     children: [
@@ -258,29 +246,31 @@ class _LadderRow extends StatelessWidget {
                             Row(
                               children: [
                                 Flexible(
-                                  child: Text(arena.label,
-                                      style: Theme.of(context).textTheme.titleMedium,
-                                      overflow: TextOverflow.ellipsis),
+                                  child: Text(
+                                    arena.label,
+                                    style: Theme.of(context).textTheme.titleMedium,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                                 if (current) ...[
                                   Gap.w8,
-                                  _Tag(label: 'YOU ARE HERE', color: arena.accent),
+                                  const GdBadge('You', solid: true),
                                 ] else if (cleared) ...[
                                   Gap.w8,
-                                  Icon(Icons.check_circle_rounded,
-                                      size: 15, color: AppColors.voltInk),
+                                  Icon(
+                                    Icons.check_circle_rounded,
+                                    size: 15,
+                                    color: AppColors.limeInk,
+                                  ),
                                 ] else if (everReached) ...[
                                   Gap.w8,
-                                  Icon(Icons.history_rounded,
-                                      size: 14, color: AppColors.textLow),
+                                  Icon(Icons.history_rounded, size: 14, color: AppColors.textLow),
                                 ],
                               ],
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              locked
-                                  ? '${arena.gate} trophies to unlock'
-                                  : arena.blurb,
+                              locked ? '${arena.gate} trophies to unlock' : arena.blurb,
                               style: Theme.of(context).textTheme.bodySmall,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
@@ -295,11 +285,11 @@ class _LadderRow extends StatelessWidget {
                         Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.card_giftcard_rounded,
-                                size: 15, color: AppColors.emberInk),
-                            Text('${arena.cheatDayReward}d',
-                                style: AppType.body(11,
-                                    w: FontWeight.w800, c: AppColors.emberInk)),
+                            Icon(Icons.card_giftcard_rounded, size: 15, color: AppColors.pinkInk),
+                            Text(
+                              '${arena.cheatDayReward}d',
+                              style: AppType.body(11, w: FontWeight.w800, c: AppColors.pinkInk),
+                            ),
                           ],
                         ),
                     ],
@@ -310,26 +300,6 @@ class _LadderRow extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _Tag extends StatelessWidget {
-  const _Tag({required this.label, required this.color});
-
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: Gap.sm, vertical: 2),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(99),
-      ),
-      child: Text(label,
-          style: AppType.body(9, w: FontWeight.w800, c: AppColors.ink(color))),
     );
   }
 }
@@ -345,14 +315,14 @@ class _SourceRow extends StatelessWidget {
       children: [
         Icon(source.icon, size: 16, color: AppColors.textMid),
         Gap.w12,
-        Expanded(
-          child: Text(source.label, style: Theme.of(context).textTheme.bodyMedium),
-        ),
+        Expanded(child: Text(source.label, style: Theme.of(context).textTheme.bodyMedium)),
         Text(
           '+${source.points}',
-          style: AppType.body(13.5,
-              w: FontWeight.w800,
-              c: source.points > 0 ? AppColors.goldInk : AppColors.textLow),
+          style: AppType.body(
+            13.5,
+            w: FontWeight.w800,
+            c: source.points > 0 ? AppColors.limeInk : AppColors.textLow,
+          ),
         ),
       ],
     );
@@ -361,12 +331,7 @@ class _SourceRow extends StatelessWidget {
 
 /// The hex emblem for one arena — the FORGE mark re-tinted in its colours.
 class ArenaBadge extends StatelessWidget {
-  const ArenaBadge({
-    super.key,
-    required this.arena,
-    this.size = 56,
-    this.dimmed = false,
-  });
+  const ArenaBadge({super.key, required this.arena, this.size = 56, this.dimmed = false});
 
   final ForgeArena arena;
   final double size;
@@ -374,9 +339,7 @@ class ArenaBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = dimmed
-        ? [AppColors.textLow, AppColors.stroke]
-        : arena.colors;
+    final colors = dimmed ? [AppColors.textLow, AppColors.stroke] : arena.colors;
 
     return SizedBox(
       width: size,
@@ -384,7 +347,7 @@ class ArenaBadge extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          ForgeLogo(size: size, colors: colors, glow: !dimmed),
+          ForgeLogo(size: size, colors: colors, showPlate: true),
           // The arena's own glyph sits over the plate, small, so the mark is
           // still recognisably FORGE at every tier.
           Positioned(
@@ -392,13 +355,8 @@ class ArenaBadge extends StatelessWidget {
             bottom: size * 0.04,
             child: Container(
               padding: EdgeInsets.all(size * 0.06),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.surface,
-                border: Border.all(color: colors.first.withValues(alpha: 0.6)),
-              ),
-              child: Icon(arena.icon,
-                  size: size * 0.20, color: AppColors.ink(colors.first)),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.surface),
+              child: Icon(arena.icon, size: size * 0.20, color: AppColors.ink(colors.first)),
             ),
           ),
         ],
@@ -428,7 +386,7 @@ class _RailPainter extends CustomPainter {
     final nodeY = math.min(size.height / 2, 34.0);
 
     final line = Paint()
-      ..color = color.withValues(alpha: 0.45)
+      ..color = color
       ..strokeWidth = 2.5
       ..strokeCap = StrokeCap.round;
 
@@ -439,14 +397,13 @@ class _RailPainter extends CustomPainter {
       canvas.drawCircle(
         Offset(x, nodeY),
         13,
-        Paint()..color = color.withValues(alpha: 0.22),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = color,
       );
     }
-    canvas.drawCircle(
-      Offset(x, nodeY),
-      7,
-      Paint()..color = filled ? color : AppColors.surface,
-    );
+    canvas.drawCircle(Offset(x, nodeY), 7, Paint()..color = filled ? color : AppColors.surface);
     canvas.drawCircle(
       Offset(x, nodeY),
       7,

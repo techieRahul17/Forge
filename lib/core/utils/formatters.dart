@@ -36,6 +36,5 @@ abstract final class Fmt {
     return s;
   }
 
-  static String water(int ml) =>
-      ml >= 1000 ? '${dec1(ml / 1000)} L' : '$ml ml';
+  static String water(int ml) => ml >= 1000 ? '${dec1(ml / 1000)} L' : '$ml ml';
 }

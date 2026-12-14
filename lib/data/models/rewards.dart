@@ -5,28 +5,28 @@ enum CheatKind { meal, day }
 
 extension CheatKindX on CheatKind {
   String get label => switch (this) {
-        CheatKind.meal => 'Cheat meal',
-        CheatKind.day => 'Cheat day',
-      };
+    CheatKind.meal => 'Cheat meal',
+    CheatKind.day => 'Cheat day',
+  };
 
   String get blurb => switch (this) {
-        CheatKind.meal =>
-          'One meal off the leash. Adds headroom to today without touching your protein target.',
-        CheatKind.day =>
-          'A full day off the leash. Targets relax for the whole day — protein still counts.',
-      };
+    CheatKind.meal =>
+      'One meal off the leash. Adds headroom to today without touching your protein target.',
+    CheatKind.day =>
+      'A full day off the leash. Targets relax for the whole day. Protein still counts.',
+  };
 
   /// Extra calories granted on the day the token is spent.
   double get bonusKcal => switch (this) {
-        CheatKind.meal => 550,
-        CheatKind.day => 0, // Day tokens scale the target instead — see below.
-      };
+    CheatKind.meal => 550,
+    CheatKind.day => 0, // Day tokens scale the target instead. See below.
+  };
 
   /// Multiplier applied to the day's calorie target.
   double get targetMultiplier => switch (this) {
-        CheatKind.meal => 1.0,
-        CheatKind.day => 1.40,
-      };
+    CheatKind.meal => 1.0,
+    CheatKind.day => 1.40,
+  };
 }
 
 /// A single earned reward. Tokens are never granted by hand — they are minted
@@ -53,36 +53,26 @@ class CheatToken {
 
   bool get used => usedOnDayKey != null;
 
-  CheatToken spendOn(String dayKey) => CheatToken(
-        id: id,
-        kind: kind,
-        reason: reason,
-        earnedAt: earnedAt,
-        usedOnDayKey: dayKey,
-      );
+  CheatToken spendOn(String dayKey) =>
+      CheatToken(id: id, kind: kind, reason: reason, earnedAt: earnedAt, usedOnDayKey: dayKey);
 
-  CheatToken refund() => CheatToken(
-        id: id,
-        kind: kind,
-        reason: reason,
-        earnedAt: earnedAt,
-      );
+  CheatToken refund() => CheatToken(id: id, kind: kind, reason: reason, earnedAt: earnedAt);
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'kind': kind.name,
-        'reason': reason,
-        'earnedAt': earnedAt.toIso8601String(),
-        'usedOnDayKey': usedOnDayKey,
-      };
+    'id': id,
+    'kind': kind.name,
+    'reason': reason,
+    'earnedAt': earnedAt.toIso8601String(),
+    'usedOnDayKey': usedOnDayKey,
+  };
 
   factory CheatToken.fromJson(Map<dynamic, dynamic> j) => CheatToken(
-        id: j['id'] as String,
-        kind: CheatKind.values.byName(j['kind'] as String),
-        reason: j['reason'] as String? ?? '',
-        earnedAt: DateTime.parse(j['earnedAt'] as String),
-        usedOnDayKey: j['usedOnDayKey'] as String?,
-      );
+    id: j['id'] as String,
+    kind: CheatKind.values.byName(j['kind'] as String),
+    reason: j['reason'] as String? ?? '',
+    earnedAt: DateTime.parse(j['earnedAt'] as String),
+    usedOnDayKey: j['usedOnDayKey'] as String?,
+  );
 }
 
 /// Everything the reward loop persists: which badges have fired, how high the
@@ -111,14 +101,12 @@ class RewardsState {
 
   List<CheatToken> get available => tokens.where((t) => !t.used).toList();
 
-  int countAvailable(CheatKind kind) =>
-      tokens.where((t) => !t.used && t.kind == kind).length;
+  int countAvailable(CheatKind kind) => tokens.where((t) => !t.used && t.kind == kind).length;
 
   int get meals => countAvailable(CheatKind.meal);
   int get days => countAvailable(CheatKind.day);
 
-  List<CheatToken> spentOn(String dayKey) =>
-      tokens.where((t) => t.usedOnDayKey == dayKey).toList();
+  List<CheatToken> spentOn(String dayKey) => tokens.where((t) => t.usedOnDayKey == dayKey).toList();
 
   /// The strongest allowance active on [dayKey]. A cheat day outranks a meal,
   /// so spending both does not stack into something silly.
@@ -146,33 +134,29 @@ class RewardsState {
     Map<String, DateTime>? unlockedAt,
     int? bestArenaIndex,
     Set<String>? acknowledged,
-  }) =>
-      RewardsState(
-        tokens: tokens ?? this.tokens,
-        unlockedAt: unlockedAt ?? this.unlockedAt,
-        bestArenaIndex: bestArenaIndex ?? this.bestArenaIndex,
-        acknowledged: acknowledged ?? this.acknowledged,
-      );
+  }) => RewardsState(
+    tokens: tokens ?? this.tokens,
+    unlockedAt: unlockedAt ?? this.unlockedAt,
+    bestArenaIndex: bestArenaIndex ?? this.bestArenaIndex,
+    acknowledged: acknowledged ?? this.acknowledged,
+  );
 
   Map<String, dynamic> toJson() => {
-        'tokens': tokens.map((t) => t.toJson()).toList(),
-        'unlockedAt': unlockedAt.map((k, v) => MapEntry(k, v.toIso8601String())),
-        'bestArenaIndex': bestArenaIndex,
-        'acknowledged': acknowledged.toList(),
-      };
+    'tokens': tokens.map((t) => t.toJson()).toList(),
+    'unlockedAt': unlockedAt.map((k, v) => MapEntry(k, v.toIso8601String())),
+    'bestArenaIndex': bestArenaIndex,
+    'acknowledged': acknowledged.toList(),
+  };
 
   factory RewardsState.fromJson(Map<dynamic, dynamic> j) => RewardsState(
-        tokens: (j['tokens'] as List? ?? [])
-            .map((t) => CheatToken.fromJson(t as Map))
-            .toList(),
-        unlockedAt: {
-          for (final e in (j['unlockedAt'] as Map? ?? {}).entries)
-            e.key as String: DateTime.parse(e.value as String),
-        },
-        bestArenaIndex: (j['bestArenaIndex'] as num?)?.toInt() ?? 0,
-        acknowledged:
-            ((j['acknowledged'] as List?) ?? const []).cast<String>().toSet(),
-      );
+    tokens: (j['tokens'] as List? ?? []).map((t) => CheatToken.fromJson(t as Map)).toList(),
+    unlockedAt: {
+      for (final e in (j['unlockedAt'] as Map? ?? {}).entries)
+        e.key as String: DateTime.parse(e.value as String),
+    },
+    bestArenaIndex: (j['bestArenaIndex'] as num?)?.toInt() ?? 0,
+    acknowledged: ((j['acknowledged'] as List?) ?? const []).cast<String>().toSet(),
+  );
 }
 
 /// A reward that has just been earned — surfaced once, as a celebration.

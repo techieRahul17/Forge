@@ -68,8 +68,7 @@ class ProfileNotifier extends StateNotifier<UserProfile?> {
   }
 }
 
-final profileProvider =
-    StateNotifierProvider<ProfileNotifier, UserProfile?>(
+final profileProvider = StateNotifierProvider<ProfileNotifier, UserProfile?>(
   (ref) => ProfileNotifier(ref.watch(profileRepositoryProvider)),
 );
 
@@ -92,10 +91,10 @@ class ThemeModeNotifier extends StateNotifier<ThemeMode> {
   final ProfileRepository _repo;
 
   static ThemeMode _parse(String raw) => switch (raw) {
-        'light' => ThemeMode.light,
-        'system' => ThemeMode.system,
-        _ => ThemeMode.dark,
-      };
+    'light' => ThemeMode.light,
+    'system' => ThemeMode.system,
+    _ => ThemeMode.dark,
+  };
 
   Future<void> set(ThemeMode mode) async {
     await _repo.saveThemeMode(mode.name);
@@ -103,8 +102,7 @@ class ThemeModeNotifier extends StateNotifier<ThemeMode> {
   }
 
   /// Bottom-nav long-press and the profile toggle both use this.
-  Future<void> toggle() =>
-      set(state == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark);
+  Future<void> toggle() => set(state == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark);
 }
 
 final themeModeProvider = StateNotifierProvider<ThemeModeNotifier, ThemeMode>(
@@ -123,8 +121,7 @@ class ReminderNotifier extends StateNotifier<ReminderPrefs> {
   }
 }
 
-final reminderPrefsProvider =
-    StateNotifierProvider<ReminderNotifier, ReminderPrefs>(
+final reminderPrefsProvider = StateNotifierProvider<ReminderNotifier, ReminderPrefs>(
   (ref) => ReminderNotifier(ref.watch(profileRepositoryProvider)),
 );
 

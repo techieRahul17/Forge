@@ -23,13 +23,7 @@ import 'ladder_screen.dart';
 class ArenaScreen extends ConsumerWidget {
   const ArenaScreen({super.key});
 
-  static const accents = [
-    AppColors.plasma,
-    AppColors.ember,
-    AppColors.aqua,
-    AppColors.volt,
-    AppColors.rose,
-  ];
+  static const accents = [AppColors.pink, AppColors.lime];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,7 +37,7 @@ class ArenaScreen extends ConsumerWidget {
         slivers: [
           SliverAppBar(
             pinned: true,
-            backgroundColor: AppColors.void0.withValues(alpha: 0.9),
+            backgroundColor: AppColors.void0,
             title: const Text('Arena'),
             actions: [
               GdIconButton(
@@ -56,7 +50,7 @@ class ArenaScreen extends ConsumerWidget {
               GdIconButton(
                 icon: Icons.group_add_rounded,
                 tooltip: 'Join with a code',
-                accent: AppColors.plasma,
+                accent: AppColors.pink,
                 onPressed: () => _joinDialog(context, ref),
               ),
               Gap.w16,
@@ -83,29 +77,33 @@ class ArenaScreen extends ConsumerWidget {
           else
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, 100),
-              sliver: SliverList.list(children: [
-                if (live.isNotEmpty) ...[
-                  const GdSectionHeader(title: 'Live', subtitle: 'Running right now'),
-                  for (final c in live) ...[_ChallengeCard(challenge: c), Gap.h12],
-                  Gap.h12,
-                ],
-                if (ended.isNotEmpty) ...[
-                  const GdSectionHeader(title: 'Finished'),
-                  for (final c in ended) ...[
-                    Opacity(opacity: 0.6, child: _ChallengeCard(challenge: c)),
+              sliver: SliverList.list(
+                children: [
+                  if (live.isNotEmpty) ...[
+                    const GdSectionHeader(title: 'Live', subtitle: 'Running right now'),
+                    for (final c in live) ...[_ChallengeCard(challenge: c), Gap.h12],
                     Gap.h12,
                   ],
+                  if (ended.isNotEmpty) ...[
+                    const GdSectionHeader(title: 'Finished'),
+                    for (final c in ended) ...[
+                      Opacity(opacity: 0.6, child: _ChallengeCard(challenge: c)),
+                      Gap.h12,
+                    ],
+                  ],
                 ],
-              ]),
+              ),
             ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppColors.plasma,
-        foregroundColor: Colors.white,
+        backgroundColor: AppColors.pink,
+        foregroundColor: AppColors.onAccent,
         icon: const Icon(Icons.add_rounded),
-        label: Text('New challenge',
-            style: AppType.body(14, w: FontWeight.w800, c: Colors.white)),
+        label: Text(
+          'New challenge',
+          style: AppType.body(14, w: FontWeight.w800, c: AppColors.onAccent),
+        ),
         onPressed: () => _createSheet(context, ref),
       ),
     );
@@ -145,7 +143,9 @@ class ArenaScreen extends ConsumerWidget {
       isScrollControlled: true,
       builder: (_) => _CreateChallengeSheet(
         onCreate: (title, description, metric, days, goal) async {
-          final challenge = await ref.read(arenaProvider.notifier).create(
+          final challenge = await ref
+              .read(arenaProvider.notifier)
+              .create(
                 title: title,
                 description: description,
                 metric: metric,
@@ -175,7 +175,6 @@ class _ChallengeCard extends StatelessWidget {
     final me = challenge.me;
 
     return GdCard(
-      accent: accent,
       onTap: () => context.push(Routes.arenaDetail(challenge.id)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -183,22 +182,13 @@ class _ChallengeCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(challenge.title,
-                    style: Theme.of(context).textTheme.headlineSmall),
+                child: Text(challenge.title, style: Theme.of(context).textTheme.headlineSmall),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: Gap.sm + 2, vertical: 3),
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Text('#${challenge.myRank}',
-                    style: AppType.body(12, w: FontWeight.w800, c: accent)),
-              ),
+              GdBadge('#${challenge.myRank}', color: accent, solid: true),
             ],
           ),
           Gap.h4,
-          Text(challenge.metric.label, style: AppType.overline()),
+          Text(challenge.metric.label, style: AppType.label()),
           if (challenge.description.isNotEmpty) ...[
             Gap.h8,
             Text(challenge.description, style: Theme.of(context).textTheme.bodySmall),
@@ -214,13 +204,14 @@ class _ChallengeCard extends StatelessWidget {
           const Divider(height: Gap.xl),
           Row(
             children: [
-              Icon(Icons.timer_outlined, size: 14, color: accent),
+              Icon(Icons.timer_outlined, size: 14, color: AppColors.ink(accent)),
               Gap.w4,
-              Text(Dates.countdown(challenge.timeLeft),
-                  style: AppType.body(12, w: FontWeight.w700, c: accent)),
+              Text(
+                Dates.countdown(challenge.timeLeft),
+                style: AppType.body(12, w: FontWeight.w700, c: AppColors.ink(accent)),
+              ),
               const Spacer(),
-              Text('${challenge.members.length} in the room',
-                  style: AppType.overline()),
+              Text('${challenge.members.length} in the room', style: AppType.label()),
             ],
           ),
         ],
@@ -244,23 +235,31 @@ class _MiniRow extends StatelessWidget {
         children: [
           SizedBox(
             width: 22,
-            child: Text('$rank',
-                style: AppType.body(12.5,
-                    w: FontWeight.w800,
-                    c: rank == 1 ? AppColors.gold : AppColors.textLow)),
+            child: Text(
+              '$rank',
+              style: AppType.body(
+                12.5,
+                w: FontWeight.w800,
+                c: rank == 1 ? AppColors.limeInk : AppColors.textLow,
+              ),
+            ),
           ),
           AvatarChip(seed: member.avatarSeed, size: 26),
           Gap.w8,
           Expanded(
             child: Text(
               member.isMe ? 'You' : member.name,
-              style: AppType.body(13.5,
-                  w: member.isMe ? FontWeight.w800 : FontWeight.w600,
-                  c: member.isMe ? accent : AppColors.textHi),
+              style: AppType.body(
+                13.5,
+                w: member.isMe ? FontWeight.w800 : FontWeight.w600,
+                c: member.isMe ? AppColors.ink(accent) : AppColors.textHi,
+              ),
             ),
           ),
-          Text(Fmt.compact(member.score),
-              style: AppType.body(13, w: FontWeight.w700, c: AppColors.textMid)),
+          Text(
+            Fmt.compact(member.score),
+            style: AppType.body(13, w: FontWeight.w700, c: AppColors.textMid),
+          ),
         ],
       ),
     );
@@ -276,7 +275,8 @@ class _CreateChallengeSheet extends StatefulWidget {
     ChallengeMetric metric,
     int days,
     double goal,
-  ) onCreate;
+  )
+  onCreate;
 
   @override
   State<_CreateChallengeSheet> createState() => _CreateChallengeSheetState();
@@ -323,43 +323,30 @@ class _CreateChallengeSheetState extends State<_CreateChallengeSheet> {
               decoration: const InputDecoration(hintText: 'What are the stakes?'),
             ),
             Gap.h24,
-            Text('SCORED ON', style: AppType.overline()),
+            Text('Scored on', style: AppType.label()),
             Gap.h8,
             Wrap(
               spacing: Gap.sm,
               runSpacing: Gap.sm,
               children: [
                 for (final m in ChallengeMetric.values)
-                  GestureDetector(
+                  GdPill(
+                    label: m.label,
+                    selected: _metric == m,
+                    accent: AppColors.pink,
                     onTap: () => setState(() => _metric = m),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: Gap.md, vertical: Gap.sm),
-                      decoration: BoxDecoration(
-                        color: _metric == m
-                            ? AppColors.plasma.withValues(alpha: 0.16)
-                            : AppColors.surface,
-                        borderRadius: BorderRadius.circular(99),
-                        border: Border.all(
-                            color: _metric == m ? AppColors.plasma : AppColors.stroke),
-                      ),
-                      child: Text(
-                        m.label,
-                        style: AppType.body(12.5,
-                            w: FontWeight.w600,
-                            c: _metric == m ? AppColors.plasma : AppColors.textMid),
-                      ),
-                    ),
                   ),
               ],
             ),
             Gap.h24,
             Row(
               children: [
-                Text('LENGTH', style: AppType.overline()),
+                Text('Length', style: AppType.label()),
                 const Spacer(),
-                Text('$_days days',
-                    style: AppType.body(13, w: FontWeight.w800, c: AppColors.plasmaInk)),
+                Text(
+                  '$_days days',
+                  style: AppType.body(13, w: FontWeight.w800, c: AppColors.pinkInk),
+                ),
               ],
             ),
             Slider(
@@ -370,33 +357,30 @@ class _CreateChallengeSheetState extends State<_CreateChallengeSheet> {
             ),
             Row(
               children: [
-                Text('TARGET', style: AppType.overline()),
+                Text('Target', style: AppType.label()),
                 const Spacer(),
-                Text('${Fmt.compact(_goal)} ${_metric.unit}',
-                    style: AppType.body(13, w: FontWeight.w800, c: AppColors.plasmaInk)),
+                Text(
+                  '${Fmt.compact(_goal)} ${_metric.unit}',
+                  style: AppType.body(13, w: FontWeight.w800, c: AppColors.pinkInk),
+                ),
               ],
             ),
-            Slider(
-              value: _goal,
-              min: 10,
-              max: 200000,
-              onChanged: (v) => setState(() => _goal = v),
-            ),
+            Slider(value: _goal, min: 10, max: 200000, onChanged: (v) => setState(() => _goal = v)),
             Gap.h16,
             GdButton(
               label: 'Create room',
               icon: Icons.emoji_events_rounded,
-              accent: AppColors.plasma,
+              accent: AppColors.pink,
               expanded: true,
               onPressed: _title.text.trim().isEmpty
                   ? null
                   : () => widget.onCreate(
-                        _title.text.trim(),
-                        _description.text.trim(),
-                        _metric,
-                        _days,
-                        _goal,
-                      ),
+                      _title.text.trim(),
+                      _description.text.trim(),
+                      _metric,
+                      _days,
+                      _goal,
+                    ),
             ),
           ],
         ),

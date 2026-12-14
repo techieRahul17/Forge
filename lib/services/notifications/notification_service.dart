@@ -71,8 +71,8 @@ class NotificationService {
       },
     );
 
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     await android?.createNotificationChannel(_channelReminders);
     await android?.createNotificationChannel(_channelHype);
 
@@ -86,32 +86,32 @@ class NotificationService {
     if (kIsWeb) return false;
 
     if (Platform.isAndroid) {
-      final android = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
       final granted = await android?.requestNotificationsPermission() ?? false;
       // Needed on Android 13+ for exact workout-time alarms.
       await android?.requestExactAlarmsPermission();
       return granted;
     }
     if (Platform.isIOS) {
-      final ios = _plugin.resolvePlatformSpecificImplementation<
-          IOSFlutterLocalNotificationsPlugin>();
+      final ios = _plugin
+          .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
       return await ios?.requestPermissions(alert: true, badge: true, sound: true) ?? false;
     }
     return false;
   }
 
   NotificationDetails _details({bool hype = false}) => NotificationDetails(
-        android: AndroidNotificationDetails(
-          hype ? _channelHype.id : _channelReminders.id,
-          hype ? _channelHype.name : _channelReminders.name,
-          channelDescription: hype ? _channelHype.description : _channelReminders.description,
-          importance: Importance.high,
-          priority: Priority.high,
-          styleInformation: const BigTextStyleInformation(''),
-        ),
-        iOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true),
-      );
+    android: AndroidNotificationDetails(
+      hype ? _channelHype.id : _channelReminders.id,
+      hype ? _channelHype.name : _channelReminders.name,
+      channelDescription: hype ? _channelHype.description : _channelReminders.description,
+      importance: Importance.high,
+      priority: Priority.high,
+      styleInformation: const BigTextStyleInformation(''),
+    ),
+    iOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true),
+  );
 
   /// Rebuilds the entire schedule from [prefs] and the user's routines.
   ///
@@ -146,7 +146,8 @@ class NotificationService {
           hour: prefs.workoutHour,
           minute: prefs.workoutMinute,
           title: '${today.first.name} today',
-          body: '${today.first.exercises.length} exercises, about '
+          body:
+              '${today.first.exercises.length} exercises, about '
               '${today.first.estimatedMinutes} minutes. Let\'s move.',
           payload: 'workout:${today.first.id}',
         );
@@ -165,7 +166,7 @@ class NotificationService {
         id: _idLunch,
         hour: prefs.lunchHour,
         title: 'Lunch',
-        body: 'Halfway through the day — how are your macros looking?',
+        body: 'Halfway through the day. How are your macros looking?',
         payload: 'diet:lunch',
       );
       await _daily(
@@ -179,9 +180,7 @@ class NotificationService {
 
     if (prefs.waterEnabled) {
       var slot = 0;
-      for (var h = prefs.waterStartHour;
-          h <= prefs.waterEndHour;
-          h += prefs.waterEveryHours) {
+      for (var h = prefs.waterStartHour; h <= prefs.waterEndHour; h += prefs.waterEveryHours) {
         await _daily(
           id: _waterBase + slot,
           hour: h,
@@ -225,17 +224,16 @@ class NotificationService {
     int minute = 0,
     bool hype = false,
     String? payload,
-  }) =>
-      _plugin.zonedSchedule(
-        id: id,
-        title: title,
-        body: body,
-        scheduledDate: _nextInstanceOf(hour, minute),
-        notificationDetails: _details(hype: hype),
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        matchDateTimeComponents: DateTimeComponents.time,
-        payload: payload,
-      );
+  }) => _plugin.zonedSchedule(
+    id: id,
+    title: title,
+    body: body,
+    scheduledDate: _nextInstanceOf(hour, minute),
+    notificationDetails: _details(hype: hype),
+    androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    matchDateTimeComponents: DateTimeComponents.time,
+    payload: payload,
+  );
 
   Future<void> _weekly({
     required int id,
@@ -245,25 +243,20 @@ class NotificationService {
     required String body,
     int minute = 0,
     String? payload,
-  }) =>
-      _plugin.zonedSchedule(
-        id: id,
-        title: title,
-        body: body,
-        scheduledDate: _nextInstanceOfWeekday(weekday, hour, minute),
-        notificationDetails: _details(),
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
-        payload: payload,
-      );
+  }) => _plugin.zonedSchedule(
+    id: id,
+    title: title,
+    body: body,
+    scheduledDate: _nextInstanceOfWeekday(weekday, hour, minute),
+    notificationDetails: _details(),
+    androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+    payload: payload,
+  );
 
   /// Fire-and-forget notification for something that just happened —
   /// a PR, someone passing you in the arena, a streak milestone.
-  Future<void> notifyNow({
-    required String title,
-    required String body,
-    String? payload,
-  }) async {
+  Future<void> notifyNow({required String title, required String body, String? payload}) async {
     await init();
     await _plugin.show(
       id: _idInstant,

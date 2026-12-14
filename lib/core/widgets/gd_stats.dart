@@ -7,7 +7,7 @@ import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import 'gd_card.dart';
 
-/// A labelled metric: big number, small caps label, optional delta.
+/// A labelled metric: big number, small label, optional delta.
 class GdStatTile extends StatelessWidget {
   const GdStatTile({
     super.key,
@@ -35,8 +35,13 @@ class GdStatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = accent ?? AppColors.volt;
-    final positive = delta != null && delta!.startsWith('+');
+    final tint = accent ?? AppColors.lime;
+    // Only a signed change is good or bad news; a note like "best 12" is neither.
+    final deltaColor = switch (delta?[0]) {
+      '+' => AppColors.limeInk,
+      '-' => AppColors.pinkInk,
+      _ => AppColors.textMid,
+    };
 
     return GdCard(
       onTap: onTap,
@@ -47,45 +52,49 @@ class GdStatTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              if (icon != null) ...[
-                Icon(icon, size: 14, color: tint),
-                Gap.w4,
-              ],
+              if (icon != null) ...[Icon(icon, size: 15, color: AppColors.ink(tint)), Gap.w4],
               Expanded(
-                child: Text(label.toUpperCase(),
-                    style: AppType.overline(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis),
-              ),
-            ],
-          ),
-          SizedBox(height: dense ? Gap.sm : Gap.md),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Flexible(
                 child: Text(
-                  value,
-                  style: AppType.metric(dense ? 22 : 28,
-                      c: Theme.of(context).colorScheme.onSurface),
+                  label,
+                  style: AppType.label(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              if (unit != null) ...[
-                Gap.w4,
-                Text(unit!, style: AppType.body(12, w: FontWeight.w600, c: AppColors.textMid)),
-              ],
             ],
+          ),
+          SizedBox(height: dense ? Gap.sm : Gap.md),
+          // Shrink rather than cut: half a number is worse than a small one.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text(
+                  value,
+                  style: AppType.metric(
+                    dense ? 22 : 28,
+                    c: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
+                if (unit != null) ...[
+                  Gap.w4,
+                  Text(
+                    unit!,
+                    style: AppType.body(12, w: FontWeight.w600, c: AppColors.textMid),
+                  ),
+                ],
+              ],
+            ),
           ),
           if (delta != null) ...[
             Gap.h4,
             Text(
               delta!,
-              style: AppType.body(11.5,
-                  w: FontWeight.w700,
-                  c: positive ? AppColors.volt : AppColors.rose),
+              style: AppType.body(11.5, w: FontWeight.w700, c: deltaColor),
             ),
           ],
         ],
@@ -101,13 +110,13 @@ class GdProgressRing extends StatelessWidget {
     required this.progress,
     this.size = 140,
     this.strokeWidth = 12,
-    this.color = AppColors.volt,
+    this.color = AppColors.lime,
     this.trackColor,
     this.child,
     this.startAngle = -math.pi / 2,
   });
 
-  /// 0..1+ — values above 1 draw a second overshoot arc in a warning tint.
+  /// 0..1+ — values above 1 draw a second, thinner overshoot arc.
   final double progress;
 
   final double size;
@@ -184,15 +193,11 @@ class _RingPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = strokeWidth
           ..strokeCap = StrokeCap.round
-          ..shader = SweepGradient(
-            startAngle: startAngle,
-            endAngle: startAngle + math.pi * 2,
-            colors: [color.withValues(alpha: 0.65), color],
-          ).createShader(inset),
+          ..color = color,
       );
     }
 
-    // Overshoot: anything past 100% rides on top in the warning tint.
+    // Overshoot: anything past 100% rides on top, thinner.
     if (progress > 1) {
       canvas.drawArc(
         inset,
@@ -203,7 +208,7 @@ class _RingPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = strokeWidth * 0.55
           ..strokeCap = StrokeCap.round
-          ..color = AppColors.rose,
+          ..color = AppColors.textHi,
       );
     }
   }
@@ -251,18 +256,14 @@ class GdMacroBar extends StatelessWidget {
           borderRadius: BorderRadius.circular(99),
           child: Stack(
             children: [
-              Container(height: 8, color: Theme.of(context).colorScheme.outline),
+              Container(height: 6, color: Theme.of(context).colorScheme.outline),
               LayoutBuilder(
                 builder: (context, c) => AnimatedContainer(
                   duration: const Duration(milliseconds: 450),
                   curve: Curves.easeOutCubic,
-                  height: 8,
+                  height: 6,
                   width: c.maxWidth * pct,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [color.withValues(alpha: 0.7), color],
-                    ),
-                  ),
+                  decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(99)),
                 ),
               ),
             ],
@@ -293,7 +294,6 @@ class GdSectionHeader extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: Gap.md),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
             child: Column(
@@ -310,8 +310,10 @@ class GdSectionHeader extends StatelessWidget {
           if (action != null)
             TextButton(
               onPressed: onAction,
-              child: Text(action!,
-                  style: AppType.body(13, w: FontWeight.w700, c: AppColors.voltInk)),
+              child: Text(
+                action!,
+                style: AppType.body(13, w: FontWeight.w700, c: AppColors.limeInk),
+              ),
             ),
         ],
       ),
@@ -342,22 +344,15 @@ class GdEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              padding: const EdgeInsets.all(Gap.lg),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.volt.withValues(alpha: 0.1),
-              ),
-              child: Icon(icon, size: 30, color: AppColors.voltInk),
-            ),
+            Icon(icon, size: 40, color: AppColors.limeInk),
             Gap.h16,
-            Text(title,
-                style: Theme.of(context).textTheme.titleLarge,
-                textAlign: TextAlign.center),
+            Text(title, style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
             Gap.h8,
-            Text(message,
-                style: Theme.of(context).textTheme.bodyMedium,
-                textAlign: TextAlign.center),
+            Text(
+              message,
+              style: Theme.of(context).textTheme.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
             if (action != null) ...[Gap.h24, action!],
           ],
         ),

@@ -26,8 +26,7 @@ class ArenaDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final challenge =
-        ref.watch(arenaProvider).where((c) => c.id == challengeId).firstOrNull;
+    final challenge = ref.watch(arenaProvider).where((c) => c.id == challengeId).firstOrNull;
 
     if (challenge == null) {
       return Scaffold(
@@ -51,7 +50,7 @@ class ArenaDetailScreen extends ConsumerWidget {
         title: Text(challenge.title),
         actions: [
           IconButton(
-            icon: Icon(Icons.logout_rounded, color: AppColors.roseInk),
+            icon: Icon(Icons.logout_rounded, color: AppColors.pinkInk),
             tooltip: 'Leave room',
             onPressed: () async {
               await ref.read(arenaProvider.notifier).leave(challenge.id);
@@ -65,36 +64,32 @@ class ArenaDetailScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, Gap.xxl),
         children: [
           GdCard(
-            gradient: LinearGradient(colors: [
-              accent.withValues(alpha: 0.22),
-              accent.withValues(alpha: 0.05),
-            ]),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(challenge.metric.label.toUpperCase(), style: AppType.overline()),
+                Text(challenge.metric.label, style: AppType.label()),
                 Gap.h8,
                 Text(
                   me == null ? '—' : '${Fmt.compact(me.score)} ${challenge.metric.unit}',
-                  style: AppType.metric(38, c: accent),
+                  style: AppType.metric(38, c: AppColors.ink(accent)),
                 ),
                 Gap.h4,
                 Text(
                   ahead == null
                       ? 'You are leading this room.'
                       : '${Fmt.compact(ahead.score - (me?.score ?? 0))} '
-                          '${challenge.metric.unit} behind ${ahead.name}.',
+                            '${challenge.metric.unit} behind ${ahead.name}.',
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
                 if (challenge.goal > 0) ...[
                   Gap.h16,
                   Row(
                     children: [
-                      Text('ROOM TARGET', style: AppType.overline()),
+                      Text('Room target', style: AppType.label()),
                       const Spacer(),
                       Text(
                         '${Fmt.compact(me?.score ?? 0)} / ${Fmt.compact(challenge.goal)}',
-                        style: AppType.body(12, w: FontWeight.w700, c: accent),
+                        style: AppType.body(12, w: FontWeight.w700, c: AppColors.ink(accent)),
                       ),
                     ],
                   ),
@@ -112,10 +107,12 @@ class ArenaDetailScreen extends ConsumerWidget {
                 Gap.h16,
                 Row(
                   children: [
-                    Icon(Icons.timer_outlined, size: 15, color: accent),
+                    Icon(Icons.timer_outlined, size: 15, color: AppColors.ink(accent)),
                     Gap.w4,
-                    Text(Dates.countdown(challenge.timeLeft),
-                        style: AppType.body(12.5, w: FontWeight.w700, c: accent)),
+                    Text(
+                      Dates.countdown(challenge.timeLeft),
+                      style: AppType.body(12.5, w: FontWeight.w700, c: AppColors.ink(accent)),
+                    ),
                   ],
                 ),
               ],
@@ -142,10 +139,9 @@ class ArenaDetailScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('INVITE CODE', style: AppType.overline()),
+                        Text('Invite code', style: AppType.label()),
                         Gap.h4,
-                        Text(challenge.joinCode,
-                            style: AppType.metric(24, c: AppColors.textHi)),
+                        Text(challenge.joinCode, style: AppType.metric(24, c: AppColors.textHi)),
                       ],
                     ),
                   ),
@@ -156,9 +152,9 @@ class ArenaDetailScreen extends ConsumerWidget {
                     compact: true,
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: challenge.joinCode));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Invite code copied')),
-                      );
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(const SnackBar(content: Text('Invite code copied')));
                     },
                   ),
                 ],
@@ -188,9 +184,9 @@ class _LeaderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final medal = switch (rank) {
-      1 => AppColors.gold,
-      2 => const Color(0xFFC0C6D0),
-      3 => const Color(0xFFCD7F32),
+      1 => AppColors.lime,
+      2 => AppColors.textHi,
+      3 => AppColors.textMid,
       _ => AppColors.textLow,
     };
 
@@ -198,13 +194,16 @@ class _LeaderRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: Gap.sm),
       child: GdCard(
         padding: const EdgeInsets.all(Gap.md),
-        accent: member.isMe ? accent : null,
+        selected: member.isMe,
         child: Row(
           children: [
             SizedBox(
               width: 26,
-              child: Text('$rank',
-                  style: AppType.metric(16, c: medal), textAlign: TextAlign.center),
+              child: Text(
+                '$rank',
+                style: AppType.metric(16, c: medal),
+                textAlign: TextAlign.center,
+              ),
             ),
             Gap.w8,
             AvatarChip(seed: member.avatarSeed, size: 38, accent: member.isMe ? accent : null),
@@ -217,15 +216,19 @@ class _LeaderRow extends StatelessWidget {
                     children: [
                       Text(
                         member.isMe ? 'You' : member.name,
-                        style: AppType.body(14,
-                            w: FontWeight.w700,
-                            c: member.isMe ? accent : AppColors.textHi),
+                        style: AppType.body(
+                          14,
+                          w: FontWeight.w700,
+                          c: member.isMe ? AppColors.ink(accent) : AppColors.textHi,
+                        ),
                       ),
                       if (member.streak > 0) ...[
                         Gap.w8,
-                        Icon(Icons.whatshot_rounded, size: 12, color: AppColors.roseInk),
-                        Text('${member.streak}',
-                            style: AppType.body(11, w: FontWeight.w700, c: AppColors.roseInk)),
+                        Icon(Icons.whatshot_rounded, size: 12, color: AppColors.pinkInk),
+                        Text(
+                          '${member.streak}',
+                          style: AppType.body(11, w: FontWeight.w700, c: AppColors.pinkInk),
+                        ),
                       ],
                     ],
                   ),
@@ -243,8 +246,10 @@ class _LeaderRow extends StatelessWidget {
               ),
             ),
             Gap.w12,
-            Text('${Fmt.compact(member.score)} ${metric.unit}',
-                style: AppType.body(12.5, w: FontWeight.w700, c: AppColors.textMid)),
+            Text(
+              '${Fmt.compact(member.score)} ${metric.unit}',
+              style: AppType.body(12.5, w: FontWeight.w700, c: AppColors.textMid),
+            ),
           ],
         ),
       ),

@@ -110,7 +110,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       height: 11,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppColors.volt,
+                        color: AppColors.lime,
                         border: Border.all(color: AppColors.void0, width: 2),
                       ),
                     ),
@@ -129,9 +129,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   ),
                   Text(
                     thread.online ? 'Active now' : 'Offline',
-                    style: AppType.overline(
-                      c: thread.online ? AppColors.voltInk : AppColors.textLow,
-                    ),
+                    style: AppType.label(c: thread.online ? AppColors.limeInk : AppColors.textLow),
                   ),
                 ],
               ),
@@ -179,16 +177,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: ActionChip(
-                  avatar: Icon(Icons.fitness_center_rounded, size: 15, color: AppColors.voltInk),
+                  avatar: Icon(Icons.fitness_center_rounded, size: 15, color: AppColors.limeInk),
                   label: Text(
-                    'Share ${lastSession.title} · '
+                    'Share ${lastSession.title}, '
                     '${Fmt.kg(lastSession.totalVolume, compactStyle: true)}',
                     style: AppType.body(11.5, w: FontWeight.w600),
                   ),
                   onPressed: () => _send(
                     attachment:
-                        '${lastSession.title} · '
-                        '${Fmt.kg(lastSession.totalVolume, compactStyle: true)} · '
+                        '${lastSession.title}, '
+                        '${Fmt.kg(lastSession.totalVolume, compactStyle: true)}, '
                         '${lastSession.totalSets} sets',
                   ),
                 ),
@@ -271,7 +269,7 @@ class _DayChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Gap.lg),
-      child: Center(child: Text(Dates.friendly(day).toUpperCase(), style: AppType.overline())),
+      child: Center(child: Text(Dates.friendly(day), style: AppType.label())),
     );
   }
 }
@@ -342,13 +340,8 @@ class _Bubble extends StatelessWidget {
                       vertical: Gap.md - 2,
                     ),
                     decoration: BoxDecoration(
-                      color: mine
-                          ? AppColors.volt.withValues(alpha: AppColors.isDark ? 0.18 : 0.20)
-                          : AppColors.surfaceHi,
+                      color: mine ? AppColors.lime : AppColors.surfaceHi,
                       borderRadius: radius,
-                      border: Border.all(
-                        color: mine ? AppColors.volt.withValues(alpha: 0.28) : AppColors.stroke,
-                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -364,7 +357,11 @@ class _Bubble extends StatelessWidget {
                         if (message.text.isNotEmpty)
                           Text(
                             message.text,
-                            style: AppType.body(14.5, h: 1.35, c: AppColors.textHi),
+                            style: AppType.body(
+                              14.5,
+                              h: 1.35,
+                              c: mine ? AppColors.onAccent : AppColors.textHi,
+                            ),
                           ),
                       ],
                     ),
@@ -398,7 +395,7 @@ class _Bubble extends StatelessWidget {
               ),
               child: Text(
                 showSeen && message.read
-                    ? 'Seen · ${Dates.clock(message.sentAt)}'
+                    ? 'Seen, ${Dates.clock(message.sentAt)}'
                     : Dates.clock(message.sentAt),
                 style: AppType.body(10, c: AppColors.textLow),
               ),
@@ -428,9 +425,7 @@ class _Bubble extends StatelessWidget {
                     padding: const EdgeInsets.all(Gap.sm),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: message.reaction == e
-                          ? AppColors.volt.withValues(alpha: 0.18)
-                          : Colors.transparent,
+                      color: message.reaction == e ? AppColors.stroke : Colors.transparent,
                     ),
                     child: Text(e, style: const TextStyle(fontSize: 28)),
                   ),
@@ -456,18 +451,18 @@ class _ReplyContext extends StatelessWidget {
       children: [
         Text(
           mine ? 'Replied to their story' : 'Replied to your story',
-          style: AppType.body(10.5, w: FontWeight.w700, c: AppColors.textLow),
+          style: AppType.body(
+            10.5,
+            w: FontWeight.w700,
+            c: mine ? AppColors.onAccent : AppColors.textLow,
+          ),
         ),
         const SizedBox(height: 4),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: Gap.sm, vertical: 5),
-          decoration: BoxDecoration(
-            borderRadius: Radii.rSm,
-            border: Border(left: BorderSide(color: AppColors.plasma, width: 2.5)),
-            color: AppColors.surface.withValues(alpha: 0.6),
-          ),
+          decoration: BoxDecoration(borderRadius: Radii.rSm, color: AppColors.surface),
           child: Text(
-            headline.toUpperCase(),
+            headline,
             style: AppType.body(11, w: FontWeight.w700, c: AppColors.textMid),
           ),
         ),
@@ -485,15 +480,11 @@ class _StatAttachment extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(Gap.sm + 2),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: Radii.rSm,
-        border: Border.all(color: AppColors.stroke),
-      ),
+      decoration: BoxDecoration(color: AppColors.surface, borderRadius: Radii.rSm),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.fitness_center_rounded, size: 14, color: AppColors.voltInk),
+          Icon(Icons.fitness_center_rounded, size: 14, color: AppColors.limeInk),
           Gap.w8,
           Flexible(
             child: Text(
@@ -540,15 +531,15 @@ class _Composer extends StatelessWidget {
                   contentPadding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.md),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(99),
-                    borderSide: BorderSide(color: AppColors.stroke),
+                    borderSide: BorderSide.none,
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(99),
-                    borderSide: BorderSide(color: AppColors.stroke),
+                    borderSide: BorderSide.none,
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(99),
-                    borderSide: const BorderSide(color: AppColors.volt, width: 1.6),
+                    borderSide: BorderSide(color: AppColors.limeInk, width: 2),
                   ),
                 ),
               ),
@@ -559,7 +550,7 @@ class _Composer extends StatelessWidget {
               scale: hasText ? 1 : 0.85,
               duration: const Duration(milliseconds: 150),
               child: Material(
-                color: hasText ? AppColors.volt : AppColors.surfaceHi,
+                color: hasText ? AppColors.lime : AppColors.surfaceHi,
                 shape: const CircleBorder(),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
@@ -570,7 +561,7 @@ class _Composer extends StatelessWidget {
                     child: Icon(
                       Icons.send_rounded,
                       size: 19,
-                      color: hasText ? const Color(0xFF0A1400) : AppColors.textLow,
+                      color: hasText ? AppColors.onAccent : AppColors.textLow,
                     ),
                   ),
                 ),

@@ -4,8 +4,27 @@ import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
+import '../utils/date_x.dart';
 
-enum GdButtonStyle { primary, secondary, tonal, ghost, danger }
+enum GdButtonStyle {
+  /// Solid accent. One per view.
+  primary,
+
+  /// Grey.
+  secondary,
+
+  /// Grey with an accent label.
+  tonal,
+
+  /// Text only.
+  ghost,
+
+  /// Destructive.
+  danger,
+
+  /// Black, for use on a solid lime or pink block.
+  onAccent,
+}
 
 /// The app's action button.
 ///
@@ -16,7 +35,7 @@ enum GdButtonStyle { primary, secondary, tonal, ghost, danger }
 ///    splash, which silently swallows every ripple — the button works but looks
 ///    inert. `Ink` paints into the enclosing `Material` so the splash lands on
 ///    top where you can see it.
-///  * Press scales the button to 96% and drops its glow, so touch has weight.
+///  * Press scales the button to 96%, so touch has weight.
 ///  * Disabled is drawn as a *distinct muted style* at full opacity rather than
 ///    a translucent copy of the enabled one. A blanket opacity makes enabled
 ///    buttons look half-off too; a solid grey reads unambiguously as "off".
@@ -55,50 +74,20 @@ class _GdButtonState extends State<GdButton> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final tint = widget.accent ?? AppColors.volt;
-    final radius = widget.compact ? Radii.rSm : Radii.rMd;
+    final tint = widget.accent ?? AppColors.lime;
+    const radius = BorderRadius.all(Radius.circular(99));
+    final hi = AppColors.surfaceHi;
 
-    // Muted, fully-opaque disabled treatment — never a faded copy.
-    final offBg = AppColors.surfaceHi;
-    final offFg = AppColors.textLow;
-
-    final (Gradient? gradient, Color bg, Color fg, Color? border) = switch (
-        (_enabled, widget.style)) {
-      (false, GdButtonStyle.ghost) => (null, Colors.transparent, offFg, null),
-      (false, _) => (null, offBg, offFg, AppColors.stroke),
-      (true, GdButtonStyle.primary) => (
-          LinearGradient(
-            colors: [
-              Color.lerp(tint, Colors.white, AppColors.isDark ? 0.10 : 0.0)!,
-              Color.lerp(tint, Colors.black, 0.22)!,
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          Colors.transparent,
-          AppColors.on(tint),
-          null,
-        ),
-      (true, GdButtonStyle.secondary) => (
-          null,
-          scheme.surface,
-          scheme.onSurface,
-          scheme.outline,
-        ),
-      (true, GdButtonStyle.tonal) => (
-          null,
-          tint.withValues(alpha: AppColors.isDark ? 0.16 : 0.13),
-          AppColors.ink(tint),
-          tint.withValues(alpha: 0.34),
-        ),
-      (true, GdButtonStyle.ghost) => (null, Colors.transparent, AppColors.ink(tint), null),
-      (true, GdButtonStyle.danger) => (
-          null,
-          AppColors.rose.withValues(alpha: AppColors.isDark ? 0.14 : 0.11),
-          AppColors.roseInk,
-          AppColors.rose.withValues(alpha: 0.42),
-        ),
+    // Disabled is a muted, fully-opaque treatment — never a faded copy.
+    final (Color bg, Color fg) = switch ((_enabled, widget.style)) {
+      (false, GdButtonStyle.ghost) => (Colors.transparent, AppColors.textLow),
+      (false, _) => (hi, AppColors.textLow),
+      (true, GdButtonStyle.primary) => (tint, AppColors.on(tint)),
+      (true, GdButtonStyle.secondary) => (hi, AppColors.textHi),
+      (true, GdButtonStyle.tonal) => (hi, AppColors.ink(tint)),
+      (true, GdButtonStyle.ghost) => (Colors.transparent, AppColors.ink(tint)),
+      (true, GdButtonStyle.danger) => (hi, AppColors.pinkInk),
+      (true, GdButtonStyle.onAccent) => (Colors.black, Colors.white),
     };
 
     final content = Row(
@@ -115,11 +104,13 @@ class _GdButtonState extends State<GdButton> {
           Icon(widget.icon, size: widget.compact ? 16 : 18, color: fg),
         if (widget.loading || widget.icon != null) Gap.w8,
         Flexible(
-          child: Text(
-            widget.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppType.body(widget.compact ? 13 : 14.5, w: FontWeight.w700, c: fg),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              widget.label,
+              maxLines: 1,
+              style: AppType.body(widget.compact ? 13 : 14.5, w: FontWeight.w700, c: fg),
+            ),
           ),
         ),
         if (widget.trailingIcon != null) ...[
@@ -133,52 +124,32 @@ class _GdButtonState extends State<GdButton> {
       scale: _down ? 0.96 : 1,
       duration: const Duration(milliseconds: 110),
       curve: Curves.easeOut,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          boxShadow: [
-            if (widget.style == GdButtonStyle.primary && _enabled && !_down)
-              BoxShadow(
-                color: tint.withValues(alpha: AppColors.isDark ? 0.34 : 0.28),
-                blurRadius: 20,
-                offset: const Offset(0, 6),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: Ink(
+          decoration: BoxDecoration(color: bg, borderRadius: radius),
+          child: InkWell(
+            borderRadius: radius,
+            // Splash tinted off the foreground so it shows on every variant.
+            splashColor: fg.withValues(alpha: 0.16),
+            highlightColor: fg.withValues(alpha: 0.07),
+            onTapDown: _enabled ? (_) => setState(() => _down = true) : null,
+            onTapCancel: _enabled ? () => setState(() => _down = false) : null,
+            onTap: _enabled
+                ? () {
+                    setState(() => _down = false);
+                    HapticFeedback.lightImpact();
+                    widget.onPressed!();
+                  }
+                : null,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: widget.compact ? Gap.md : Gap.xl,
+                vertical: widget.compact ? Gap.sm + 2 : Gap.lg - 2,
               ),
-          ],
-        ),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: radius,
-          clipBehavior: Clip.antiAlias,
-          child: Ink(
-            decoration: BoxDecoration(
-              color: gradient == null ? bg : null,
-              gradient: gradient,
-              borderRadius: radius,
-              border: border == null ? null : Border.all(color: border),
-            ),
-            child: InkWell(
-              borderRadius: radius,
-              // Splash tinted off the foreground so it shows on every variant,
-              // including the gradient primary where a white ripple vanishes.
-              splashColor: fg.withValues(alpha: 0.16),
-              highlightColor: fg.withValues(alpha: 0.07),
-              onTapDown: _enabled ? (_) => setState(() => _down = true) : null,
-              onTapCancel: _enabled ? () => setState(() => _down = false) : null,
-              onTap: _enabled
-                  ? () {
-                      setState(() => _down = false);
-                      HapticFeedback.lightImpact();
-                      widget.onPressed!();
-                    }
-                  : null,
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: widget.compact ? Gap.md : Gap.xl,
-                  vertical: widget.compact ? Gap.sm + 2 : Gap.lg - 2,
-                ),
-                child: content,
-              ),
+              child: content,
             ),
           ),
         ),
@@ -207,7 +178,7 @@ class GdIconButton extends StatelessWidget {
   final Color? accent;
   final double size;
 
-  /// Tints the whole disc in [accent] instead of just the glyph.
+  /// Fills the whole disc with [accent] instead of just the glyph.
   final bool filled;
 
   @override
@@ -215,21 +186,15 @@ class GdIconButton extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final enabled = onPressed != null;
     final tint = accent ?? scheme.onSurface;
-    final fg = enabled ? (filled ? AppColors.ink(tint) : tint) : AppColors.textLow;
+    final fg = enabled ? (filled ? AppColors.on(tint) : AppColors.ink(tint)) : AppColors.textLow;
 
     final button = Material(
-      color: filled && enabled
-          ? tint.withValues(alpha: AppColors.isDark ? 0.16 : 0.13)
-          : scheme.surface,
-      shape: CircleBorder(
-        side: BorderSide(
-          color: filled && enabled ? tint.withValues(alpha: 0.34) : scheme.outline,
-        ),
-      ),
+      color: filled && enabled ? tint : AppColors.surfaceHi,
+      shape: const CircleBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        splashColor: tint.withValues(alpha: 0.18),
-        highlightColor: tint.withValues(alpha: 0.08),
+        splashColor: fg.withValues(alpha: 0.18),
+        highlightColor: fg.withValues(alpha: 0.08),
         onTap: enabled
             ? () {
                 HapticFeedback.selectionClick();
@@ -271,20 +236,15 @@ class GdPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = accent ?? AppColors.volt;
-    final fg = selected ? AppColors.ink(tint) : AppColors.textMid;
-    const shape = StadiumBorder();
+    final tint = accent ?? AppColors.lime;
+    final fg = selected ? AppColors.on(tint) : AppColors.textMid;
 
     return Material(
-      color: selected
-          ? tint.withValues(alpha: AppColors.isDark ? 0.16 : 0.13)
-          : Theme.of(context).colorScheme.surface,
-      shape: shape.copyWith(
-        side: BorderSide(color: selected ? tint : Theme.of(context).colorScheme.outline),
-      ),
+      color: selected ? tint : AppColors.surfaceHi,
+      shape: const StadiumBorder(),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        splashColor: tint.withValues(alpha: 0.16),
+        splashColor: fg.withValues(alpha: 0.16),
         onTap: onTap == null
             ? null
             : () {
@@ -299,10 +259,7 @@ class GdPill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (icon != null) ...[
-                Icon(icon, size: compact ? 13 : 15, color: fg),
-                Gap.w4,
-              ],
+              if (icon != null) ...[Icon(icon, size: compact ? 13 : 15, color: fg), Gap.w4],
               Text(
                 label,
                 style: AppType.body(compact ? 12 : 12.5, w: FontWeight.w600, c: fg),
@@ -311,6 +268,104 @@ class GdPill extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Small read-only tag: a rank, a status, a category.
+class GdBadge extends StatelessWidget {
+  const GdBadge(this.label, {super.key, this.color, this.icon, this.solid = false});
+
+  final String label;
+
+  /// Text and icon colour, or the fill when [solid].
+  final Color? color;
+  final IconData? icon;
+  final bool solid;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = solid
+        ? AppColors.on(color ?? AppColors.lime)
+        : color == null
+        ? AppColors.textMid
+        : AppColors.ink(color!);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      decoration: BoxDecoration(
+        color: solid ? (color ?? AppColors.lime) : AppColors.surfaceHi,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[Icon(icon, size: 13, color: fg), Gap.w4],
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.body(11.5, w: FontWeight.w700, c: fg),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Monday to Sunday as tappable cells. Used wherever days are picked or shown.
+class GdWeekdays extends StatelessWidget {
+  const GdWeekdays({super.key, required this.days, this.onTap, this.height = 40, this.accent});
+
+  final List<int> days;
+  final ValueChanged<int>? onTap;
+  final double height;
+  final Color? accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = accent ?? AppColors.lime;
+    return Row(
+      children: [
+        for (var d = DateTime.monday; d <= DateTime.sunday; d++) ...[
+          Expanded(
+            child: Semantics(
+              button: onTap != null,
+              selected: days.contains(d),
+              label: Dates.weekdayLabel(d),
+              excludeSemantics: true,
+              child: Material(
+                color: days.contains(d) ? tint : AppColors.surfaceHi,
+                borderRadius: Radii.rSm,
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: onTap == null
+                      ? null
+                      : () {
+                          HapticFeedback.selectionClick();
+                          onTap!(d);
+                        },
+                  child: SizedBox(
+                    height: height,
+                    child: Center(
+                      child: Text(
+                        Dates.weekdayShort(d),
+                        style: AppType.body(
+                          height < 36 ? 12 : 13.5,
+                          w: FontWeight.w700,
+                          c: days.contains(d) ? AppColors.on(tint) : AppColors.textLow,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (d != DateTime.sunday) Gap.w4,
+        ],
+      ],
     );
   }
 }

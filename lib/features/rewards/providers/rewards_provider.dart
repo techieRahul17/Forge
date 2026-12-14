@@ -47,8 +47,9 @@ final trophyBreakdownProvider = Provider<List<TrophySource>>((ref) {
   ];
 });
 
-final trophiesProvider = Provider<int>((ref) =>
-    ref.watch(trophyBreakdownProvider).fold(0, (sum, s) => sum + s.points));
+final trophiesProvider = Provider<int>(
+  (ref) => ref.watch(trophyBreakdownProvider).fold(0, (sum, s) => sum + s.points),
+);
 
 final ladderStandingProvider = Provider<LadderStanding>((ref) {
   final trophies = ref.watch(trophiesProvider);
@@ -74,28 +75,24 @@ final achievementsProvider = Provider<List<AchieveProgress>>((ref) {
   final unlocked = ref.watch(rewardsProvider).unlockedAt;
 
   double value(AchieveMetric m) => switch (m) {
-        AchieveMetric.workouts => stats.totalWorkouts.toDouble(),
-        // Longest, not current: a badge you earned should not un-earn itself
-        // the day you take a rest.
-        AchieveMetric.streak => stats.longestStreak.toDouble(),
-        AchieveMetric.volumeKg => stats.totalVolumeKg,
-        AchieveMetric.caloriesBurned => stats.totalCaloriesBurned,
-        AchieveMetric.sets => stats.totalSets.toDouble(),
-        AchieveMetric.minutes => stats.totalMinutes.toDouble(),
-        AchieveMetric.proteinDays => proteinDays.toDouble(),
-        AchieveMetric.weighIns => weighIns.toDouble(),
-        AchieveMetric.routines => routines.toDouble(),
-        AchieveMetric.personalRecords => prs.toDouble(),
-        AchieveMetric.arena => arenaIndex.toDouble(),
-      };
+    AchieveMetric.workouts => stats.totalWorkouts.toDouble(),
+    // Longest, not current: a badge you earned should not un-earn itself
+    // the day you take a rest.
+    AchieveMetric.streak => stats.longestStreak.toDouble(),
+    AchieveMetric.volumeKg => stats.totalVolumeKg,
+    AchieveMetric.caloriesBurned => stats.totalCaloriesBurned,
+    AchieveMetric.sets => stats.totalSets.toDouble(),
+    AchieveMetric.minutes => stats.totalMinutes.toDouble(),
+    AchieveMetric.proteinDays => proteinDays.toDouble(),
+    AchieveMetric.weighIns => weighIns.toDouble(),
+    AchieveMetric.routines => routines.toDouble(),
+    AchieveMetric.personalRecords => prs.toDouble(),
+    AchieveMetric.arena => arenaIndex.toDouble(),
+  };
 
   final list = [
     for (final a in Achievement.catalog)
-      AchieveProgress(
-        achievement: a,
-        value: value(a.metric),
-        unlockedAt: unlocked[a.id],
-      ),
+      AchieveProgress(achievement: a, value: value(a.metric), unlockedAt: unlocked[a.id]),
   ];
 
   // Unlocked first (newest at the top), then whatever is closest to done —
@@ -108,8 +105,7 @@ final achievementsProvider = Provider<List<AchieveProgress>>((ref) {
   return list;
 });
 
-final unlockedCountProvider =
-    Provider<int>((ref) => ref.watch(rewardsProvider).unlockedAt.length);
+final unlockedCountProvider = Provider<int>((ref) => ref.watch(rewardsProvider).unlockedAt.length);
 
 // ----------------------------------------------------------------- wallet
 
@@ -129,10 +125,7 @@ class RewardsNotifier extends StateNotifier<RewardsState> {
   /// Idempotent by construction: achievements are keyed by id in [unlockedAt]
   /// and promotions are gated on [RewardsState.bestArenaIndex], so running this
   /// on every rebuild cannot double-pay.
-  Future<void> sync({
-    required List<AchieveProgress> achievements,
-    required int arenaIndex,
-  }) async {
+  Future<void> sync({required List<AchieveProgress> achievements, required int arenaIndex}) async {
     final unlocked = Map<String, DateTime>.from(state.unlockedAt);
     final tokens = [...state.tokens];
     final grants = <RewardGrant>[];
@@ -145,19 +138,18 @@ class RewardsNotifier extends StateNotifier<RewardsState> {
       unlocked[a.id] = now;
       changed = true;
       for (var i = 0; i < a.tier.cheatMeals; i++) {
-        tokens.add(CheatToken(
-          id: const Uuid().v4(),
-          kind: CheatKind.meal,
-          reason: a.title,
-          earnedAt: now,
-        ));
+        tokens.add(
+          CheatToken(id: const Uuid().v4(), kind: CheatKind.meal, reason: a.title, earnedAt: now),
+        );
       }
-      grants.add(RewardGrant(
-        title: a.title,
-        detail: a.description,
-        kind: CheatKind.meal,
-        count: a.tier.cheatMeals,
-      ));
+      grants.add(
+        RewardGrant(
+          title: a.title,
+          detail: a.description,
+          kind: CheatKind.meal,
+          count: a.tier.cheatMeals,
+        ),
+      );
     }
 
     var best = state.bestArenaIndex;
@@ -166,29 +158,29 @@ class RewardsNotifier extends StateNotifier<RewardsState> {
       final arena = ForgeArena.values[best];
       changed = true;
       for (var i = 0; i < arena.cheatDayReward; i++) {
-        tokens.add(CheatToken(
-          id: const Uuid().v4(),
-          kind: CheatKind.day,
-          reason: 'Promoted to ${arena.label}',
-          earnedAt: now,
-        ));
+        tokens.add(
+          CheatToken(
+            id: const Uuid().v4(),
+            kind: CheatKind.day,
+            reason: 'Promoted to ${arena.label}',
+            earnedAt: now,
+          ),
+        );
       }
-      grants.add(RewardGrant(
-        title: arena.label,
-        detail: arena.blurb,
-        kind: CheatKind.day,
-        count: arena.cheatDayReward,
-        arena: arena,
-      ));
+      grants.add(
+        RewardGrant(
+          title: arena.label,
+          detail: arena.blurb,
+          kind: CheatKind.day,
+          count: arena.cheatDayReward,
+          arena: arena,
+        ),
+      );
     }
 
     if (!changed) return;
 
-    await _commit(state.copyWith(
-      unlockedAt: unlocked,
-      tokens: tokens,
-      bestArenaIndex: best,
-    ));
+    await _commit(state.copyWith(unlockedAt: unlocked, tokens: tokens, bestArenaIndex: best));
 
     if (grants.isNotEmpty) {
       _ref.read(pendingRewardsProvider.notifier).state = [
@@ -212,9 +204,7 @@ class RewardsNotifier extends StateNotifier<RewardsState> {
   /// Returns a token to the wallet — spending one on the wrong day should not
   /// be a punishment.
   Future<void> refund(String tokenId) async {
-    final tokens = [
-      for (final t in state.tokens) t.id == tokenId ? t.refund() : t,
-    ];
+    final tokens = [for (final t in state.tokens) t.id == tokenId ? t.refund() : t];
     await _commit(state.copyWith(tokens: tokens));
   }
 
@@ -234,10 +224,10 @@ final rewardsSyncProvider = Provider<void>((ref) {
   final achievements = ref.watch(achievementsProvider);
   final arenaIndex = ForgeArenaX.forTrophies(ref.watch(trophiesProvider)).index;
 
-  Future.microtask(() => ref.read(rewardsProvider.notifier).sync(
-        achievements: achievements,
-        arenaIndex: arenaIndex,
-      ));
+  Future.microtask(
+    () =>
+        ref.read(rewardsProvider.notifier).sync(achievements: achievements, arenaIndex: arenaIndex),
+  );
 });
 
 // ------------------------------------------------------------ cheat allowance

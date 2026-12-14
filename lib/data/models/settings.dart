@@ -69,69 +69,68 @@ class ReminderPrefs {
     int? motivationHour,
     bool? arenaEnabled,
     bool? streakGuardEnabled,
-  }) =>
-      ReminderPrefs(
-        workoutEnabled: workoutEnabled ?? this.workoutEnabled,
-        workoutHour: workoutHour ?? this.workoutHour,
-        workoutMinute: workoutMinute ?? this.workoutMinute,
-        mealsEnabled: mealsEnabled ?? this.mealsEnabled,
-        breakfastHour: breakfastHour ?? this.breakfastHour,
-        lunchHour: lunchHour ?? this.lunchHour,
-        dinnerHour: dinnerHour ?? this.dinnerHour,
-        waterEnabled: waterEnabled ?? this.waterEnabled,
-        waterEveryHours: waterEveryHours ?? this.waterEveryHours,
-        waterStartHour: waterStartHour ?? this.waterStartHour,
-        waterEndHour: waterEndHour ?? this.waterEndHour,
-        weighInEnabled: weighInEnabled ?? this.weighInEnabled,
-        weighInWeekday: weighInWeekday ?? this.weighInWeekday,
-        weighInHour: weighInHour ?? this.weighInHour,
-        motivationEnabled: motivationEnabled ?? this.motivationEnabled,
-        motivationHour: motivationHour ?? this.motivationHour,
-        arenaEnabled: arenaEnabled ?? this.arenaEnabled,
-        streakGuardEnabled: streakGuardEnabled ?? this.streakGuardEnabled,
-      );
+  }) => ReminderPrefs(
+    workoutEnabled: workoutEnabled ?? this.workoutEnabled,
+    workoutHour: workoutHour ?? this.workoutHour,
+    workoutMinute: workoutMinute ?? this.workoutMinute,
+    mealsEnabled: mealsEnabled ?? this.mealsEnabled,
+    breakfastHour: breakfastHour ?? this.breakfastHour,
+    lunchHour: lunchHour ?? this.lunchHour,
+    dinnerHour: dinnerHour ?? this.dinnerHour,
+    waterEnabled: waterEnabled ?? this.waterEnabled,
+    waterEveryHours: waterEveryHours ?? this.waterEveryHours,
+    waterStartHour: waterStartHour ?? this.waterStartHour,
+    waterEndHour: waterEndHour ?? this.waterEndHour,
+    weighInEnabled: weighInEnabled ?? this.weighInEnabled,
+    weighInWeekday: weighInWeekday ?? this.weighInWeekday,
+    weighInHour: weighInHour ?? this.weighInHour,
+    motivationEnabled: motivationEnabled ?? this.motivationEnabled,
+    motivationHour: motivationHour ?? this.motivationHour,
+    arenaEnabled: arenaEnabled ?? this.arenaEnabled,
+    streakGuardEnabled: streakGuardEnabled ?? this.streakGuardEnabled,
+  );
 
   Map<String, dynamic> toJson() => {
-        'workoutEnabled': workoutEnabled,
-        'workoutHour': workoutHour,
-        'workoutMinute': workoutMinute,
-        'mealsEnabled': mealsEnabled,
-        'breakfastHour': breakfastHour,
-        'lunchHour': lunchHour,
-        'dinnerHour': dinnerHour,
-        'waterEnabled': waterEnabled,
-        'waterEveryHours': waterEveryHours,
-        'waterStartHour': waterStartHour,
-        'waterEndHour': waterEndHour,
-        'weighInEnabled': weighInEnabled,
-        'weighInWeekday': weighInWeekday,
-        'weighInHour': weighInHour,
-        'motivationEnabled': motivationEnabled,
-        'motivationHour': motivationHour,
-        'arenaEnabled': arenaEnabled,
-        'streakGuardEnabled': streakGuardEnabled,
-      };
+    'workoutEnabled': workoutEnabled,
+    'workoutHour': workoutHour,
+    'workoutMinute': workoutMinute,
+    'mealsEnabled': mealsEnabled,
+    'breakfastHour': breakfastHour,
+    'lunchHour': lunchHour,
+    'dinnerHour': dinnerHour,
+    'waterEnabled': waterEnabled,
+    'waterEveryHours': waterEveryHours,
+    'waterStartHour': waterStartHour,
+    'waterEndHour': waterEndHour,
+    'weighInEnabled': weighInEnabled,
+    'weighInWeekday': weighInWeekday,
+    'weighInHour': weighInHour,
+    'motivationEnabled': motivationEnabled,
+    'motivationHour': motivationHour,
+    'arenaEnabled': arenaEnabled,
+    'streakGuardEnabled': streakGuardEnabled,
+  };
 
   factory ReminderPrefs.fromJson(Map<dynamic, dynamic> j) => ReminderPrefs(
-        workoutEnabled: j['workoutEnabled'] as bool? ?? true,
-        workoutHour: (j['workoutHour'] as num?)?.toInt() ?? 18,
-        workoutMinute: (j['workoutMinute'] as num?)?.toInt() ?? 0,
-        mealsEnabled: j['mealsEnabled'] as bool? ?? true,
-        breakfastHour: (j['breakfastHour'] as num?)?.toInt() ?? 8,
-        lunchHour: (j['lunchHour'] as num?)?.toInt() ?? 13,
-        dinnerHour: (j['dinnerHour'] as num?)?.toInt() ?? 20,
-        waterEnabled: j['waterEnabled'] as bool? ?? true,
-        waterEveryHours: (j['waterEveryHours'] as num?)?.toInt() ?? 2,
-        waterStartHour: (j['waterStartHour'] as num?)?.toInt() ?? 9,
-        waterEndHour: (j['waterEndHour'] as num?)?.toInt() ?? 21,
-        weighInEnabled: j['weighInEnabled'] as bool? ?? true,
-        weighInWeekday: (j['weighInWeekday'] as num?)?.toInt() ?? DateTime.monday,
-        weighInHour: (j['weighInHour'] as num?)?.toInt() ?? 7,
-        motivationEnabled: j['motivationEnabled'] as bool? ?? true,
-        motivationHour: (j['motivationHour'] as num?)?.toInt() ?? 6,
-        arenaEnabled: j['arenaEnabled'] as bool? ?? true,
-        streakGuardEnabled: j['streakGuardEnabled'] as bool? ?? true,
-      );
+    workoutEnabled: j['workoutEnabled'] as bool? ?? true,
+    workoutHour: (j['workoutHour'] as num?)?.toInt() ?? 18,
+    workoutMinute: (j['workoutMinute'] as num?)?.toInt() ?? 0,
+    mealsEnabled: j['mealsEnabled'] as bool? ?? true,
+    breakfastHour: (j['breakfastHour'] as num?)?.toInt() ?? 8,
+    lunchHour: (j['lunchHour'] as num?)?.toInt() ?? 13,
+    dinnerHour: (j['dinnerHour'] as num?)?.toInt() ?? 20,
+    waterEnabled: j['waterEnabled'] as bool? ?? true,
+    waterEveryHours: (j['waterEveryHours'] as num?)?.toInt() ?? 2,
+    waterStartHour: (j['waterStartHour'] as num?)?.toInt() ?? 9,
+    waterEndHour: (j['waterEndHour'] as num?)?.toInt() ?? 21,
+    weighInEnabled: j['weighInEnabled'] as bool? ?? true,
+    weighInWeekday: (j['weighInWeekday'] as num?)?.toInt() ?? DateTime.monday,
+    weighInHour: (j['weighInHour'] as num?)?.toInt() ?? 7,
+    motivationEnabled: j['motivationEnabled'] as bool? ?? true,
+    motivationHour: (j['motivationHour'] as num?)?.toInt() ?? 6,
+    arenaEnabled: j['arenaEnabled'] as bool? ?? true,
+    streakGuardEnabled: j['streakGuardEnabled'] as bool? ?? true,
+  );
 }
 
 /// One line in the AI coach conversation.
@@ -150,13 +149,17 @@ class CoachMessage {
   final DateTime at;
   final bool pending;
 
-  Map<String, dynamic> toJson() =>
-      {'id': id, 'text': text, 'fromCoach': fromCoach, 'at': at.toIso8601String()};
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'text': text,
+    'fromCoach': fromCoach,
+    'at': at.toIso8601String(),
+  };
 
   factory CoachMessage.fromJson(Map<dynamic, dynamic> j) => CoachMessage(
-        id: j['id'] as String,
-        text: j['text'] as String,
-        fromCoach: j['fromCoach'] as bool? ?? true,
-        at: DateTime.parse(j['at'] as String),
-      );
+    id: j['id'] as String,
+    text: j['text'] as String,
+    fromCoach: j['fromCoach'] as bool? ?? true,
+    at: DateTime.parse(j['at'] as String),
+  );
 }

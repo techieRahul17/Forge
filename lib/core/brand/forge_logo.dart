@@ -7,7 +7,7 @@ import '../theme/app_colors.dart';
 
 /// FORGE's identity, drawn rather than shipped as bitmaps.
 ///
-/// The mark is an anvil struck by a bolt inside a hex plate — "you are the
+/// The mark is an anvil struck by a bolt — "you are the
 /// metal, training is the hammer". Because it is a painter it stays crisp at
 /// every size from the 20 px app-bar chip to the 200 px splash, and it can be
 /// re-tinted per surface (arena tiers recolour it) without new assets.
@@ -15,34 +15,19 @@ abstract final class Brand {
   static const name = 'FORGE';
   static const tagline = 'Forge yourself.';
   static const longTagline = 'Train. Eat. Compete. Forge yourself.';
-
-  /// The two-stop identity gradient — molten metal.
-  static const gradient = LinearGradient(
-    colors: [AppColors.volt, AppColors.ember],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
 }
 
 /// The FORGE badge.
 class ForgeLogo extends StatelessWidget {
-  const ForgeLogo({
-    super.key,
-    this.size = 64,
-    this.colors,
-    this.showPlate = true,
-    this.glow = true,
-  });
+  const ForgeLogo({super.key, this.size = 64, this.colors, this.showPlate = false});
 
   final double size;
 
-  /// Overrides the molten gradient — arena tiers pass their own two stops.
+  /// Anvil and bolt colours. Arena tiers pass their own pair.
   final List<Color>? colors;
 
-  /// Draws the hex plate behind the anvil. Off for tiny inline marks.
+  /// Draws the mark on a hex plate, for arena badges.
   final bool showPlate;
-
-  final bool glow;
 
   @override
   Widget build(BuildContext context) {
@@ -51,10 +36,9 @@ class ForgeLogo extends StatelessWidget {
       height: size,
       child: CustomPaint(
         painter: ForgeLogoPainter(
-          colors: colors ?? const [AppColors.volt, AppColors.ember],
+          colors: colors ?? [AppColors.limeInk, AppColors.pinkInk],
           showPlate: showPlate,
-          glow: glow,
-          dark: Theme.of(context).brightness == Brightness.dark,
+          plate: AppColors.surfaceHi,
         ),
       ),
     );
@@ -64,102 +48,43 @@ class ForgeLogo extends StatelessWidget {
 class ForgeLogoPainter extends CustomPainter {
   const ForgeLogoPainter({
     required this.colors,
-    this.showPlate = true,
-    this.glow = true,
-    this.dark = true,
+    this.showPlate = false,
+    this.plate = AppColors.darkSurfaceHi,
   });
 
+  /// Anvil, then bolt.
   final List<Color> colors;
   final bool showPlate;
-  final bool glow;
-  final bool dark;
+  final Color plate;
 
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.shortestSide;
     final c = Offset(size.width / 2, size.height / 2);
-    final r = s * 0.5;
 
-    final molten = LinearGradient(
-      colors: colors,
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-    ).createShader(Rect.fromCircle(center: c, radius: r));
+    if (showPlate) canvas.drawPath(_hex(c, s * 0.49), Paint()..color = plate);
 
-    // ---- Hex plate ----
-    if (showPlate) {
-      final plate = _hex(c, r * 0.98);
-
-      if (glow) {
-        canvas.drawPath(
-          plate,
-          Paint()
-            ..color = colors.first.withValues(alpha: 0.30)
-            ..maskFilter = MaskFilter.blur(BlurStyle.normal, s * 0.10),
-        );
-      }
-
-      // Plate body: dark forged steel so the molten mark reads on top.
-      canvas.drawPath(
-        plate,
-        Paint()
-          ..shader = LinearGradient(
-            colors: dark
-                ? [const Color(0xFF1B1F2B), const Color(0xFF0B0D14)]
-                : [const Color(0xFF2A303F), const Color(0xFF14171F)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ).createShader(Rect.fromCircle(center: c, radius: r)),
-      );
-
-      // Molten rim.
-      canvas.drawPath(
-        _hex(c, r * 0.98 - s * 0.02),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = s * 0.045
-          ..shader = molten,
-      );
-
-      // Top-left sheen, so the plate reads as metal not flat fill.
-      canvas.save();
-      canvas.clipPath(_hex(c, r * 0.98));
-      canvas.drawCircle(
-        c.translate(-r * 0.45, -r * 0.55),
-        r * 0.75,
-        Paint()
-          ..shader = RadialGradient(
-            colors: [Colors.white.withValues(alpha: 0.10), Colors.white.withValues(alpha: 0)],
-          ).createShader(Rect.fromCircle(center: c.translate(-r * 0.45, -r * 0.55), radius: r * 0.75)),
-      );
-      canvas.restore();
-    }
-
-    // ---- Anvil + bolt, laid out in a normalised box inside the plate ----
-    final boxW = s * (showPlate ? 0.60 : 0.94);
-    final boxH = s * (showPlate ? 0.56 : 0.88);
     final box = Rect.fromCenter(
-      center: c.translate(0, showPlate ? s * 0.035 : 0),
-      width: boxW,
-      height: boxH,
+      center: c.translate(0, showPlate ? s * 0.02 : s * 0.03),
+      width: s * (showPlate ? 0.58 : 0.94),
+      height: s * (showPlate ? 0.54 : 0.88),
     );
 
-    canvas.drawPath(_anvil(box), Paint()..shader = molten);
-
-    // The bolt strikes down through the anvil's face — knocked out of the
-    // anvil so it reads as a single cut mark rather than two stacked shapes.
+    // The bolt strikes down through the anvil's face. A gap is cut around it
+    // so the two flat shapes stay separate at any size.
     final bolt = _bolt(box);
-    canvas.saveLayer(box.inflate(s * 0.2), Paint());
-    canvas.drawPath(bolt, Paint()..shader = molten);
+    canvas.saveLayer(box.inflate(s * 0.1), Paint());
+    canvas.drawPath(_anvil(box), Paint()..color = colors.first);
     canvas.drawPath(
       bolt,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = s * 0.05
+        ..strokeWidth = box.width * 0.09
+        ..strokeJoin = StrokeJoin.miter
         ..blendMode = BlendMode.clear,
     );
     canvas.restore();
-    canvas.drawPath(bolt, Paint()..shader = molten);
+    canvas.drawPath(bolt, Paint()..color = colors.last);
   }
 
   /// Pointy-top hexagon — reads as a forged plate / arena badge.
@@ -218,55 +143,36 @@ class ForgeLogoPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant ForgeLogoPainter old) =>
-      old.colors != colors ||
+      old.colors.first != colors.first ||
+      old.colors.last != colors.last ||
       old.showPlate != showPlate ||
-      old.glow != glow ||
-      old.dark != dark;
+      old.plate != plate;
 }
 
-/// The wordmark — logo plus "FORGE" set in wide display caps.
+/// The wordmark: the mark plus "FORGE" in heavy condensed italics.
 class ForgeWordmark extends StatelessWidget {
-  const ForgeWordmark({
-    super.key,
-    this.size = 30,
-    this.showMark = true,
-    this.color,
-  });
+  const ForgeWordmark({super.key, this.size = 30, this.showMark = true, this.color});
 
   final double size;
   final bool showMark;
-
-  /// Solid colour instead of the molten gradient (for tight app bars).
   final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    final text = Text(
-      Brand.name,
-      style: GoogleFonts.sora(
-        fontSize: size,
-        fontWeight: FontWeight.w800,
-        letterSpacing: size * 0.16,
-        height: 1.0,
-        color: color ?? Colors.white,
-      ),
-    );
-
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (showMark) ...[
-          ForgeLogo(size: size * 1.35),
-          SizedBox(width: size * 0.36),
-        ],
-        if (color != null)
-          text
-        else
-          ShaderMask(
-            shaderCallback: (r) => Brand.gradient.createShader(r),
-            blendMode: BlendMode.srcIn,
-            child: text,
+        if (showMark) ...[ForgeLogo(size: size * 1.3), SizedBox(width: size * 0.36)],
+        Text(
+          Brand.name,
+          style: GoogleFonts.barlowCondensed(
+            fontSize: size * 1.4,
+            fontWeight: FontWeight.w800,
+            fontStyle: FontStyle.italic,
+            height: 1.0,
+            color: color ?? AppColors.textHi,
           ),
+        ),
       ],
     );
   }

@@ -22,7 +22,7 @@ abstract final class Env {
       _loaded = dotenv.isInitialized;
     } catch (e) {
       _loaded = false;
-      debugPrint('No usable .env — running on defaults. ($e)');
+      debugPrint('No usable .env. Running on defaults. ($e)');
     }
   }
 

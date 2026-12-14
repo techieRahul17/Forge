@@ -21,8 +21,7 @@ class OfflineCoach implements AiClient {
   bool get isConfigured => true;
 
   @override
-  Future<AiReply> complete(AiRequest request) async =>
-      AiReply(_answer(request));
+  Future<AiReply> complete(AiRequest request) async => AiReply(_answer(request));
 
   @override
   Stream<String> stream(AiRequest request) async* {
@@ -88,7 +87,7 @@ class OfflineCoach implements AiClient {
     }
     if (volumeKg >= 10000) {
       return '${Fmt.compact(volumeKg)} kg moved in $minutes minutes. '
-          'That is a serious session — go eat.';
+          'That is a serious session. Go eat.';
     }
     if (sets <= 8) {
       return 'Short session, still logged. ${Fmt.int0(calories)} kcal burned. '
@@ -113,7 +112,7 @@ class OfflineCoach implements AiClient {
       return 'Streak at $streak. Do not break it today.';
     }
     const lines = [
-      'No session scheduled. Walk, stretch, eat well — recovery is training.',
+      'No session scheduled. Walk, stretch, eat well. Recovery is training.',
       'Rest day. Hit your protein and your sleep; that is where the progress lands.',
       'Nothing on the board today. Fuel properly and come back sharper.',
     ];
@@ -133,13 +132,13 @@ class OfflineCoach implements AiClient {
     final kcalPct = kcalTarget == 0 ? 1.0 : kcalEaten / kcalTarget;
 
     if (hour >= 20 && proteinPct < 0.7) {
-      return 'Protein is short with the day nearly over. Curd, whey or eggs — pick one.';
+      return 'Protein is short with the day nearly over. Curd, whey or eggs. Pick one.';
     }
     if (hour >= 19 && !trainedToday) {
       return 'No session logged yet. Even 20 minutes counts more than zero.';
     }
     if (kcalPct > 1.15) {
-      return 'Over target today. Not a disaster — just make tomorrow clean.';
+      return 'Over target today. Not a disaster, just make tomorrow clean.';
     }
     if (trainedToday && proteinPct >= 0.9) {
       return 'Trained and fed. This is exactly what a good day looks like.';
@@ -180,11 +179,11 @@ class _Facts {
   }
 
   factory _Facts.parse(String system) => _Facts(
-        kcalTarget: _int(system, RegExp(r'Daily targets: ([\d,]+) kcal')),
-        kcalEaten: _int(system, RegExp(r'Eaten: ([\d,]+) kcal')),
-        proteinTarget: _int(system, RegExp(r'([\d,]+) g protein')),
-        proteinEaten: _int(system, RegExp(r'Protein: ([\d,]+) g')),
-        streak: _int(system, RegExp(r'Current streak: (\d+) days')),
-        volume: _int(system, RegExp(r'sessions, ([\d,]+)')).toDouble(),
-      );
+    kcalTarget: _int(system, RegExp(r'Daily targets: ([\d,]+) kcal')),
+    kcalEaten: _int(system, RegExp(r'Eaten: ([\d,]+) kcal')),
+    proteinTarget: _int(system, RegExp(r'([\d,]+) g protein')),
+    proteinEaten: _int(system, RegExp(r'Protein: ([\d,]+) g')),
+    streak: _int(system, RegExp(r'Current streak: (\d+) days')),
+    volume: _int(system, RegExp(r'sessions, ([\d,]+)')).toDouble(),
+  );
 }

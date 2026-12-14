@@ -247,13 +247,7 @@ class _StoryPage extends StatelessWidget {
   final Future<void> Function() onSendReply;
   final Future<void> Function() onReact;
 
-  static const _accents = [
-    AppColors.volt,
-    AppColors.ember,
-    AppColors.plasma,
-    AppColors.aqua,
-    AppColors.rose,
-  ];
+  static const _accents = [AppColors.lime, AppColors.pink, Colors.white];
 
   @override
   Widget build(BuildContext context) {
@@ -301,11 +295,11 @@ class _StoryPage extends StatelessWidget {
                       borderRadius: BorderRadius.circular(99),
                       border: Border.all(color: accent.withValues(alpha: 0.5)),
                     ),
-                    child: Text(_kindLabel(story.kind), style: AppType.overline(c: Colors.white)),
+                    child: Text(_kindLabel(story.kind), style: AppType.label(c: Colors.white)),
                   ),
                   Gap.h24,
                   Text(
-                    story.headline.toUpperCase(),
+                    story.headline,
                     style: AppType.body(15, w: FontWeight.w800, ls: 2.4, c: Colors.white70),
                   ),
                   Gap.h12,
@@ -423,7 +417,7 @@ class _StoryPage extends StatelessWidget {
                           Icon(
                             Icons.local_fire_department_rounded,
                             size: 18,
-                            color: AppColors.rose,
+                            color: AppColors.pink,
                           ),
                           Gap.w8,
                           Text(
@@ -471,7 +465,7 @@ class _StoryPage extends StatelessWidget {
                             tooltip: 'React',
                             icon: Icon(
                               Icons.local_fire_department_rounded,
-                              color: AppColors.rose,
+                              color: AppColors.pink,
                               size: 28,
                             ),
                             onPressed: onReact,
@@ -487,11 +481,11 @@ class _StoryPage extends StatelessWidget {
   }
 
   static String _kindLabel(StoryKind kind) => switch (kind) {
-    StoryKind.workout => 'WORKOUT',
-    StoryKind.meal => 'NUTRITION',
-    StoryKind.pr => 'PERSONAL RECORD',
-    StoryKind.weighIn => 'WEIGH-IN',
-    StoryKind.text => 'UPDATE',
+    StoryKind.workout => 'Workout',
+    StoryKind.meal => 'Nutrition',
+    StoryKind.pr => 'Personal record',
+    StoryKind.weighIn => 'Weigh-in',
+    StoryKind.text => 'Update',
   };
 }
 

@@ -63,7 +63,7 @@ class ProfileScreen extends ConsumerWidget {
                       child: GdIconButton(
                         icon: Icons.palette_rounded,
                         tooltip: 'Change how you look',
-                        accent: AppColors.plasma,
+                        accent: AppColors.pink,
                         filled: true,
                         size: 38,
                         onPressed: () => _appearanceSheet(context, ref, profile),
@@ -87,18 +87,18 @@ class ProfileScreen extends ConsumerWidget {
                     _Chip(
                       icon: Icons.emoji_events_rounded,
                       label: '${standing.trophies} trophies',
-                      color: AppColors.gold,
+                      color: AppColors.lime,
                     ),
                     _Chip(
                       icon: Icons.military_tech_rounded,
                       label: spec?.tier.label ?? AvatarTier.rookie.label,
-                      color: AppColors.plasma,
+                      color: AppColors.pink,
                     ),
                     if (profile.favouriteMuscle != null)
                       _Chip(
                         icon: Icons.favorite_rounded,
                         label: profile.favouriteMuscle!.label,
-                        color: AppColors.rose,
+                        color: AppColors.pink,
                       ),
                   ],
                 ),
@@ -107,38 +107,41 @@ class ProfileScreen extends ConsumerWidget {
           ),
           Gap.h24,
 
-          Row(
-            children: [
-              Expanded(
-                child: GdStatTile(
-                  label: 'Sessions',
-                  value: '${stats.totalWorkouts}',
-                  accent: AppColors.volt,
-                  dense: true,
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: GdStatTile(
+                    label: 'Sessions',
+                    value: '${stats.totalWorkouts}',
+                    accent: AppColors.lime,
+                    dense: true,
+                  ),
                 ),
-              ),
-              Gap.w12,
-              Expanded(
-                child: GdStatTile(
-                  label: 'Streak',
-                  value: '${stats.currentStreak}',
-                  unit: 'd',
-                  delta: 'best ${stats.longestStreak}',
-                  accent: AppColors.ember,
-                  dense: true,
+                Gap.w12,
+                Expanded(
+                  child: GdStatTile(
+                    label: 'Streak',
+                    value: '${stats.currentStreak}',
+                    unit: 'd',
+                    delta: 'best ${stats.longestStreak}',
+                    accent: AppColors.pink,
+                    dense: true,
+                  ),
                 ),
-              ),
-              Gap.w12,
-              Expanded(
-                child: GdStatTile(
-                  label: 'Lifted',
-                  value: Fmt.compact(stats.totalVolumeKg),
-                  unit: 'kg',
-                  accent: AppColors.aqua,
-                  dense: true,
+                Gap.w12,
+                Expanded(
+                  child: GdStatTile(
+                    label: 'Lifted',
+                    value: Fmt.compact(stats.totalVolumeKg),
+                    unit: 'kg',
+                    accent: AppColors.lime,
+                    dense: true,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           Gap.h24,
 
@@ -161,17 +164,17 @@ class ProfileScreen extends ConsumerWidget {
           Gap.h8,
           _Tile(
             icon: Icons.workspace_premium_rounded,
-            color: AppColors.gold,
+            color: AppColors.lime,
             title: 'Badges & cheats',
             subtitle:
-                '$unlocked badges earned · '
+                '$unlocked badges earned, '
                 '${rewards.meals} cheat meals, ${rewards.days} cheat days banked',
             onTap: () => context.push(Routes.rewards),
           ),
           Gap.h8,
           _Tile(
             icon: Icons.calendar_month_rounded,
-            color: AppColors.volt,
+            color: AppColors.lime,
             title: 'My week',
             subtitle: 'Set which routine runs on which day',
             onTap: () => context.push(Routes.weekPlanner),
@@ -179,7 +182,7 @@ class ProfileScreen extends ConsumerWidget {
           Gap.h8,
           _Tile(
             icon: Icons.fitness_center_rounded,
-            color: AppColors.aqua,
+            color: AppColors.lime,
             title: 'My equipment',
             subtitle: profile.gear.summary,
             onTap: () => showGearSheet(context),
@@ -199,7 +202,7 @@ class ProfileScreen extends ConsumerWidget {
                   label: 'Weight',
                   value: Fmt.dec1(profile.weightKg),
                   unit: 'kg',
-                  accent: AppColors.aqua,
+                  accent: AppColors.lime,
                   dense: true,
                 ),
               ),
@@ -209,35 +212,38 @@ class ProfileScreen extends ConsumerWidget {
                   label: 'Height',
                   value: '${profile.heightCm.round()}',
                   unit: 'cm',
-                  accent: AppColors.aqua,
+                  accent: AppColors.lime,
                   dense: true,
                 ),
               ),
             ],
           ),
           Gap.h12,
-          Row(
-            children: [
-              Expanded(
-                child: GdStatTile(
-                  label: 'BMI',
-                  value: Fmt.dec1(profile.bmi),
-                  delta: profile.bmiBand,
-                  accent: AppColors.plasma,
-                  dense: true,
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: GdStatTile(
+                    label: 'BMI',
+                    value: Fmt.dec1(profile.bmi),
+                    delta: profile.bmiBand,
+                    accent: AppColors.pink,
+                    dense: true,
+                  ),
                 ),
-              ),
-              Gap.w12,
-              Expanded(
-                child: GdStatTile(
-                  label: 'Body fat',
-                  value: Fmt.dec1(profile.estimatedBodyFat),
-                  unit: '%',
-                  accent: AppColors.ember,
-                  dense: true,
+                Gap.w12,
+                Expanded(
+                  child: GdStatTile(
+                    label: 'Body fat',
+                    value: Fmt.dec1(profile.estimatedBodyFat),
+                    unit: '%',
+                    accent: AppColors.pink,
+                    dense: true,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           Gap.h12,
           Row(
@@ -247,7 +253,7 @@ class ProfileScreen extends ConsumerWidget {
                   label: 'Lean mass',
                   value: Fmt.dec1(profile.leanMassKg),
                   unit: 'kg',
-                  accent: AppColors.volt,
+                  accent: AppColors.lime,
                   dense: true,
                 ),
               ),
@@ -257,7 +263,7 @@ class ProfileScreen extends ConsumerWidget {
                   label: 'Maintenance',
                   value: Fmt.int0(profile.tdee),
                   unit: 'kcal',
-                  accent: AppColors.ember,
+                  accent: AppColors.pink,
                   dense: true,
                 ),
               ),
@@ -279,7 +285,7 @@ class ProfileScreen extends ConsumerWidget {
                   GdPill(
                     label: g.label,
                     selected: profile.favouriteMuscle == g,
-                    accent: AppColors.rose,
+                    accent: AppColors.pink,
                     onTap: () => ref
                         .read(profileProvider.notifier)
                         .update(
@@ -298,7 +304,7 @@ class ProfileScreen extends ConsumerWidget {
           GdCard(
             child: Column(
               children: [
-                _TargetRow(label: 'Calories', value: '${profile.calorieTarget} kcal'),
+                _TargetRow(label: 'Calories', value: '${Fmt.int0(profile.calorieTarget)} kcal'),
                 const Divider(height: Gap.xl),
                 _TargetRow(label: 'Protein', value: '${profile.proteinTargetG} g'),
                 const Divider(height: Gap.xl),
@@ -326,7 +332,7 @@ class ProfileScreen extends ConsumerWidget {
           Gap.h8,
           _Tile(
             icon: Icons.face_retouching_natural_rounded,
-            color: AppColors.plasma,
+            color: AppColors.pink,
             title: 'Display picture & look',
             subtitle: GymCartoon.byId(profile.dpId)?.name ?? 'Your body avatar',
             onTap: () => _appearanceSheet(context, ref, profile),
@@ -337,7 +343,7 @@ class ProfileScreen extends ConsumerWidget {
           const GdSectionHeader(title: 'Settings'),
           _Tile(
             icon: Icons.notifications_active_rounded,
-            color: AppColors.volt,
+            color: AppColors.lime,
             title: 'Reminders',
             subtitle: 'Workout times, meals, water and weigh-ins',
             onTap: () => context.push(Routes.reminders),
@@ -345,17 +351,17 @@ class ProfileScreen extends ConsumerWidget {
           Gap.h8,
           _Tile(
             icon: Icons.auto_awesome_rounded,
-            color: AppColors.plasma,
+            color: AppColors.pink,
             title: 'AI coach',
             subtitle: client.isConfigured
                 ? client.displayName
-                : 'Offline mode — add an API key in .env for full answers',
+                : 'Offline mode. Add an API key in .env for full answers',
             onTap: () => _aiInfo(context, client.displayName),
           ),
           Gap.h8,
           _Tile(
             icon: Icons.forum_rounded,
-            color: AppColors.aqua,
+            color: AppColors.lime,
             title: 'Social',
             subtitle: 'Stories and private messages',
             onTap: () => context.push(Routes.social),
@@ -459,7 +465,7 @@ class ProfileScreen extends ConsumerWidget {
               await ref.read(profileProvider.notifier).reset();
               if (context.mounted) context.go(Routes.signIn);
             },
-            child: Text('Delete everything', style: TextStyle(color: AppColors.roseInk)),
+            child: Text('Delete everything', style: TextStyle(color: AppColors.pinkInk)),
           ),
         ],
       ),
@@ -481,9 +487,8 @@ class _Chip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Gap.md - 2, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: AppColors.isDark ? 0.15 : 0.12),
+        color: AppColors.surfaceHi,
         borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -513,7 +518,7 @@ class _TargetRow extends StatelessWidget {
         Expanded(child: Text(label, style: Theme.of(context).textTheme.bodyLarge)),
         Text(
           value,
-          style: AppType.body(14, w: FontWeight.w800, c: AppColors.voltInk),
+          style: AppType.body(14, w: FontWeight.w800, c: AppColors.limeInk),
         ),
       ],
     );
@@ -537,7 +542,7 @@ class _Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = color ?? AppColors.volt;
+    final tint = color ?? AppColors.lime;
     return GdCard(
       onTap: onTap,
       padding: const EdgeInsets.all(Gap.md),
@@ -546,10 +551,7 @@ class _Tile extends StatelessWidget {
           Container(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(
-              color: tint.withValues(alpha: AppColors.isDark ? 0.14 : 0.12),
-              borderRadius: Radii.rSm,
-            ),
+            decoration: BoxDecoration(color: AppColors.surfaceHi, borderRadius: Radii.rSm),
             child: Icon(icon, size: 20, color: AppColors.ink(tint)),
           ),
           Gap.w12,
@@ -599,18 +601,15 @@ class _ThemeSelector extends ConsumerWidget {
                   duration: const Duration(milliseconds: 200),
                   padding: const EdgeInsets.symmetric(vertical: Gap.md),
                   decoration: BoxDecoration(
-                    color: mode == value
-                        ? AppColors.volt.withValues(alpha: AppColors.isDark ? 0.16 : 0.14)
-                        : Colors.transparent,
+                    color: mode == value ? AppColors.lime : Colors.transparent,
                     borderRadius: Radii.rSm,
-                    border: Border.all(color: mode == value ? AppColors.volt : Colors.transparent),
                   ),
                   child: Column(
                     children: [
                       Icon(
                         icon,
                         size: 19,
-                        color: mode == value ? AppColors.voltInk : AppColors.textLow,
+                        color: mode == value ? AppColors.onAccent : AppColors.textMid,
                       ),
                       Gap.h4,
                       Text(
@@ -618,7 +617,7 @@ class _ThemeSelector extends ConsumerWidget {
                         style: AppType.body(
                           11.5,
                           w: FontWeight.w700,
-                          c: mode == value ? AppColors.voltInk : AppColors.textLow,
+                          c: mode == value ? AppColors.onAccent : AppColors.textMid,
                         ),
                       ),
                     ],
@@ -671,7 +670,7 @@ class _AppearanceSheet extends ConsumerWidget {
           ),
           Gap.h24,
 
-          Text('DISPLAY PICTURE', style: AppType.overline()),
+          Text('Display picture', style: AppType.label()),
           Gap.h12,
           GridView.count(
             crossAxisCount: 4,
@@ -692,12 +691,7 @@ class _AppearanceSheet extends ConsumerWidget {
                           maxWidth: 150,
                           maxHeight: 150,
                           alignment: Alignment.topCenter,
-                          child: AvatarView(
-                            spec: spec,
-                            size: 150,
-                            showAura: false,
-                            animated: false,
-                          ),
+                          child: AvatarView(spec: spec, size: 150, animated: false),
                         ),
                       ),
               ),
@@ -712,7 +706,7 @@ class _AppearanceSheet extends ConsumerWidget {
           ),
 
           Gap.h24,
-          Text('SKIN TONE', style: AppType.overline()),
+          Text('Skin tone', style: AppType.label()),
           Gap.h12,
           Row(
             children: [
@@ -728,7 +722,7 @@ class _AppearanceSheet extends ConsumerWidget {
           ),
 
           Gap.h24,
-          Text('HAIR', style: AppType.overline()),
+          Text('Hair', style: AppType.label()),
           Gap.h12,
           Wrap(
             spacing: Gap.sm,
@@ -738,7 +732,7 @@ class _AppearanceSheet extends ConsumerWidget {
                 GdPill(
                   label: AvatarLook.hairStyles[i],
                   selected: live.hairStyle == i,
-                  accent: AppColors.plasma,
+                  accent: AppColors.pink,
                   onTap: () => notifier.update((p) => p.copyWith(hairStyle: i)),
                 ),
             ],
@@ -796,7 +790,7 @@ class _DpOption extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: selected ? AppColors.volt : AppColors.stroke,
+                color: selected ? AppColors.lime : AppColors.stroke,
                 width: selected ? 2.5 : 1,
               ),
             ),
@@ -817,7 +811,7 @@ class _DpOption extends StatelessWidget {
             style: AppType.body(
               9.5,
               w: FontWeight.w700,
-              c: selected ? AppColors.voltInk : AppColors.textLow,
+              c: selected ? AppColors.limeInk : AppColors.textLow,
             ),
           ),
         ],
@@ -845,7 +839,7 @@ class _Swatch extends StatelessWidget {
             color: color,
             borderRadius: Radii.rSm,
             border: Border.all(
-              color: selected ? AppColors.volt : AppColors.stroke,
+              color: selected ? AppColors.lime : AppColors.stroke,
               width: selected ? 2.5 : 1,
             ),
           ),
@@ -999,11 +993,11 @@ class _SliderRow extends StatelessWidget {
       children: [
         Row(
           children: [
-            Text(label.toUpperCase(), style: AppType.overline()),
+            Text(label, style: AppType.label()),
             const Spacer(),
             Text(
               value,
-              style: AppType.body(13.5, w: FontWeight.w800, c: AppColors.voltInk),
+              style: AppType.body(13.5, w: FontWeight.w800, c: AppColors.limeInk),
             ),
           ],
         ),
@@ -1041,7 +1035,7 @@ class _GoalSheetState extends State<_GoalSheet> {
           children: [
             Text('Goal & activity', style: Theme.of(context).textTheme.headlineMedium),
             Gap.h16,
-            Text('GOAL', style: AppType.overline()),
+            Text('Goal', style: AppType.label()),
             Gap.h8,
             Wrap(
               spacing: Gap.sm,
@@ -1056,7 +1050,7 @@ class _GoalSheetState extends State<_GoalSheet> {
               ],
             ),
             Gap.h24,
-            Text('ACTIVITY', style: AppType.overline()),
+            Text('Activity', style: AppType.label()),
             Gap.h8,
             Wrap(
               spacing: Gap.sm,
@@ -1072,15 +1066,14 @@ class _GoalSheetState extends State<_GoalSheet> {
             ),
             Gap.h24,
             GdCard(
-              accent: AppColors.ember,
               child: Row(
                 children: [
                   Expanded(
                     child: Text('New daily target', style: Theme.of(context).textTheme.bodyMedium),
                   ),
                   Text(
-                    '${preview.calorieTarget} kcal',
-                    style: AppType.metric(20, c: AppColors.emberInk),
+                    '${Fmt.int0(preview.calorieTarget)} kcal',
+                    style: AppType.metric(20, c: AppColors.pinkInk),
                   ),
                 ],
               ),
@@ -1133,17 +1126,17 @@ class _AccountCard extends ConsumerWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: Gap.sm, vertical: 3),
                 decoration: BoxDecoration(
-                  color: (account.isGuest ? AppColors.textLow : AppColors.aqua).withValues(
+                  color: (account.isGuest ? AppColors.textLow : AppColors.lime).withValues(
                     alpha: 0.15,
                   ),
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(
-                  account.provider.label.toUpperCase(),
+                  account.provider.label,
                   style: AppType.body(
                     9,
                     w: FontWeight.w800,
-                    c: account.isGuest ? AppColors.textMid : AppColors.aquaInk,
+                    c: account.isGuest ? AppColors.textMid : AppColors.limeInk,
                   ),
                 ),
               ),
@@ -1177,8 +1170,8 @@ class _AccountCard extends ConsumerWidget {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Sign out?'),
         content: const Text(
-          'Your training history, routines and rewards stay on this device — '
-          'signing out only clears the account.',
+          'Your training history, routines and rewards stay on this device. '
+          'Signing out only clears the account.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
@@ -1206,11 +1199,7 @@ class _AccountAvatar extends StatelessWidget {
     return Container(
       width: 46,
       height: 46,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: AppColors.surfaceHi,
-        border: Border.all(color: AppColors.stroke),
-      ),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.surfaceHi),
       clipBehavior: Clip.antiAlias,
       child: account.hasPhoto
           ? Image.network(
