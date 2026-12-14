@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../layout/responsive.dart';
+
 import '../../data/models/nutrition.dart';
 import '../../data/models/workout.dart';
+import '../../features/auth/presentation/sign_in_screen.dart';
 import '../../features/arena/presentation/arena_detail_screen.dart';
 import '../../features/arena/presentation/arena_screen.dart';
 import '../../features/arena/presentation/ladder_screen.dart';
@@ -19,8 +22,10 @@ import '../../features/profile/presentation/reminders_screen.dart';
 import '../../features/progress/presentation/progress_screen.dart';
 import '../../features/rewards/presentation/rewards_screen.dart';
 import '../../features/social/presentation/chat_screen.dart';
+import '../../features/social/presentation/friends_screen.dart';
 import '../../features/social/presentation/social_screen.dart';
 import '../../features/workout/presentation/active_workout_screen.dart';
+import '../../features/workout/presentation/exercise_detail_screen.dart';
 import '../../features/workout/presentation/exercise_picker_screen.dart';
 import '../../features/workout/presentation/routine_editor_screen.dart';
 import '../../features/workout/presentation/week_planner_screen.dart';
@@ -30,6 +35,7 @@ import '../../features/workout/presentation/workout_screen.dart';
 /// Route names, so no screen has to hardcode a path string.
 abstract final class Routes {
   static const splash = '/';
+  static const signIn = '/sign-in';
   static const onboarding = '/onboarding';
   static const home = '/home';
   static const workout = '/workout';
@@ -45,15 +51,20 @@ abstract final class Routes {
   static const coach = '/coach';
   static const social = '/social';
   static const chat = '/chat';
+  static const friends = '/friends';
   static const profile = '/profile';
   static const reminders = '/reminders';
   static const ladder = '/ladder';
   static const rewards = '/rewards';
   static const weekPlanner = '/week';
+  static const library = '/library';
+  static const homeLibrary = '/library?home=1';
+  static const exerciseDetail = '/exercise';
 
   static String arenaDetail(String id) => '$arena/$id';
   static String routine(String id) => '$routineEditor/$id';
   static String chatThread(String id) => '$chat/$id';
+  static String exercise(String id) => '$exerciseDetail/$id';
 }
 
 final _rootKey = GlobalKey<NavigatorState>();
@@ -63,38 +74,53 @@ final routerProvider = Provider<GoRouter>((ref) {
     navigatorKey: _rootKey,
     initialLocation: Routes.splash,
     routes: [
-      GoRoute(path: Routes.splash, builder: (_, _) => const SplashScreen()),
-      GoRoute(path: Routes.onboarding, builder: (_, _) => const OnboardingScreen()),
+      GoRoute(
+        path: Routes.splash,
+        builder: (_, _) =>
+            const ResponsiveFrame(maxWidth: Breakpoints.focused, child: SplashScreen()),
+      ),
+      GoRoute(
+        path: Routes.signIn,
+        builder: (_, _) =>
+            const ResponsiveFrame(maxWidth: Breakpoints.focused, child: SignInScreen()),
+      ),
+      GoRoute(
+        path: Routes.onboarding,
+        builder: (_, _) =>
+            const ResponsiveFrame(maxWidth: Breakpoints.focused, child: OnboardingScreen()),
+      ),
 
       // The five bottom-nav tabs keep independent navigation stacks.
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => AppShell(shell: shell),
         branches: [
-          StatefulShellBranch(routes: [
-            GoRoute(path: Routes.home, builder: (_, _) => const HomeScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: Routes.workout, builder: (_, _) => const WorkoutScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: Routes.diet, builder: (_, _) => const DietScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: Routes.arena,
-              builder: (_, _) => const ArenaScreen(),
-              routes: [
-                GoRoute(
-                  path: ':id',
-                  builder: (_, state) =>
-                      ArenaDetailScreen(challengeId: state.pathParameters['id']!),
-                ),
-              ],
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: Routes.progress, builder: (_, _) => const ProgressScreen()),
-          ]),
+          StatefulShellBranch(
+            routes: [GoRoute(path: Routes.home, builder: (_, _) => const HomeScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: Routes.workout, builder: (_, _) => const WorkoutScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: Routes.diet, builder: (_, _) => const DietScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.arena,
+                builder: (_, _) => const ArenaScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, state) =>
+                        ArenaDetailScreen(challengeId: state.pathParameters['id']!),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: Routes.progress, builder: (_, _) => const ProgressScreen())],
+          ),
         ],
       ),
 
@@ -102,70 +128,105 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.activeWorkout,
         parentNavigatorKey: _rootKey,
-        builder: (_, _) => const ActiveWorkoutScreen(),
+        builder: (_, _) =>
+            ResponsiveFrame(maxWidth: Breakpoints.focused, child: const ActiveWorkoutScreen()),
       ),
       GoRoute(
         path: Routes.workoutComplete,
         parentNavigatorKey: _rootKey,
-        builder: (_, state) =>
-            WorkoutCompleteScreen(session: state.extra! as WorkoutSession),
+        builder: (_, state) => ResponsiveFrame(
+          maxWidth: Breakpoints.focused,
+          child: WorkoutCompleteScreen(session: state.extra! as WorkoutSession),
+        ),
       ),
       GoRoute(
         path: '${Routes.routineEditor}/:id',
         parentNavigatorKey: _rootKey,
-        builder: (_, state) =>
-            RoutineEditorScreen(routineId: state.pathParameters['id']!),
+        builder: (_, state) => ResponsiveFrame(
+          maxWidth: Breakpoints.focused,
+          child: RoutineEditorScreen(routineId: state.pathParameters['id']!),
+        ),
       ),
       GoRoute(
         path: Routes.exercisePicker,
         parentNavigatorKey: _rootKey,
-        builder: (_, _) => const ExercisePickerScreen(),
+        builder: (_, _) =>
+            ResponsiveFrame(maxWidth: Breakpoints.focused, child: const ExercisePickerScreen()),
+      ),
+      GoRoute(
+        path: Routes.library,
+        parentNavigatorKey: _rootKey,
+        builder: (_, state) => ResponsiveFrame(
+          child: ExerciseLibraryScreen(homeOnly: state.uri.queryParameters['home'] == '1'),
+        ),
+      ),
+      GoRoute(
+        path: '${Routes.exerciseDetail}/:id',
+        parentNavigatorKey: _rootKey,
+        builder: (_, state) => ResponsiveFrame(
+          child: ExerciseDetailScreen(
+            exerciseId: state.pathParameters['id']!,
+            selectable: state.extra as bool? ?? false,
+          ),
+        ),
       ),
       GoRoute(
         path: Routes.foodSearch,
         parentNavigatorKey: _rootKey,
-        builder: (_, state) =>
-            FoodSearchScreen(slot: state.extra as MealSlot? ?? MealSlot.breakfast),
+        builder: (_, state) => ResponsiveFrame(
+          maxWidth: Breakpoints.focused,
+          child: FoodSearchScreen(slot: state.extra as MealSlot? ?? MealSlot.breakfast),
+        ),
       ),
       GoRoute(
         path: Routes.coach,
         parentNavigatorKey: _rootKey,
-        builder: (_, _) => const CoachScreen(),
+        builder: (_, _) =>
+            ResponsiveFrame(maxWidth: Breakpoints.focused, child: const CoachScreen()),
       ),
       GoRoute(
         path: Routes.social,
         parentNavigatorKey: _rootKey,
-        builder: (_, _) => const SocialScreen(),
+        builder: (_, _) => ResponsiveFrame(child: const SocialScreen()),
+      ),
+      GoRoute(
+        path: Routes.friends,
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) => ResponsiveFrame(child: const FriendsScreen()),
       ),
       GoRoute(
         path: '${Routes.chat}/:id',
         parentNavigatorKey: _rootKey,
-        builder: (_, state) => ChatScreen(threadId: state.pathParameters['id']!),
+        builder: (_, state) => ResponsiveFrame(
+          maxWidth: Breakpoints.focused,
+          child: ChatScreen(threadId: state.pathParameters['id']!),
+        ),
       ),
       GoRoute(
         path: Routes.profile,
         parentNavigatorKey: _rootKey,
-        builder: (_, _) => const ProfileScreen(),
+        builder: (_, _) => ResponsiveFrame(child: const ProfileScreen()),
       ),
       GoRoute(
         path: Routes.reminders,
         parentNavigatorKey: _rootKey,
-        builder: (_, _) => const RemindersScreen(),
+        builder: (_, _) =>
+            ResponsiveFrame(maxWidth: Breakpoints.focused, child: const RemindersScreen()),
       ),
       GoRoute(
         path: Routes.ladder,
         parentNavigatorKey: _rootKey,
-        builder: (_, _) => const LadderScreen(),
+        builder: (_, _) => ResponsiveFrame(child: const LadderScreen()),
       ),
       GoRoute(
         path: Routes.rewards,
         parentNavigatorKey: _rootKey,
-        builder: (_, _) => const RewardsScreen(),
+        builder: (_, _) => ResponsiveFrame(child: const RewardsScreen()),
       ),
       GoRoute(
         path: Routes.weekPlanner,
         parentNavigatorKey: _rootKey,
-        builder: (_, _) => const WeekPlannerScreen(),
+        builder: (_, _) => ResponsiveFrame(child: const WeekPlannerScreen()),
       ),
     ],
   );

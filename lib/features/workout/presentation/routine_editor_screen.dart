@@ -11,8 +11,11 @@ import '../../../core/utils/date_x.dart';
 import '../../../core/widgets/gd_button.dart';
 import '../../../core/widgets/gd_card.dart';
 import '../../../core/widgets/gd_stats.dart';
+import '../../../data/models/exercise.dart';
 import '../../../data/models/workout.dart';
 import '../providers/workout_provider.dart';
+import 'exercise_detail_screen.dart';
+import 'gear_picker.dart';
 import 'workout_screen.dart';
 
 /// Build a routine: name it, schedule it, and set the prescription for each
@@ -56,8 +59,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final routine =
-        ref.watch(routinesProvider).where((r) => r.id == widget.routineId).firstOrNull;
+    final routine = ref.watch(routinesProvider).where((r) => r.id == widget.routineId).firstOrNull;
 
     if (routine == null) {
       return Scaffold(
@@ -131,9 +133,11 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
                       ),
                       child: Text(
                         Dates.weekdayShort(d),
-                        style: AppType.body(13,
-                            w: FontWeight.w800,
-                            c: routine.weekdays.contains(d) ? accent : AppColors.textLow),
+                        style: AppType.body(
+                          13,
+                          w: FontWeight.w800,
+                          c: routine.weekdays.contains(d) ? accent : AppColors.textLow,
+                        ),
                       ),
                     ),
                   ),
@@ -148,6 +152,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
             title: 'Exercises',
             subtitle: '${routine.totalSets} sets · ~${routine.estimatedMinutes} min',
           ),
+          GearNotice(routine: routine, padding: const EdgeInsets.only(bottom: Gap.md)),
           if (routine.exercises.isEmpty)
             GdCard(
               child: Text(
@@ -158,8 +163,8 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
           else
             for (var i = 0; i < routine.exercises.length; i++) ...[
               _ExerciseRow(
-                exerciseName:
-                    repo.exercise(routine.exercises[i].exerciseId)?.name ?? 'Unknown',
+                exercise: repo.exercise(routine.exercises[i].exerciseId),
+                exerciseName: repo.exercise(routine.exercises[i].exerciseId)?.name ?? 'Unknown',
                 isCardio: repo.exercise(routine.exercises[i].exerciseId)?.isCardio ?? false,
                 prescription: routine.exercises[i],
                 accent: accent,
@@ -186,9 +191,14 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
               if (id == null) return;
               final current = _routine;
               if (current == null) return;
-              _save((r) => r.copyWith(
-                    exercises: [...r.exercises, RoutineExercise(exerciseId: id)],
-                  ));
+              _save(
+                (r) => r.copyWith(
+                  exercises: [
+                    ...r.exercises,
+                    RoutineExercise(exerciseId: id),
+                  ],
+                ),
+              );
             },
           ),
         ],
@@ -216,6 +226,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
 
 class _ExerciseRow extends StatelessWidget {
   const _ExerciseRow({
+    required this.exercise,
     required this.exerciseName,
     required this.isCardio,
     required this.prescription,
@@ -224,6 +235,7 @@ class _ExerciseRow extends StatelessWidget {
     required this.onRemove,
   });
 
+  final Exercise? exercise;
   final String exerciseName;
   final bool isCardio;
   final RoutineExercise prescription;
@@ -239,10 +251,47 @@ class _ExerciseRow extends StatelessWidget {
         children: [
           Row(
             children: [
+              if (exercise != null) ...[
+                InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => openExerciseGuide(context, exercise!.id),
+                  child: ExerciseThumb(exercise: exercise!, size: 46),
+                ),
+                Gap.w12,
+              ],
               Expanded(
-                child: Text(exerciseName, style: Theme.of(context).textTheme.titleMedium),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      exerciseName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    if (exercise != null)
+                      Text(
+                        targetSummary(exercise!),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.body(
+                          11.5,
+                          w: FontWeight.w700,
+                          c: AppColors.ink(groupColor(exercise!.group)),
+                        ),
+                      ),
+                  ],
+                ),
               ),
+              if (exercise != null)
+                IconButton(
+                  tooltip: 'How to do it',
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(Icons.info_outline_rounded, size: 19, color: AppColors.textLow),
+                  onPressed: () => openExerciseGuide(context, exercise!.id),
+                ),
               IconButton(
+                tooltip: 'Remove',
                 visualDensity: VisualDensity.compact,
                 icon: Icon(Icons.close_rounded, size: 18, color: AppColors.textLow),
                 onPressed: onRemove,
@@ -289,8 +338,7 @@ class _ExerciseRow extends StatelessWidget {
                     value: prescription.weightKg.round(),
                     step: 5,
                     accent: accent,
-                    onChanged: (v) =>
-                        onChanged(prescription.copyWith(weightKg: v.toDouble())),
+                    onChanged: (v) => onChanged(prescription.copyWith(weightKg: v.toDouble())),
                   ),
                 ),
                 Gap.w12,
@@ -348,7 +396,10 @@ class _Stepper extends StatelessWidget {
                 icon: const Icon(Icons.remove_rounded, size: 18),
                 onPressed: value <= 0 ? null : () => onChanged((value - step).clamp(0, 999)),
               ),
-              Text('$value', style: AppType.body(15, w: FontWeight.w800, c: accent)),
+              Text(
+                '$value',
+                style: AppType.body(15, w: FontWeight.w800, c: accent),
+              ),
               IconButton(
                 visualDensity: VisualDensity.compact,
                 icon: const Icon(Icons.add_rounded, size: 18),

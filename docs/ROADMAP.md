@@ -1,0 +1,126 @@
+# FORGE — Feature Roadmap
+
+Ideas to build one at a time. Each has a size estimate (S ≈ an afternoon, M ≈ a few days, L ≈ a week+).
+Tick them off as they ship.
+
+## ✅ Shipped — responsive and polish pass (Dec 2026)
+
+- [x] Navigation that adapts to the screen: bottom bar on phones, an icon rail on tablets, a full sidebar on desktop and web
+- [x] `ResponsiveFrame`: centers screens in a readable column on wide windows (and tells chat bubbles and sheets the column width)
+- [x] `ResponsiveGrid`: stat tiles go 2×2 on phones and 1×4 on tablets
+- [x] Tablets can rotate (phones stay portrait)
+- [x] Respects the phone's text-size setting, within 0.9–1.2×
+- [x] The same page transitions everywhere (fade-forwards on Android, web and desktop; native slide on iOS)
+- [x] Smooth bouncing scroll everywhere, plus click-and-drag scrolling with a mouse
+- [x] Cards lift when hovered on desktop and web; nav indicator glides between tabs
+
+## ✅ Shipped — exercise guides, like the ones in Hevy (Dec 2026)
+
+- [x] Animated demo for each of the 32 exercises, drawn in code: works offline, follows light/dark theme, and has a 0.5× slow-motion button
+- [x] Target muscles: a front/back body map with primary and secondary muscles, plus chips; the trained muscles also glow on the demo figure
+- [x] Step-by-step how-to, form cues, common mistakes, suggested tempo, difficulty, and compound vs isolation
+- [x] "Your history" per exercise: sessions, best set, estimated 1RM
+- [x] Exercise library (Train tab and sidebar); the picker shows thumbnails, target muscles and ⓘ for the guide
+- [x] FORGE launcher icon for iOS, Android (legacy) and web, plus favicon; web title and manifest renamed to FORGE
+
+## ✅ Shipped — H1 home exercise pack (Dec 2026)
+
+- [x] 36 new no-equipment moves (legs, push, pull, core, cardio, full body). With push-up, plank and burpee, that makes 39 moves that need nothing at all
+- [x] Each has an animated demo, target-muscle map, steps, cues, mistakes, tempo and difficulty
+- [x] Demo engine upgrades:
+  - IK pose solver, so planted hands and feet stay put
+  - Chair, box, table and wall props
+  - Tilted front view (side plank)
+  - Mirrored front-view cycles (jumping jacks, arm circles)
+- [x] "No equipment" filter in the library and the picker (`/library?home=1`), plus Exercise library and Home workouts tiles on the Train tab (also shown when there are no routines)
+
+## ✅ Shipped — H2 equipment filter (Dec 2026)
+
+- [x] "What do you have?": full gym, nothing, or any mix of dumbbells, kettlebell, resistance band, pull-up bar and jump rope. Asked in onboarding; change it from Profile or the library
+- [x] 25 new moves so every choice covers real training: 11 band, 6 dumbbell, 5 kettlebell, 3 pull-up bar, all with demos and guides (bands stretch in the demo)
+- [x] "My gear" filter in the library and the picker, on by default unless you have a full gym
+- [x] Plans adapt: starter plans are fitted to your gear, and saved routines offer swaps with a preview, undo, or "save a copy"
+- [x] The AI coach is told what equipment you have
+
+## 🏠 Next big track — Home Workouts (no gym needed)
+
+Reuses the demo engine and muscle map, so each new movement only needs poses and copy.
+
+| # | Feature | What it does | Size |
+|---|---------|--------------|------|
+| ~~H1~~ ✅ | **Home exercise pack (40+ moves)** | Squats, lunges, glute bridges, pike push-ups, diamond push-ups, dips on a chair, supermans, mountain climbers, jumping jacks, high knees, wall sit, side plank, dead bug, bird dog, Bulgarian split squats on the sofa, all with demos | M |
+| ~~H2~~ ✅ | **Equipment filter** | "What do you have?": nothing / dumbbells / resistance band / pull-up bar / kettlebell. Plans and the library adapt to the answer | S |
+| H3 | **Follow-along player** | Full-screen guided session: big demo, countdown ring, rep or second counter, voice cues ("3… 2… 1… go"), "next up" preview, auto rest | M |
+| H4 | **Ready-made home programs** | 7-minute HIIT, 20-min full body, Core Crusher, Desk-worker mobility, 4-week beginner bodyweight plan, Tabata | S |
+| H5 | **Workout builder by time and space** | Pick 10/20/30 min, quiet mode (no jumping, for flats), small-space mode; FORGE builds a balanced session | M |
+| H6 | **Bodyweight progressions** | Skill ladders: knee push-up → push-up → decline → archer → one-arm. Unlock the next step when you hit the rep target | M |
+| H7 | **Rep counting with the camera** | Pose estimation on the device counts push-ups and squats and flags shallow reps (pairs with AI Form Check, #9) | L |
+| H8 | **Resistance band loads** | Log bands by colour/tension instead of kg; band-specific demos | S |
+| H9 | **Mobility and stretching** | Morning routine, post-workout cooldown, hip and shoulder openers; hold timers on the demo | S |
+| H10 | **Family / partner mode** | Two people follow the same home session and their reps sync to both profiles and the arena | M |
+| H11 | **Casting and big screen** | The follow-along player in landscape, for tablets and TVs (uses the responsive layouts) | S |
+| H12 | **Home streak quests** | "5 home sessions this week" quests that feed the trophy ladder | S |
+
+## 🔥 Tier 1 — quick wins with high impact
+
+| # | Feature | What it does | Size |
+|---|---------|--------------|------|
+| 1 | **Rest timer Live Activity / ongoing notification** | Rest countdown on the lock screen and in the notification shade during a workout | M |
+| 2 | **Plate calculator** | Tap a weight and see which plates go on each side of the bar (kg/lb, custom plate sets) | S |
+| 3 | **1RM and PR detector** | Estimates your 1RM (Epley formula) after each set; confetti and a badge when you hit a new PR | S |
+| 4 | **Barcode food scanner** | Scan a packaged food and fill in its macros from Open Food Facts | M |
+| 5 | **Water quick-add widget** | One-tap +250 ml chips on Today, plus a home-screen widget | S |
+| 6 | **Dark/light/auto + accent picker** | Pick volt, ember, plasma or aqua as the app's main colour | S |
+| 7 | **Skeleton loaders and empty-state art** | Shimmer placeholders instead of blank flashes | S |
+| 8 | **Haptic set-complete feedback** | Distinct haptic patterns for completing a set, a PR or the end of the rest timer | S |
+
+## 🚀 Tier 2 — features that set FORGE apart
+
+| # | Feature | What it does | Size |
+|---|---------|--------------|------|
+| 9 | **AI Form Check** | Record a set; the AI coach checks rep tempo and range of motion from the camera (pose estimation on the device) | L |
+| 10 | **Meal photo → macros** | Snap your plate; the Claude vision model estimates the foods and portions, and you confirm before logging | M |
+| 11 | **Adaptive progressive overload** | The coach suggests next session's weight and reps from your RPE and recent history | M |
+| 12 | **Recovery score** | A daily 0–100 score from sleep, soreness check-in, training load (ACWR) and streak; changes the plan for the day | M |
+| 13 | **Avatar evolves with real data** | Avatar muscle groups grow with the volume you train for each muscle, not just body fat | M |
+| 14 | **Muscle heatmap** | Body diagram coloured by sets per muscle this week; flags muscles you're neglecting | M |
+| 15 | **Ghost mode** | Race your own best session: a live "ahead / behind your PR" bar during the workout | S |
+| 16 | **Duo workouts** | Train live with a friend; see each other's sets in real time and finish with a shared result card | L |
+| 17 | **Squad raids** | A weekly co-op boss (e.g. "Lift 50,000 kg as a squad") with a shared health bar | M |
+| 18 | **Streak freeze and comeback quests** | Earn freezes; after a break, a short quest line eases you back in | S |
+
+## 🧠 Tier 3 — smarter nutrition
+
+| # | Feature | What it does | Size |
+|---|---------|--------------|------|
+| 19 | **Smart grocery list** | Builds a shopping list from the meal plan, grouped by supermarket aisle | M |
+| 20 | **Macro "fill the gap"** | "I have 40 g protein and 300 kcal left" → recipe and snack suggestions | S |
+| 21 | **Carb cycling and refeed days** | Higher-carb targets on training days, lower on rest days, all automatic | S |
+| 22 | **Restaurant mode** | Search chain menus; the AI estimates macros for dishes it doesn't know | M |
+| 23 | **Supplement and creatine tracker** | Reminders and an adherence streak | S |
+| 24 | **Indian food database** | Roti, dal, paneer and dosa presets with realistic serving sizes | S |
+
+## 📊 Tier 4 — insights and motivation
+
+| # | Feature | What it does | Size |
+|---|---------|--------------|------|
+| 25 | **Weekly Wrapped** | A swipeable story every Sunday: volume, PRs, best day, arena rank, shareable as an image | M |
+| 26 | **Progress photo timeline** | Before/after slider with alignment guides; photos stay private on your device | M |
+| 27 | **Body measurements** | Track waist, arms and chest, with trend charts | S |
+| 28 | **Year in Iron** | The yearly version of Wrapped, with a GitHub-style heatmap of training days | M |
+| 29 | **Goal forecasting** | "At this pace you reach 75 kg on 14 Mar", with a confidence range | S |
+
+## 🔌 Tier 5 — platform and integrations
+
+| # | Feature | What it does | Size |
+|---|---------|--------------|------|
+| 30 | **Health Connect / Apple Health sync** | Imports steps, sleep and heart rate; exports workouts | M |
+| 31 | **Wear OS / watch companion** | Log sets and run the rest timer from your wrist | L |
+| 32 | **Cloud backup and multi-device** | Backs up Hive data to the signed-in account | M |
+| 33 | **Offline-first fonts** | Bundle Sora and Inter so the first launch works with no internet | S |
+| 34 | **Localization (Hindi, Tamil, Malayalam…)** | Uses `intl` ARB files | M |
+| 35 | **Accessibility pass** | Screen-reader labels on every chart, a reduced-motion setting, a contrast audit | M |
+
+## Suggested order
+
+1 → **3 (1RM/PR)** → **2 (Plate calc)** → **15 (Ghost mode)** → **14 (Muscle heatmap)** → **10 (Meal photo)** → **25 (Weekly Wrapped)** → **12 (Recovery score)** → the rest.

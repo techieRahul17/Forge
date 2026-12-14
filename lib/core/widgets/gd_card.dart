@@ -50,6 +50,10 @@ class GdCard extends StatefulWidget {
 class _GdCardState extends State<GdCard> {
   bool _down = false;
 
+  /// Pointer hover (web / desktop / trackpad). Lifts tappable cards slightly
+  /// so a mouse user can see what is interactive before clicking.
+  bool _hover = false;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -63,7 +67,9 @@ class _GdCardState extends State<GdCard> {
       gradient: widget.gradient,
       borderRadius: widget.borderRadius,
       border: Border.all(
-        color: widget.accent?.withValues(alpha: 0.35) ?? scheme.outline,
+        color:
+            widget.accent?.withValues(alpha: _hover ? 0.6 : 0.35) ??
+            (_hover ? AppColors.textLow.withValues(alpha: 0.6) : scheme.outline),
       ),
     );
 
@@ -129,24 +135,31 @@ class _GdCardState extends State<GdCard> {
 
     if (widget.glass) surface = _frost(surface);
 
-    return AnimatedScale(
-      scale: _down ? 0.985 : 1,
-      duration: const Duration(milliseconds: 120),
-      curve: Curves.easeOut,
-      child: DecoratedBox(
-        decoration: BoxDecoration(borderRadius: widget.borderRadius, boxShadow: shadow),
-        child: surface,
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: AnimatedSlide(
+        offset: Offset(0, _hover && !_down ? -0.006 : 0),
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        child: AnimatedScale(
+          scale: _down ? 0.985 : 1,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+          child: DecoratedBox(
+            decoration: BoxDecoration(borderRadius: widget.borderRadius, boxShadow: shadow),
+            child: surface,
+          ),
+        ),
       ),
     );
   }
 
   Widget _frost(Widget child) => ClipRRect(
-        borderRadius: widget.borderRadius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: child,
-        ),
-      );
+    borderRadius: widget.borderRadius,
+    child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18), child: child),
+  );
 }
 
 /// Full-bleed hero panel with a gradient wash — the top of each tab.

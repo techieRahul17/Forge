@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -22,6 +23,8 @@ import '../../coach/providers/coach_provider.dart';
 import '../../diet/providers/diet_provider.dart';
 import '../../profile/providers/profile_provider.dart';
 import '../../rewards/providers/rewards_provider.dart';
+import '../../social/presentation/story_composer.dart';
+import '../../social/presentation/story_viewer.dart';
 import '../../social/providers/social_provider.dart';
 import '../../workout/providers/workout_provider.dart';
 
@@ -80,66 +83,58 @@ class HomeScreen extends ConsumerWidget {
 
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, 100),
-              sliver: SliverList.list(children: [
-                if (spec != null)
-                  _AvatarHero(
-                    spec: spec,
-                    dpId: profile.dpId,
+              sliver: SliverList.list(
+                children: [
+                  if (spec != null)
+                    _AvatarHero(spec: spec, dpId: profile.dpId, streak: stats.currentStreak),
+                  Gap.h16,
+
+                  if (cheat != null) ...[_CheatBanner(kind: cheat), Gap.h16],
+
+                  _NudgeCard(text: nudge),
+                  Gap.h24,
+
+                  if (summary != null) ...[
+                    const GdSectionHeader(title: 'Today', subtitle: 'Fuel and effort'),
+                    _TodayRings(summary: summary),
+                    Gap.h24,
+                  ],
+
+                  GdSectionHeader(
+                    title: todays.isEmpty ? 'Rest day' : 'On the board',
+                    subtitle: Dates.friendly(DateTime.now()),
+                    action: 'All routines',
+                    onAction: () => context.go(Routes.workout),
+                  ),
+                  if (todays.isEmpty)
+                    _RestDayCard(onBrowse: () => context.go(Routes.workout))
+                  else
+                    for (final r in todays) ...[_TodayWorkoutCard(routine: r), Gap.h12],
+                  Gap.h24,
+
+                  if (featured != null) ...[
+                    const GdSectionHeader(title: 'Arena', subtitle: 'Where you stand right now'),
+                    _ArenaTeaser(challenge: featured),
+                    Gap.h24,
+                  ],
+
+                  const GdSectionHeader(title: 'Lifetime', subtitle: 'Everything you have moved'),
+                  _LifetimeGrid(
+                    volume: stats.totalVolumeKg,
+                    calories: stats.totalCaloriesBurned,
+                    workouts: stats.totalWorkouts,
                     streak: stats.currentStreak,
                   ),
-                Gap.h16,
-
-                if (cheat != null) ...[
-                  _CheatBanner(kind: cheat),
                   Gap.h16,
+                  GdButton(
+                    label: 'Ask your coach',
+                    icon: Icons.auto_awesome_rounded,
+                    style: GdButtonStyle.secondary,
+                    expanded: true,
+                    onPressed: () => context.push(Routes.coach),
+                  ),
                 ],
-
-                _NudgeCard(text: nudge),
-                Gap.h24,
-
-                if (summary != null) ...[
-                  const GdSectionHeader(title: 'Today', subtitle: 'Fuel and effort'),
-                  _TodayRings(summary: summary),
-                  Gap.h24,
-                ],
-
-                GdSectionHeader(
-                  title: todays.isEmpty ? 'Rest day' : 'On the board',
-                  subtitle: Dates.friendly(DateTime.now()),
-                  action: 'All routines',
-                  onAction: () => context.go(Routes.workout),
-                ),
-                if (todays.isEmpty)
-                  _RestDayCard(onBrowse: () => context.go(Routes.workout))
-                else
-                  for (final r in todays) ...[
-                    _TodayWorkoutCard(routine: r),
-                    Gap.h12,
-                  ],
-                Gap.h24,
-
-                if (featured != null) ...[
-                  const GdSectionHeader(title: 'Arena', subtitle: 'Where you stand right now'),
-                  _ArenaTeaser(challenge: featured),
-                  Gap.h24,
-                ],
-
-                const GdSectionHeader(title: 'Lifetime', subtitle: 'Everything you have moved'),
-                _LifetimeGrid(
-                  volume: stats.totalVolumeKg,
-                  calories: stats.totalCaloriesBurned,
-                  workouts: stats.totalWorkouts,
-                  streak: stats.currentStreak,
-                ),
-                Gap.h16,
-                GdButton(
-                  label: 'Ask your coach',
-                  icon: Icons.auto_awesome_rounded,
-                  style: GdButtonStyle.secondary,
-                  expanded: true,
-                  onPressed: () => context.push(Routes.coach),
-                ),
-              ]),
+              ),
             ),
           ],
         ),
@@ -158,11 +153,7 @@ class HomeScreen extends ConsumerWidget {
 // ------------------------------------------------------------------ parts
 
 class _AvatarHero extends StatelessWidget {
-  const _AvatarHero({
-    required this.spec,
-    required this.streak,
-    this.dpId = '',
-  });
+  const _AvatarHero({required this.spec, required this.streak, this.dpId = ''});
 
   final AvatarSpec spec;
   final int streak;
@@ -188,12 +179,16 @@ class _AvatarHero extends StatelessWidget {
                     color: AppColors.volt.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(99),
                   ),
-                  child: Text(spec.tier.label.toUpperCase(),
-                      style: AppType.overline(c: AppColors.voltInk)),
+                  child: Text(
+                    spec.tier.label.toUpperCase(),
+                    style: AppType.overline(c: AppColors.voltInk),
+                  ),
                 ),
                 Gap.h8,
-                Text('V-taper ${Fmt.dec1(spec.taper)}',
-                    style: Theme.of(context).textTheme.headlineSmall),
+                Text(
+                  'V-taper ${Fmt.dec1(spec.taper)}',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
                 Gap.h4,
                 Text(
                   streak > 0
@@ -207,8 +202,10 @@ class _AvatarHero extends StatelessWidget {
                     children: [
                       Text('NEXT: ${next.label.toUpperCase()}', style: AppType.overline()),
                       const Spacer(),
-                      Text('${(spec.tierProgress * 100).round()}%',
-                          style: AppType.body(11.5, w: FontWeight.w700, c: AppColors.voltInk)),
+                      Text(
+                        '${(spec.tierProgress * 100).round()}%',
+                        style: AppType.body(11.5, w: FontWeight.w700, c: AppColors.voltInk),
+                      ),
                     ],
                   ),
                   Gap.h4,
@@ -222,8 +219,10 @@ class _AvatarHero extends StatelessWidget {
                     ),
                   ),
                 ] else
-                  Text('Max tier. Legend.',
-                      style: AppType.body(12, w: FontWeight.w700, c: AppColors.goldInk)),
+                  Text(
+                    'Max tier. Legend.',
+                    style: AppType.body(12, w: FontWeight.w700, c: AppColors.goldInk),
+                  ),
               ],
             ),
           ),
@@ -242,10 +241,7 @@ class _NudgeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GdCard(
       gradient: LinearGradient(
-        colors: [
-          AppColors.plasma.withValues(alpha: 0.18),
-          AppColors.volt.withValues(alpha: 0.06),
-        ],
+        colors: [AppColors.plasma.withValues(alpha: 0.18), AppColors.volt.withValues(alpha: 0.06)],
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -253,8 +249,10 @@ class _NudgeCard extends StatelessWidget {
           Icon(Icons.auto_awesome_rounded, size: 18, color: AppColors.plasmaInk),
           Gap.w12,
           Expanded(
-            child: Text(text,
-                style: AppType.body(13.5, h: 1.45, c: AppColors.textHi, w: FontWeight.w500)),
+            child: Text(
+              text,
+              style: AppType.body(13.5, h: 1.45, c: AppColors.textHi, w: FontWeight.w500),
+            ),
           ),
         ],
       ),
@@ -336,12 +334,7 @@ class _TodayRings extends StatelessWidget {
 }
 
 class _MiniStat extends StatelessWidget {
-  const _MiniStat({
-    required this.label,
-    required this.value,
-    required this.color,
-    this.unit,
-  });
+  const _MiniStat({required this.label, required this.value, required this.color, this.unit});
 
   final String label;
   final String value;
@@ -354,8 +347,10 @@ class _MiniStat extends StatelessWidget {
       children: [
         Text(label.toUpperCase(), style: AppType.overline()),
         Gap.h4,
-        Text(unit == null ? value : '$value $unit',
-            style: AppType.body(14, w: FontWeight.w800, c: color)),
+        Text(
+          unit == null ? value : '$value $unit',
+          style: AppType.body(14, w: FontWeight.w800, c: color),
+        ),
       ],
     );
   }
@@ -375,9 +370,7 @@ class _TodayWorkoutCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(routine.name, style: Theme.of(context).textTheme.headlineSmall),
-              ),
+              Expanded(child: Text(routine.name, style: Theme.of(context).textTheme.headlineSmall)),
               Text('~${routine.estimatedMinutes} min', style: AppType.overline()),
             ],
           ),
@@ -458,13 +451,9 @@ class _ArenaTeaser extends StatelessWidget {
           Container(
             width: 54,
             height: 54,
-            decoration: BoxDecoration(
-              gradient: AppColors.gPlasma,
-              borderRadius: Radii.rMd,
-            ),
+            decoration: BoxDecoration(gradient: AppColors.gPlasma, borderRadius: Radii.rMd),
             child: Center(
-              child: Text('#$rank',
-                  style: AppType.metric(20, c: Colors.white)),
+              child: Text('#$rank', style: AppType.metric(20, c: Colors.white)),
             ),
           ),
           Gap.w16,
@@ -481,8 +470,10 @@ class _ArenaTeaser extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 Gap.h4,
-                Text(Dates.countdown(challenge.timeLeft),
-                    style: AppType.overline(c: AppColors.plasmaInk)),
+                Text(
+                  Dates.countdown(challenge.timeLeft),
+                  style: AppType.overline(c: AppColors.plasmaInk),
+                ),
               ],
             ),
           ),
@@ -508,57 +499,40 @@ class _LifetimeGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    // Two-by-two on phones, one row of four once there is room.
+    return ResponsiveGrid(
+      minTileWidth: 150,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: GdStatTile(
-                label: 'Weight lifted',
-                value: Fmt.compact(volume),
-                unit: 'kg',
-                icon: Icons.fitness_center_rounded,
-                accent: AppColors.volt,
-                dense: true,
-              ),
-            ),
-            Gap.w12,
-            Expanded(
-              child: GdStatTile(
-                label: 'Calories burned',
-                value: Fmt.compact(calories),
-                unit: 'kcal',
-                icon: Icons.local_fire_department_rounded,
-                accent: AppColors.ember,
-                dense: true,
-              ),
-            ),
-          ],
+        GdStatTile(
+          label: 'Weight lifted',
+          value: Fmt.compact(volume),
+          unit: 'kg',
+          icon: Icons.fitness_center_rounded,
+          accent: AppColors.volt,
+          dense: true,
         ),
-        Gap.h12,
-        Row(
-          children: [
-            Expanded(
-              child: GdStatTile(
-                label: 'Sessions',
-                value: '$workouts',
-                icon: Icons.event_available_rounded,
-                accent: AppColors.aqua,
-                dense: true,
-              ),
-            ),
-            Gap.w12,
-            Expanded(
-              child: GdStatTile(
-                label: 'Streak',
-                value: '$streak',
-                unit: 'days',
-                icon: Icons.whatshot_rounded,
-                accent: AppColors.rose,
-                dense: true,
-              ),
-            ),
-          ],
+        GdStatTile(
+          label: 'Kcal burned',
+          value: Fmt.compact(calories),
+          unit: 'kcal',
+          icon: Icons.local_fire_department_rounded,
+          accent: AppColors.ember,
+          dense: true,
+        ),
+        GdStatTile(
+          label: 'Sessions',
+          value: '$workouts',
+          icon: Icons.event_available_rounded,
+          accent: AppColors.aqua,
+          dense: true,
+        ),
+        GdStatTile(
+          label: 'Streak',
+          value: '$streak',
+          unit: 'days',
+          icon: Icons.whatshot_rounded,
+          accent: AppColors.rose,
+          dense: true,
         ),
       ],
     );
@@ -573,25 +547,36 @@ class _StoryRail extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final stories = ref.watch(storiesProvider);
+    final bundles = ref.watch(storyBundlesProvider);
+    final mine = bundles.where((b) => b.isMine).firstOrNull;
+    final others = bundles.where((b) => !b.isMine).toList();
+
     return SizedBox(
-      height: 96,
+      height: 100,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: Gap.lg),
         children: [
+          // Your own ring doubles as the compose button when nothing of yours
+          // is live, and opens your story when something is.
           _StoryBubble(
             label: 'Your story',
             seed: 1,
             isAdd: true,
-            onTap: () => context.push(Routes.social),
+            unseen: mine != null && !mine.allViewed,
+            count: mine?.stories.length ?? 0,
+            onTap: mine == null
+                ? () => showStoryComposer(context)
+                : () => showStoryViewer(context, bundleIndex: bundles.indexOf(mine)),
+            onLongPress: () => showStoryComposer(context),
           ),
-          for (final s in stories.where((s) => s.authorId != 'me'))
+          for (final b in others)
             _StoryBubble(
-              label: s.authorName,
-              seed: s.avatarSeed,
-              unseen: !s.viewed,
-              onTap: () => context.push(Routes.social),
+              label: b.authorName,
+              seed: b.avatarSeed,
+              unseen: !b.allViewed,
+              count: b.stories.length,
+              onTap: () => showStoryViewer(context, bundleIndex: bundles.indexOf(b)),
             ),
         ],
       ),
@@ -604,57 +589,69 @@ class _StoryBubble extends StatelessWidget {
     required this.label,
     required this.seed,
     required this.onTap,
+    this.onLongPress,
     this.unseen = false,
     this.isAdd = false,
+    this.count = 0,
   });
 
   final String label;
   final int seed;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
   final bool unseen;
   final bool isAdd;
+
+  /// How many live stories this author has — drawn as ring segments.
+  final int count;
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
+      onLongPress: onLongPress,
       child: Container(
         width: 72,
         margin: const EdgeInsets.only(right: Gap.md),
         child: Column(
           children: [
-            Container(
-              padding: const EdgeInsets.all(2.5),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: unseen || isAdd ? AppColors.gVolt : null,
-                border: unseen || isAdd ? null : Border.all(color: AppColors.stroke),
+            CustomPaint(
+              painter: _StoryRingPainter(
+                unseen: unseen || isAdd,
+                segments: count,
+                idle: AppColors.stroke,
               ),
-              child: Stack(
-                children: [
-                  AvatarChip(seed: seed, size: 56),
-                  if (isAdd)
-                    Positioned(
-                      right: 0,
-                      bottom: 0,
-                      child: Container(
-                        width: 20,
-                        height: 20,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: AppColors.volt,
+              child: Padding(
+                padding: const EdgeInsets.all(3.5),
+                child: Stack(
+                  children: [
+                    AvatarChip(seed: seed, size: 56),
+                    if (isAdd)
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: Container(
+                          width: 20,
+                          height: 20,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppColors.volt,
+                          ),
+                          child: const Icon(Icons.add_rounded, size: 14, color: Color(0xFF0A1400)),
                         ),
-                        child: const Icon(Icons.add_rounded,
-                            size: 14, color: Color(0xFF0A1400)),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
             Gap.h4,
             Text(
               label,
-              style: AppType.body(10.5, w: FontWeight.w600, c: AppColors.textMid),
+              style: AppType.body(
+                10.5,
+                w: unseen ? FontWeight.w700 : FontWeight.w500,
+                c: unseen ? AppColors.textHi : AppColors.textMid,
+              ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -678,7 +675,10 @@ class _Tag extends StatelessWidget {
         borderRadius: BorderRadius.circular(99),
         border: Border.all(color: AppColors.stroke),
       ),
-      child: Text(text, style: AppType.body(11.5, w: FontWeight.w600, c: AppColors.textMid)),
+      child: Text(
+        text,
+        style: AppType.body(11.5, w: FontWeight.w600, c: AppColors.textMid),
+      ),
     );
   }
 }
@@ -707,8 +707,10 @@ class _BadgedButton extends StatelessWidget {
                 borderRadius: BorderRadius.circular(99),
                 border: Border.all(color: AppColors.void0, width: 1.5),
               ),
-              child: Text('$count',
-                  style: AppType.body(9.5, w: FontWeight.w800, c: Colors.white)),
+              child: Text(
+                '$count',
+                style: AppType.body(9.5, w: FontWeight.w800, c: Colors.white),
+              ),
             ),
           ),
       ],
@@ -743,8 +745,7 @@ class _CheatBanner extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${kind.label} active',
-                    style: Theme.of(context).textTheme.titleMedium),
+                Text('${kind.label} active', style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 2),
                 Text(
                   day
@@ -760,4 +761,50 @@ class _CheatBanner extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The story ring.
+///
+/// Split into one arc per live story with a gap between them, so a bundle of
+/// three reads as three without needing a count badge. Flat grey once every
+/// story in the bundle has been seen — the one signal people already know how
+/// to read without being taught.
+class _StoryRingPainter extends CustomPainter {
+  const _StoryRingPainter({required this.unseen, required this.segments, required this.idle});
+
+  final bool unseen;
+  final int segments;
+  final Color idle;
+
+  static const _tau = 6.283185307179586;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final inset = (Offset.zero & size).deflate(1.4);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round;
+
+    if (!unseen) {
+      canvas.drawArc(inset, 0, _tau, false, paint..color = idle);
+      return;
+    }
+
+    paint.shader = const SweepGradient(
+      colors: [AppColors.volt, AppColors.aqua, AppColors.plasma, AppColors.ember, AppColors.volt],
+    ).createShader(inset);
+
+    final n = segments <= 1 ? 1 : segments;
+    // One story draws an unbroken ring; more than one splits it.
+    final gap = n == 1 ? 0.0 : 0.14;
+    final sweep = (_tau - gap * n) / n;
+    for (var i = 0; i < n; i++) {
+      canvas.drawArc(inset, -_tau / 4 + i * (sweep + gap), sweep, false, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _StoryRingPainter old) =>
+      old.unseen != unseen || old.segments != segments || old.idle != idle;
 }

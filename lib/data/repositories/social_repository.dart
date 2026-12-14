@@ -63,7 +63,10 @@ class SocialRepository {
     final c = all[idx];
     if (c.members.any((m) => m.isMe)) return all;
     all[idx] = c.copyWith(
-      members: [...c.members, ArenaMember(id: 'me', name: myName, score: 0, isMe: true)],
+      members: [
+        ...c.members,
+        ArenaMember(id: 'me', name: myName, score: 0, isMe: true),
+      ],
     );
     await saveChallenges(all);
     return all;
@@ -109,8 +112,7 @@ class SocialRepository {
   }
 
   Future<List<Story>> markViewed(String storyId) async {
-    final all =
-        loadStories().map((s) => s.id == storyId ? s.copyWith(viewed: true) : s).toList();
+    final all = loadStories().map((s) => s.id == storyId ? s.copyWith(viewed: true) : s).toList();
     await saveStories(all);
     return all;
   }
@@ -131,6 +133,43 @@ class SocialRepository {
   Future<void> saveThreads(List<ChatThread> threads) =>
       _store.putList(LocalStore.kThreads, threads.map((t) => t.toJson()).toList());
 
+  /// Opens a conversation with someone, if one is not already open.
+  ///
+  /// Called when a friend request is accepted, which is what makes "we are
+  /// friends now" and "I can message them" the same event rather than two
+  /// things the user has to do separately.
+  Future<List<ChatThread>> ensureThread({
+    required String threadId,
+    required String peerName,
+    int peerAvatarSeed = 0,
+  }) async {
+    final all = loadThreads();
+    if (all.any((t) => t.id == threadId)) return all;
+    final next = [
+      ChatThread(
+        id: threadId,
+        peerName: peerName,
+        peerAvatarSeed: peerAvatarSeed,
+        messages: const [],
+      ),
+      ...all,
+    ];
+    await saveThreads(next);
+    return next;
+  }
+
+  Future<List<ChatThread>> removeThread(String threadId) async {
+    final all = loadThreads()..removeWhere((t) => t.id == threadId);
+    await saveThreads(all);
+    return all;
+  }
+
+  Future<List<Story>> removeStory(String storyId) async {
+    final all = loadStories()..removeWhere((s) => s.id == storyId);
+    await saveStories(all);
+    return all;
+  }
+
   Future<List<ChatThread>> send(String threadId, ChatMessage message) async {
     final all = loadThreads()
         .map((t) => t.id == threadId ? t.copyWith(messages: [...t.messages, message]) : t)
@@ -139,22 +178,28 @@ class SocialRepository {
     return all;
   }
 
-  Future<List<ChatThread>> markRead(String threadId) async {
+  /// Sticks (or clears) an emoji on one message.
+  Future<List<ChatThread>> reactToMessage(String threadId, String messageId, String? emoji) async {
     final all = loadThreads().map((t) {
       if (t.id != threadId) return t;
       return t.copyWith(
-        messages: t.messages
-            .map((m) => m.read
-                ? m
-                : ChatMessage(
-                    id: m.id,
-                    text: m.text,
-                    mine: m.mine,
-                    sentAt: m.sentAt,
-                    read: true,
-                    attachedStat: m.attachedStat,
-                  ))
-            .toList(),
+        messages: [
+          for (final m in t.messages)
+            if (m.id == messageId) m.copyWith(reaction: emoji, clearReaction: emoji == null) else m,
+        ],
+      );
+    }).toList();
+    await saveThreads(all);
+    return all;
+  }
+
+  Future<List<ChatThread>> markRead(String threadId) async {
+    final all = loadThreads().map((t) {
+      if (t.id != threadId) return t;
+      // copyWith, not a hand-rolled constructor call: rebuilding the message
+      // field by field silently drops anything added to the model later.
+      return t.copyWith(
+        messages: [for (final m in t.messages) m.read ? m : m.copyWith(read: true)],
       );
     }).toList();
     await saveThreads(all);

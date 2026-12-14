@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/providers/app_providers.dart';
 import '../../../data/models/avatar.dart';
+import '../../../data/models/exercise.dart';
 import '../../../data/models/settings.dart';
 import '../../../data/models/user_profile.dart';
 import '../../../data/repositories/profile_repository.dart';
@@ -28,6 +29,7 @@ class ProfileNotifier extends StateNotifier<UserProfile?> {
     double? bodyFatPct,
     double? targetWeightKg,
     int weeklyWorkoutTarget = 4,
+    Set<Gear> gear = const {Gear.gym},
   }) async {
     final profile = UserProfile(
       id: const Uuid().v4(),
@@ -42,6 +44,7 @@ class ProfileNotifier extends StateNotifier<UserProfile?> {
       activity: activity,
       createdAt: DateTime.now(),
       weeklyWorkoutTarget: weeklyWorkoutTarget,
+      gear: gear,
     );
     await _repo.save(profile);
     state = profile;
@@ -68,6 +71,11 @@ class ProfileNotifier extends StateNotifier<UserProfile?> {
 final profileProvider =
     StateNotifierProvider<ProfileNotifier, UserProfile?>(
   (ref) => ProfileNotifier(ref.watch(profileRepositoryProvider)),
+);
+
+/// Equipment the athlete has. A full gym until they say otherwise.
+final gearProvider = Provider<Set<Gear>>(
+  (ref) => ref.watch(profileProvider.select((p) => p?.gear)) ?? const {Gear.gym},
 );
 
 /// Convenience for the many screens that only run once a profile exists.

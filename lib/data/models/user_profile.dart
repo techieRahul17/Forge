@@ -73,6 +73,7 @@ class UserProfile {
     this.favouriteExerciseId,
     this.skinTone = 2,
     this.hairStyle = 0,
+    this.gear = const {Gear.gym},
   });
 
   final String id;
@@ -102,6 +103,11 @@ class UserProfile {
   /// than derived from [avatarSeed] so the two can be picked independently.
   final int skinTone;
   final int hairStyle;
+
+  /// Equipment the athlete can use. Filters the library and adapts plans.
+  /// Defaults to a full gym, so profiles saved before this existed see
+  /// everything, exactly as they did.
+  final Set<Gear> gear;
 
   bool get usesCartoonDp => dpId.isNotEmpty;
 
@@ -160,6 +166,7 @@ class UserProfile {
     String? favouriteExerciseId,
     int? skinTone,
     int? hairStyle,
+    Set<Gear>? gear,
     // `copyWith` cannot distinguish "leave it" from "clear it" for nullable
     // fields, so clearing the favourites is an explicit opt-in.
     bool clearFavourites = false,
@@ -185,6 +192,7 @@ class UserProfile {
             clearFavourites ? null : (favouriteExerciseId ?? this.favouriteExerciseId),
         skinTone: skinTone ?? this.skinTone,
         hairStyle: hairStyle ?? this.hairStyle,
+        gear: gear ?? this.gear,
       );
 
   Map<String, dynamic> toJson() => {
@@ -206,6 +214,7 @@ class UserProfile {
         'favouriteExerciseId': favouriteExerciseId,
         'skinTone': skinTone,
         'hairStyle': hairStyle,
+        'gear': [for (final g in gear) g.name],
       };
 
   factory UserProfile.fromJson(Map<dynamic, dynamic> j) => UserProfile(
@@ -229,5 +238,12 @@ class UserProfile {
         favouriteExerciseId: j['favouriteExerciseId'] as String?,
         skinTone: (j['skinTone'] as num?)?.toInt() ?? 2,
         hairStyle: (j['hairStyle'] as num?)?.toInt() ?? 0,
+        gear: switch (j['gear']) {
+          final List<dynamic> names => {
+              for (final g in Gear.values)
+                if (names.contains(g.name)) g,
+            },
+          _ => const {Gear.gym},
+        },
       );
 }

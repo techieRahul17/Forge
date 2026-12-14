@@ -11,13 +11,16 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/gd_button.dart';
 import '../../../core/widgets/gd_card.dart';
 import '../../../core/widgets/gd_stats.dart';
+import '../../../data/models/account.dart';
 import '../../../data/models/arena_tier.dart';
 import '../../../data/models/avatar.dart';
 import '../../../data/models/exercise.dart';
 import '../../../data/models/user_profile.dart';
 import '../../../services/avatar/avatar_view.dart';
 import '../../../services/avatar/gym_cartoons.dart';
+import '../../auth/providers/auth_provider.dart';
 import '../../rewards/providers/rewards_provider.dart';
+import '../../workout/presentation/gear_picker.dart';
 import '../../workout/providers/workout_provider.dart';
 import '../providers/profile_provider.dart';
 
@@ -51,11 +54,7 @@ class ProfileScreen extends ConsumerWidget {
                   children: [
                     GestureDetector(
                       onTap: () => _appearanceSheet(context, ref, profile),
-                      child: ForgeAvatar(
-                        spec: spec,
-                        dpId: profile.dpId,
-                        size: 168,
-                      ),
+                      child: ForgeAvatar(spec: spec, dpId: profile.dpId, size: 168),
                     ),
                     // Affordance: without this nobody discovers the picker.
                     Positioned(
@@ -143,6 +142,11 @@ class ProfileScreen extends ConsumerWidget {
           ),
           Gap.h24,
 
+          // ----------------------------------------------------------- account
+          const GdSectionHeader(title: 'Account'),
+          const _AccountCard(),
+          Gap.h24,
+
           // ------------------------------------------------------- progression
           const GdSectionHeader(title: 'Progression'),
           _Tile(
@@ -159,7 +163,8 @@ class ProfileScreen extends ConsumerWidget {
             icon: Icons.workspace_premium_rounded,
             color: AppColors.gold,
             title: 'Badges & cheats',
-            subtitle: '$unlocked badges earned · '
+            subtitle:
+                '$unlocked badges earned · '
                 '${rewards.meals} cheat meals, ${rewards.days} cheat days banked',
             onTap: () => context.push(Routes.rewards),
           ),
@@ -170,6 +175,14 @@ class ProfileScreen extends ConsumerWidget {
             title: 'My week',
             subtitle: 'Set which routine runs on which day',
             onTap: () => context.push(Routes.weekPlanner),
+          ),
+          Gap.h8,
+          _Tile(
+            icon: Icons.fitness_center_rounded,
+            color: AppColors.aqua,
+            title: 'My equipment',
+            subtitle: profile.gear.summary,
+            onTap: () => showGearSheet(context),
           ),
           Gap.h24,
 
@@ -267,7 +280,9 @@ class ProfileScreen extends ConsumerWidget {
                     label: g.label,
                     selected: profile.favouriteMuscle == g,
                     accent: AppColors.rose,
-                    onTap: () => ref.read(profileProvider.notifier).update(
+                    onTap: () => ref
+                        .read(profileProvider.notifier)
+                        .update(
                           (p) => p.favouriteMuscle == g
                               ? p.copyWith(clearFavourites: true)
                               : p.copyWith(favouriteMuscle: g),
@@ -376,13 +391,17 @@ class ProfileScreen extends ConsumerWidget {
       builder: (_) => _BodySheet(
         profile: profile,
         onSave: (weight, height, age, bodyFat, target) async {
-          await ref.read(profileProvider.notifier).update((p) => p.copyWith(
-                weightKg: weight,
-                heightCm: height,
-                age: age,
-                bodyFatPct: bodyFat,
-                targetWeightKg: target,
-              ));
+          await ref
+              .read(profileProvider.notifier)
+              .update(
+                (p) => p.copyWith(
+                  weightKg: weight,
+                  heightCm: height,
+                  age: age,
+                  bodyFatPct: bodyFat,
+                  targetWeightKg: target,
+                ),
+              );
           if (context.mounted) Navigator.of(context).pop();
         },
       ),
@@ -417,9 +436,7 @@ class ProfileScreen extends ConsumerWidget {
           'Without one, the offline coach handles motivation and the basics.',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Got it')),
-        ],
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Got it'))],
       ),
     );
   }
@@ -438,11 +455,11 @@ class ProfileScreen extends ConsumerWidget {
           TextButton(
             onPressed: () async {
               await ref.read(notificationServiceProvider).cancelAll();
+              await ref.read(authProvider.notifier).signOut();
               await ref.read(profileProvider.notifier).reset();
-              if (context.mounted) context.go(Routes.onboarding);
+              if (context.mounted) context.go(Routes.signIn);
             },
-            child: Text('Delete everything',
-                style: TextStyle(color: AppColors.roseInk)),
+            child: Text('Delete everything', style: TextStyle(color: AppColors.roseInk)),
           ),
         ],
       ),
@@ -473,8 +490,10 @@ class _Chip extends StatelessWidget {
         children: [
           Icon(icon, size: 13, color: AppColors.ink(color)),
           Gap.w4,
-          Text(label,
-              style: AppType.body(11.5, w: FontWeight.w700, c: AppColors.ink(color))),
+          Text(
+            label,
+            style: AppType.body(11.5, w: FontWeight.w700, c: AppColors.ink(color)),
+          ),
         ],
       ),
     );
@@ -492,7 +511,10 @@ class _TargetRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(child: Text(label, style: Theme.of(context).textTheme.bodyLarge)),
-        Text(value, style: AppType.body(14, w: FontWeight.w800, c: AppColors.voltInk)),
+        Text(
+          value,
+          style: AppType.body(14, w: FontWeight.w800, c: AppColors.voltInk),
+        ),
       ],
     );
   }
@@ -537,10 +559,12 @@ class _Tile extends StatelessWidget {
               children: [
                 Text(title, style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 2),
-                Text(subtitle,
-                    style: Theme.of(context).textTheme.bodySmall,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis),
+                Text(
+                  subtitle,
+                  style: Theme.of(context).textTheme.bodySmall,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ],
             ),
           ),
@@ -579,21 +603,23 @@ class _ThemeSelector extends ConsumerWidget {
                         ? AppColors.volt.withValues(alpha: AppColors.isDark ? 0.16 : 0.14)
                         : Colors.transparent,
                     borderRadius: Radii.rSm,
-                    border: Border.all(
-                      color: mode == value ? AppColors.volt : Colors.transparent,
-                    ),
+                    border: Border.all(color: mode == value ? AppColors.volt : Colors.transparent),
                   ),
                   child: Column(
                     children: [
-                      Icon(icon,
-                          size: 19,
-                          color: mode == value ? AppColors.voltInk : AppColors.textLow),
+                      Icon(
+                        icon,
+                        size: 19,
+                        color: mode == value ? AppColors.voltInk : AppColors.textLow,
+                      ),
                       Gap.h4,
                       Text(
                         label,
-                        style: AppType.body(11.5,
-                            w: FontWeight.w700,
-                            c: mode == value ? AppColors.voltInk : AppColors.textLow),
+                        style: AppType.body(
+                          11.5,
+                          w: FontWeight.w700,
+                          c: mode == value ? AppColors.voltInk : AppColors.textLow,
+                        ),
                       ),
                     ],
                   ),
@@ -632,8 +658,7 @@ class _AppearanceSheet extends ConsumerWidget {
               children: [
                 ForgeAvatar(spec: spec, dpId: live.dpId, size: 132),
                 Gap.h12,
-                Text('How you look',
-                    style: Theme.of(context).textTheme.headlineMedium),
+                Text('How you look', style: Theme.of(context).textTheme.headlineMedium),
                 Gap.h4,
                 Text(
                   'Your body avatar changes as you train. A cartoon DP is just '
@@ -789,9 +814,11 @@ class _DpOption extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: AppType.body(9.5,
-                w: FontWeight.w700,
-                c: selected ? AppColors.voltInk : AppColors.textLow),
+            style: AppType.body(
+              9.5,
+              w: FontWeight.w700,
+              c: selected ? AppColors.voltInk : AppColors.textLow,
+            ),
           ),
         ],
       ),
@@ -822,9 +849,7 @@ class _Swatch extends StatelessWidget {
               width: selected ? 2.5 : 1,
             ),
           ),
-          child: selected
-              ? Icon(Icons.check_rounded, size: 18, color: AppColors.on(color))
-              : null,
+          child: selected ? Icon(Icons.check_rounded, size: 18, color: AppColors.on(color)) : null,
         ),
       ),
     );
@@ -837,8 +862,8 @@ class _BodySheet extends StatefulWidget {
   const _BodySheet({required this.profile, required this.onSave});
 
   final UserProfile profile;
-  final Future<void> Function(double weight, double height, int age, double? bf,
-      double? target) onSave;
+  final Future<void> Function(double weight, double height, int age, double? bf, double? target)
+  onSave;
 
   @override
   State<_BodySheet> createState() => _BodySheetState();
@@ -868,8 +893,10 @@ class _BodySheetState extends State<_BodySheet> {
           children: [
             Text('Your body', style: Theme.of(context).textTheme.headlineMedium),
             Gap.h4,
-            Text('These drive your calorie targets and the shape of your avatar.',
-                style: Theme.of(context).textTheme.bodySmall),
+            Text(
+              'These drive your calorie targets and the shape of your avatar.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
             Gap.h24,
 
             _SliderRow(
@@ -917,13 +944,12 @@ class _BodySheetState extends State<_BodySheet> {
             Row(
               children: [
                 Expanded(
-                  child: Text('I have measured my body fat',
-                      style: Theme.of(context).textTheme.bodyMedium),
+                  child: Text(
+                    'I have measured my body fat',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
                 ),
-                Switch(
-                  value: _measuredBf,
-                  onChanged: (v) => setState(() => _measuredBf = v),
-                ),
+                Switch(value: _measuredBf, onChanged: (v) => setState(() => _measuredBf = v)),
               ],
             ),
             if (_measuredBf)
@@ -949,13 +975,8 @@ class _BodySheetState extends State<_BodySheet> {
               label: 'Save',
               icon: Icons.check_rounded,
               expanded: true,
-              onPressed: () => widget.onSave(
-                _weight,
-                _height,
-                _age,
-                _measuredBf ? _bodyFat : null,
-                _target,
-              ),
+              onPressed: () =>
+                  widget.onSave(_weight, _height, _age, _measuredBf ? _bodyFat : null, _target),
             ),
           ],
         ),
@@ -980,7 +1001,10 @@ class _SliderRow extends StatelessWidget {
           children: [
             Text(label.toUpperCase(), style: AppType.overline()),
             const Spacer(),
-            Text(value, style: AppType.body(13.5, w: FontWeight.w800, c: AppColors.voltInk)),
+            Text(
+              value,
+              style: AppType.body(13.5, w: FontWeight.w800, c: AppColors.voltInk),
+            ),
           ],
         ),
         slider,
@@ -1052,11 +1076,12 @@ class _GoalSheetState extends State<_GoalSheet> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text('New daily target',
-                        style: Theme.of(context).textTheme.bodyMedium),
+                    child: Text('New daily target', style: Theme.of(context).textTheme.bodyMedium),
                   ),
-                  Text('${preview.calorieTarget} kcal',
-                      style: AppType.metric(20, c: AppColors.emberInk)),
+                  Text(
+                    '${preview.calorieTarget} kcal',
+                    style: AppType.metric(20, c: AppColors.emberInk),
+                  ),
                 ],
               ),
             ),
@@ -1072,4 +1097,144 @@ class _GoalSheetState extends State<_GoalSheet> {
       ),
     );
   }
+}
+
+/// Who you are signed in as, and the way out.
+class _AccountCard extends ConsumerWidget {
+  const _AccountCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final account = ref.watch(authProvider);
+    if (account == null) return const SizedBox.shrink();
+
+    return GdCard(
+      child: Column(
+        children: [
+          Row(
+            children: [
+              _AccountAvatar(account: account),
+              Gap.w12,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(account.name, style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 2),
+                    Text(
+                      account.email.isNotEmpty ? account.email : 'Stored on this device only',
+                      style: Theme.of(context).textTheme.bodySmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: Gap.sm, vertical: 3),
+                decoration: BoxDecoration(
+                  color: (account.isGuest ? AppColors.textLow : AppColors.aqua).withValues(
+                    alpha: 0.15,
+                  ),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  account.provider.label.toUpperCase(),
+                  style: AppType.body(
+                    9,
+                    w: FontWeight.w800,
+                    c: account.isGuest ? AppColors.textMid : AppColors.aquaInk,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Gap.h16,
+          GdButton(
+            label: account.isGuest ? 'Sign in with Google' : 'Sign out',
+            icon: account.isGuest ? Icons.login_rounded : Icons.logout_rounded,
+            style: GdButtonStyle.secondary,
+            expanded: true,
+            onPressed: () => _confirm(context, ref, account),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirm(BuildContext context, WidgetRef ref, ForgeAccount account) {
+    // Signing in from a guest account is not destructive, so it needs no
+    // confirmation — signing out does, because the button is next to data.
+    if (account.isGuest) {
+      ref.read(authProvider.notifier).signOut().then((_) {
+        if (context.mounted) context.go(Routes.signIn);
+      });
+      return;
+    }
+
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Sign out?'),
+        content: const Text(
+          'Your training history, routines and rewards stay on this device — '
+          'signing out only clears the account.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(dialogContext);
+              await ref.read(authProvider.notifier).signOut();
+              if (context.mounted) context.go(Routes.signIn);
+            },
+            child: const Text('Sign out'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AccountAvatar extends StatelessWidget {
+  const _AccountAvatar({required this.account});
+
+  final ForgeAccount account;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 46,
+      height: 46,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppColors.surfaceHi,
+        border: Border.all(color: AppColors.stroke),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: account.hasPhoto
+          ? Image.network(
+              account.photoUrl,
+              fit: BoxFit.cover,
+              // A dead photo URL must not leave a broken-image box on the
+              // profile — fall back to initials.
+              errorBuilder: (_, _, _) => _Initials(account: account),
+            )
+          : _Initials(account: account),
+    );
+  }
+}
+
+class _Initials extends StatelessWidget {
+  const _Initials({required this.account});
+
+  final ForgeAccount account;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Text(
+      account.initials,
+      style: AppType.display(16, w: FontWeight.w800, c: AppColors.textMid),
+    ),
+  );
 }

@@ -35,7 +35,9 @@ class LocalStore {
   /// In-memory store for tests — no Flutter bindings, no disk.
   static Future<LocalStore> initForTests() async {
     Hive.init('.gymdiet_test');
-    final box = await Hive.openBox<String>('${_boxName}_test_${DateTime.now().microsecondsSinceEpoch}');
+    final box = await Hive.openBox<String>(
+      '${_boxName}_test_${DateTime.now().microsecondsSinceEpoch}',
+    );
     return _instance = LocalStore._(box);
   }
 
@@ -52,6 +54,8 @@ class LocalStore {
   static const kReminders = 'reminders';
   static const kCoachChat = 'coach_chat';
   static const kRewards = 'rewards';
+  static const kAccount = 'account';
+  static const kFriends = 'friends';
   static const kOnboarded = 'onboarded';
   static const kSeeded = 'seeded';
   static const kThemeMode = 'theme_mode';
@@ -77,8 +81,7 @@ class LocalStore {
     return jsonDecode(raw) as Map<String, dynamic>;
   }
 
-  Future<void> putMap(String key, Map<String, dynamic> value) =>
-      _box.put(key, jsonEncode(value));
+  Future<void> putMap(String key, Map<String, dynamic> value) => _box.put(key, jsonEncode(value));
 
   List<Map<String, dynamic>> getList(String key) {
     final raw = _box.get(key);

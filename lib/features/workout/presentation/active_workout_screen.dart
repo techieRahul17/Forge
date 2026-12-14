@@ -16,6 +16,7 @@ import '../../../core/widgets/gd_card.dart';
 import '../../../data/models/exercise.dart';
 import '../../../data/models/workout.dart';
 import '../providers/workout_provider.dart';
+import 'exercise_detail_screen.dart';
 
 /// The set logger. Every tap writes straight through to disk, so a crash or a
 /// phone call mid-session never costs the sets already done.
@@ -91,10 +92,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
         title: Text(title, style: Theme.of(context).textTheme.headlineSmall),
         content: Text(message, style: Theme.of(context).textTheme.bodyMedium),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             child: Text(confirmLabel, style: const TextStyle(color: AppColors.rose)),
@@ -110,9 +108,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
     final resolved = ref.watch(activeResolvedProvider);
 
     if (session == null) {
-      return const Scaffold(
-        body: Center(child: Text('No active workout.')),
-      );
+      return const Scaffold(body: Center(child: Text('No active workout.')));
     }
 
     return PopScope(
@@ -124,11 +120,7 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
       child: Scaffold(
         body: Column(
           children: [
-            _Header(
-              session: session,
-              onClose: () => context.pop(),
-              onFinish: _finish,
-            ),
+            _Header(session: session, onClose: () => context.pop(), onFinish: _finish),
             if (_restRemaining > 0) _RestBanner(seconds: _restRemaining),
             Expanded(
               child: ListView(
@@ -236,11 +228,7 @@ class _Header extends StatelessWidget {
                   value: Fmt.kg(session.totalVolume, compactStyle: true),
                   color: AppColors.textHi,
                 ),
-                _HeaderStat(
-                  label: 'Sets',
-                  value: '${session.totalSets}',
-                  color: AppColors.textHi,
-                ),
+                _HeaderStat(label: 'Sets', value: '${session.totalSets}', color: AppColors.textHi),
                 _HeaderStat(
                   label: 'Burn',
                   value: Fmt.int0(session.caloriesBurned),
@@ -321,14 +309,42 @@ class _ExerciseBlock extends ConsumerWidget {
         children: [
           Row(
             children: [
+              // Tap the demo for the full guide: animation, muscles, steps.
+              Tooltip(
+                message: 'How to do it',
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => openExerciseGuide(context, exercise.id),
+                  child: ExerciseThumb(exercise: exercise, size: 56, playing: true),
+                ),
+              ),
+              Gap.w12,
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(exercise.name, style: Theme.of(context).textTheme.titleLarge),
-                    Text('${exercise.group.label} · ${exercise.equipment.name}',
-                        style: AppType.overline()),
-                  ],
+                child: InkWell(
+                  borderRadius: Radii.rSm,
+                  onTap: () => openExerciseGuide(context, exercise.id),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        exercise.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        targetSummary(exercise),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppType.body(
+                          12,
+                          w: FontWeight.w700,
+                          c: AppColors.ink(groupColor(exercise.group)),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               PopupMenuButton<String>(
@@ -336,12 +352,27 @@ class _ExerciseBlock extends ConsumerWidget {
                 color: AppColors.surfaceHi,
                 onSelected: (value) {
                   if (value == 'remove') notifier.removeExercise(index);
-                  if (value == 'cues') _showCues(context);
+                  if (value == 'guide') openExerciseGuide(context, exercise.id);
                 },
-                itemBuilder: (_) => [
-                  if (exercise.cues.isNotEmpty)
-                    const PopupMenuItem(value: 'cues', child: Text('Form cues')),
-                  const PopupMenuItem(value: 'remove', child: Text('Remove exercise')),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(
+                    value: 'guide',
+                    child: ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.play_circle_outline_rounded),
+                      title: Text('How to do it'),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'remove',
+                    child: ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.delete_outline_rounded),
+                      title: Text('Remove exercise'),
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -383,40 +414,10 @@ class _ExerciseBlock extends ConsumerWidget {
               onPressed: () => notifier.addSet(index),
               icon: const Icon(Icons.add_rounded, size: 18),
               label: const Text('Add set'),
-              style: TextButton.styleFrom(foregroundColor: AppColors.volt),
+              style: TextButton.styleFrom(foregroundColor: AppColors.voltInk),
             ),
           ],
         ],
-      ),
-    );
-  }
-
-  void _showCues(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (_) => Padding(
-        padding: const EdgeInsets.all(Gap.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(exercise.name, style: Theme.of(context).textTheme.headlineSmall),
-            Gap.h16,
-            for (final cue in exercise.cues)
-              Padding(
-                padding: const EdgeInsets.only(bottom: Gap.md),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.check_rounded, size: 16, color: AppColors.voltInk),
-                    Gap.w12,
-                    Expanded(
-                        child: Text(cue, style: Theme.of(context).textTheme.bodyLarge)),
-                  ],
-                ),
-              ),
-          ],
-        ),
       ),
     );
   }
@@ -462,22 +463,17 @@ class _SetRow extends StatelessWidget {
           children: [
             SizedBox(
               width: 28,
-              child: Text('$number',
-                  style: AppType.body(13, w: FontWeight.w800, c: AppColors.textMid)),
+              child: Text(
+                '$number',
+                style: AppType.body(13, w: FontWeight.w800, c: AppColors.textMid),
+              ),
             ),
             Expanded(
-              child: _NumberField(
-                value: set.weightKg,
-                onChanged: onWeight,
-                allowDecimal: true,
-              ),
+              child: _NumberField(value: set.weightKg, onChanged: onWeight, allowDecimal: true),
             ),
             Gap.w8,
             Expanded(
-              child: _NumberField(
-                value: set.reps.toDouble(),
-                onChanged: (v) => onReps(v.round()),
-              ),
+              child: _NumberField(value: set.reps.toDouble(), onChanged: (v) => onReps(v.round())),
             ),
             SizedBox(
               width: 44,
@@ -499,11 +495,7 @@ class _SetRow extends StatelessWidget {
 /// Inline numeric field that keeps its own controller so typing never fights
 /// the provider rebuilding above it.
 class _NumberField extends StatefulWidget {
-  const _NumberField({
-    required this.value,
-    required this.onChanged,
-    this.allowDecimal = false,
-  });
+  const _NumberField({required this.value, required this.onChanged, this.allowDecimal = false});
 
   final double value;
   final ValueChanged<double> onChanged;
@@ -527,7 +519,9 @@ class _NumberFieldState extends State<_NumberField> {
     _c = TextEditingController(text: _text);
     _focus = FocusNode()
       ..addListener(() {
-        if (_focus.hasFocus) _c.selection = TextSelection(baseOffset: 0, extentOffset: _c.text.length);
+        if (_focus.hasFocus) {
+          _c.selection = TextSelection(baseOffset: 0, extentOffset: _c.text.length);
+        }
       });
   }
 

@@ -19,9 +19,11 @@ class WorkoutRepository {
     final needle = query.trim().toLowerCase();
     return ExerciseSeed.all.where((e) {
       final matchesGroup = group == null || e.group == group;
-      final matchesText = needle.isEmpty ||
+      final matchesText =
+          needle.isEmpty ||
           e.name.toLowerCase().contains(needle) ||
-          e.group.label.toLowerCase().contains(needle);
+          e.group.label.toLowerCase().contains(needle) ||
+          (e.home && 'home'.contains(needle));
       return matchesGroup && matchesText;
     }).toList();
   }
@@ -84,10 +86,7 @@ class WorkoutRepository {
   }
 
   /// PRs set by [session], comparing against everything logged before it.
-  List<PersonalRecord> personalRecordsIn(
-    WorkoutSession session,
-    List<WorkoutSession> history,
-  ) {
+  List<PersonalRecord> personalRecordsIn(WorkoutSession session, List<WorkoutSession> history) {
     final priorBest = bestOneRepMaxes(
       history.where((s) => s.id != session.id).toList(),
       before: session.startedAt,
@@ -98,13 +97,15 @@ class WorkoutRepository {
       if (value <= 0) continue;
       final previous = priorBest[l.exerciseId] ?? 0;
       if (value > previous + 0.01) {
-        prs.add(PersonalRecord(
-          exerciseId: l.exerciseId,
-          exerciseName: exercise(l.exerciseId)?.name ?? l.exerciseId,
-          value: value,
-          previous: previous,
-          achievedAt: session.endedAt ?? session.startedAt,
-        ));
+        prs.add(
+          PersonalRecord(
+            exerciseId: l.exerciseId,
+            exerciseName: exercise(l.exerciseId)?.name ?? l.exerciseId,
+            value: value,
+            previous: previous,
+            achievedAt: session.endedAt ?? session.startedAt,
+          ),
+        );
       }
     }
     prs.sort((a, b) => b.delta.compareTo(a.delta));
@@ -204,14 +205,16 @@ class WorkoutRepository {
   List<ChartPoint> volumeSeries(List<WorkoutSession> sessions, {int days = 30}) {
     final buckets = <String, double>{};
     for (final s in sessions.where((s) => s.isFinished)) {
-      buckets.update(s.startedAt.dayKey, (v) => v + s.totalVolume,
-          ifAbsent: () => s.totalVolume);
+      buckets.update(s.startedAt.dayKey, (v) => v + s.totalVolume, ifAbsent: () => s.totalVolume);
     }
     final range = Dates.lastNDays(days);
     return [
       for (var i = 0; i < range.length; i++)
-        ChartPoint(i.toDouble(), buckets[range[i].dayKey] ?? 0,
-            label: Dates.weekdayShort(range[i].weekday)),
+        ChartPoint(
+          i.toDouble(),
+          buckets[range[i].dayKey] ?? 0,
+          label: Dates.weekdayShort(range[i].weekday),
+        ),
     ];
   }
 
@@ -219,14 +222,20 @@ class WorkoutRepository {
   List<ChartPoint> burnSeries(List<WorkoutSession> sessions, {int days = 30}) {
     final buckets = <String, double>{};
     for (final s in sessions.where((s) => s.isFinished)) {
-      buckets.update(s.startedAt.dayKey, (v) => v + s.caloriesBurned,
-          ifAbsent: () => s.caloriesBurned);
+      buckets.update(
+        s.startedAt.dayKey,
+        (v) => v + s.caloriesBurned,
+        ifAbsent: () => s.caloriesBurned,
+      );
     }
     final range = Dates.lastNDays(days);
     return [
       for (var i = 0; i < range.length; i++)
-        ChartPoint(i.toDouble(), buckets[range[i].dayKey] ?? 0,
-            label: Dates.weekdayShort(range[i].weekday)),
+        ChartPoint(
+          i.toDouble(),
+          buckets[range[i].dayKey] ?? 0,
+          label: Dates.weekdayShort(range[i].weekday),
+        ),
     ];
   }
 

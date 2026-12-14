@@ -1,12 +1,12 @@
 {
-    "name": "gymdiet",
-    "short_name": "gymdiet",
+    "name": "FORGE — Train. Eat. Compete.",
+    "short_name": "FORGE",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#07080C",
+    "theme_color": "#07080C",
+    "description": "Workout and nutrition tracking with an AI coach, exercise demos, a trophy ladder and an avatar that changes as you do.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

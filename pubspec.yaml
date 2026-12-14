@@ -52,6 +52,7 @@ dependencies:
   uuid: ^4.6.0
   http: ^1.6.0
   flutter_dotenv: ^6.0.1
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   flutter_test:
@@ -63,6 +64,7 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -110,3 +112,20 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# Launcher icons. Artwork is rendered from the in-app logo painter:
+#   flutter test tool/generate_icon_test.dart && dart run flutter_launcher_icons
+# then restore android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml.
+flutter_launcher_icons:
+  image_path: "assets/icon/icon.png"
+  android: "ic_launcher"
+  # Android 8+ keeps the hand-built vector adaptive icon in res/drawable
+  # (ic_launcher_foreground.xml); only the legacy PNG mipmaps come from here.
+  min_sdk_android: 21
+  ios: true
+  remove_alpha_ios: true
+  web:
+    generate: true
+    image_path: "assets/icon/icon.png"
+    background_color: "#07080C"
+    theme_color: "#07080C"

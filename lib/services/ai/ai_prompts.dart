@@ -1,4 +1,5 @@
 import '../../core/utils/formatters.dart';
+import '../../data/models/exercise.dart';
 import '../../data/models/nutrition.dart';
 import '../../data/models/progress.dart';
 import '../../data/models/user_profile.dart';
@@ -37,6 +38,7 @@ class CoachContext {
           '${Fmt.dec1(profile.weightKg)} kg, BMI ${Fmt.dec1(profile.bmi)} (${profile.bmiBand})')
       ..writeln('- Estimated body fat: ${Fmt.dec1(profile.estimatedBodyFat)}%')
       ..writeln('- Goal: ${profile.goal.label}; activity: ${profile.activity.label}')
+      ..writeln('- Equipment available: ${profile.gear.summary}')
       ..writeln('- Daily targets: ${profile.calorieTarget} kcal, '
           '${profile.proteinTargetG} g protein, ${profile.carbTargetG} g carbs, '
           '${profile.fatTargetG} g fat');
@@ -94,6 +96,7 @@ wellness brochure. No emoji spam, no hedging, no "as an AI". Never open with
 Rules:
 - Use the athlete's real numbers. Generic advice is worse than no advice.
 - One idea per message unless asked for a full plan.
+- Only suggest exercises the athlete can do with the equipment listed.
 - Never give medical diagnoses or prescribe treatment. If something sounds like
   an injury or a medical issue, say plainly that it needs a doctor or physio,
   then help with what you can (deloading, substitutions).

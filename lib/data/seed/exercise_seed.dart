@@ -1,4 +1,6 @@
 import '../models/exercise.dart';
+import 'gear_exercise_seed.dart';
+import 'home_exercise_seed.dart';
 
 /// Starter movement library. MET values follow the Compendium of Physical
 /// Activities (resistance training ~3.5-6.0, vigorous cardio 7-11).
@@ -22,6 +24,7 @@ abstract final class ExerciseSeed {
       group: MuscleGroup.chest,
       equipment: Equipment.dumbbell,
       met: 4.5,
+      needs: Gear.gym,
       cues: ['30-45 degree bench', 'Elbows at 45 degrees'],
     ),
     Exercise(
@@ -54,6 +57,7 @@ abstract final class ExerciseSeed {
       group: MuscleGroup.back,
       equipment: Equipment.bodyweight,
       met: 5.0,
+      needs: Gear.pullupBar,
     ),
     Exercise(
       id: 'barbell_row',
@@ -190,6 +194,7 @@ abstract final class ExerciseSeed {
       group: MuscleGroup.core,
       equipment: Equipment.bodyweight,
       met: 4.0,
+      needs: Gear.pullupBar,
     ),
     Exercise(
       id: 'cable_crunch',
@@ -230,6 +235,7 @@ abstract final class ExerciseSeed {
       group: MuscleGroup.cardio,
       equipment: Equipment.none,
       met: 11.0,
+      needs: Gear.jumpRope,
       isCardio: true,
     ),
     Exercise(
@@ -256,6 +262,12 @@ abstract final class ExerciseSeed {
       equipment: Equipment.kettlebell,
       met: 7.0,
     ),
+
+    // ---- Home pack (no equipment) ----
+    ...HomeExerciseSeed.exercises,
+
+    // ---- Dumbbell, band, kettlebell and pull-up bar basics ----
+    ...GearExerciseSeed.exercises,
   ];
 
   static Exercise? byId(String id) => all.where((e) => e.id == id).firstOrNull;

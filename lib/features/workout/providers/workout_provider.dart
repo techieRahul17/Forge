@@ -26,11 +26,12 @@ class RoutineNotifier extends StateNotifier<List<Routine>> {
 
   Future<void> addAll(List<Routine> routines) => _commit([...state, ...routines]);
 
-  Future<void> replace(Routine routine) =>
-      _commit([for (final r in state) if (r.id == routine.id) routine else r]);
+  Future<void> replace(Routine routine) => _commit([
+    for (final r in state)
+      if (r.id == routine.id) routine else r,
+  ]);
 
-  Future<void> remove(String id) =>
-      _commit(state.where((r) => r.id != id).toList());
+  Future<void> remove(String id) => _commit(state.where((r) => r.id != id).toList());
 
   Future<Routine> createBlank(String name) async {
     final routine = Routine(
@@ -73,8 +74,7 @@ class SessionNotifier extends StateNotifier<List<WorkoutSession>> {
   }
 }
 
-final sessionsProvider =
-    StateNotifierProvider<SessionNotifier, List<WorkoutSession>>(
+final sessionsProvider = StateNotifierProvider<SessionNotifier, List<WorkoutSession>>(
   (ref) => SessionNotifier(ref.watch(workoutRepositoryProvider)),
 );
 
@@ -90,9 +90,7 @@ final lastSessionProvider = Provider<WorkoutSession?>((ref) {
 
 final trainedTodayProvider = Provider<bool>((ref) {
   final today = Dates.today();
-  return ref
-      .watch(sessionsProvider)
-      .any((s) => s.isFinished && s.startedAt.dayKey == today);
+  return ref.watch(sessionsProvider).any((s) => s.isFinished && s.startedAt.dayKey == today);
 });
 
 /// Daily volume for the progress chart, oldest first.
@@ -135,24 +133,22 @@ class ActiveWorkoutNotifier extends StateNotifier<WorkoutSession?> {
           ExerciseLog(
             exerciseId: re.exerciseId,
             durationMin: re.durationMin,
-            sets: List.generate(
-              re.sets,
-              (_) => SetLog(reps: re.reps, weightKg: re.weightKg),
-            ),
+            sets: List.generate(re.sets, (_) => SetLog(reps: re.reps, weightKg: re.weightKg)),
           ),
       ],
     );
     await _persist(session);
   }
 
-  Future<void> startEmpty(String title) =>
-      _persist(WorkoutSession(
-        id: const Uuid().v4(),
-        routineId: '',
-        title: title,
-        startedAt: DateTime.now(),
-        logs: [],
-      ));
+  Future<void> startEmpty(String title) => _persist(
+    WorkoutSession(
+      id: const Uuid().v4(),
+      routineId: '',
+      title: title,
+      startedAt: DateTime.now(),
+      logs: [],
+    ),
+  );
 
   Future<void> _persist(WorkoutSession session) async {
     session.caloriesBurned = CalorieMath.forSession(session, _bodyWeight);
@@ -239,8 +235,7 @@ class ActiveWorkoutNotifier extends StateNotifier<WorkoutSession?> {
   }
 }
 
-final activeWorkoutProvider =
-    StateNotifierProvider<ActiveWorkoutNotifier, WorkoutSession?>(
+final activeWorkoutProvider = StateNotifierProvider<ActiveWorkoutNotifier, WorkoutSession?>(
   (ref) => ActiveWorkoutNotifier(ref, ref.watch(workoutRepositoryProvider)),
 );
 
@@ -257,8 +252,7 @@ final activeResolvedProvider = Provider<List<ResolvedExerciseLog>>((ref) {
 });
 
 /// PRs set by a given session, for the celebration screen.
-final sessionPrsProvider =
-    Provider.family<List<PersonalRecord>, WorkoutSession>((ref, session) {
+final sessionPrsProvider = Provider.family<List<PersonalRecord>, WorkoutSession>((ref, session) {
   final repo = ref.watch(workoutRepositoryProvider);
   return repo.personalRecordsIn(session, ref.watch(sessionsProvider));
 });
@@ -267,7 +261,48 @@ final sessionPrsProvider =
 
 final exerciseSearchProvider =
     Provider.family<List<Exercise>, ({String query, MuscleGroup? group})>(
-  (ref, args) => ref
-      .watch(workoutRepositoryProvider)
-      .searchExercises(args.query, group: args.group),
-);
+      (ref, args) =>
+          ref.watch(workoutRepositoryProvider).searchExercises(args.query, group: args.group),
+    );
+
+/// Your track record on one exercise, for its guide page.
+typedef ExerciseHistory = ({
+  int sessions,
+  double bestWeightKg,
+  int bestReps,
+  double best1RM,
+  DateTime? lastDone,
+});
+
+final exerciseHistoryProvider = Provider.family<ExerciseHistory, String>((ref, id) {
+  var sessions = 0;
+  var bestW = 0.0, best1 = 0.0;
+  var bestReps = 0;
+  DateTime? last;
+  for (final s in ref.watch(sessionsProvider)) {
+    if (!s.isFinished) continue;
+    var hit = false;
+    for (final log in s.logs.where((l) => l.exerciseId == id)) {
+      for (final set in log.sets.where((x) => x.done)) {
+        hit = true;
+        if (set.weightKg > bestW || (set.weightKg == bestW && set.reps > bestReps)) {
+          bestW = set.weightKg;
+          bestReps = set.reps;
+        }
+        if (set.estimated1RM > best1) best1 = set.estimated1RM;
+      }
+      if (log.durationMin > 0) hit = true;
+    }
+    if (hit) {
+      sessions++;
+      if (last == null || s.startedAt.isAfter(last)) last = s.startedAt;
+    }
+  }
+  return (
+    sessions: sessions,
+    bestWeightKg: bestW,
+    bestReps: bestReps,
+    best1RM: best1,
+    lastDone: last,
+  );
+});

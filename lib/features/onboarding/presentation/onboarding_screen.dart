@@ -14,15 +14,20 @@ import '../../../core/widgets/gd_button.dart';
 import '../../../core/widgets/gd_card.dart';
 import '../../../core/widgets/gd_stats.dart';
 import '../../../data/models/avatar.dart';
+import '../../../data/models/exercise.dart';
 import '../../../data/models/user_profile.dart';
 import '../../../data/models/workout.dart';
 import '../../../data/seed/routine_seed.dart';
 import '../../../services/avatar/avatar_view.dart';
+import '../../../services/training/routine_adapter.dart';
+import '../../auth/providers/auth_provider.dart';
 import '../../profile/providers/profile_provider.dart';
 import '../../progress/providers/progress_provider.dart';
+import '../../workout/presentation/gear_picker.dart';
 import '../../workout/providers/workout_provider.dart';
 
-/// Five steps: who you are, your body, your goal, your plan, your avatar.
+/// Six steps: who you are, your body, your goal, your gear, your plan, your
+/// avatar.
 ///
 /// Each step collects the minimum needed to make the next screen useful — by
 /// the end the app has calorie targets, a training split and a figure to show.
@@ -48,7 +53,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   String _pack = 'Push / Pull / Legs';
   bool _saving = false;
 
-  static const _steps = 5;
+  Set<Gear> _gear = {Gear.gym};
+
+  static const _steps = 6;
+
+  @override
+  void initState() {
+    super.initState();
+    // Prefill from the signed-in account so a Google user does not retype the
+    // name Google already told us.
+    final account = ref.read(authProvider);
+    if (account != null && !account.isGuest) _name.text = account.name;
+  }
 
   @override
   void dispose() {
@@ -58,9 +74,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   bool get _canAdvance => switch (_index) {
-        0 => _name.text.trim().length >= 2,
-        _ => true,
-      };
+    0 => _name.text.trim().length >= 2,
+    _ => true,
+  };
 
   void _next() {
     if (_index == _steps - 1) {
@@ -69,15 +85,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
     FocusScope.of(context).unfocus();
     setState(() => _index++);
-    _page.animateToPage(_index,
-        duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic);
+    _page.animateToPage(
+      _index,
+      duration: const Duration(milliseconds: 420),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   void _back() {
     if (_index == 0) return;
     setState(() => _index--);
-    _page.animateToPage(_index,
-        duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
+    _page.animateToPage(
+      _index,
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   /// Builds the profile, seeds routines and the first weigh-in, and asks for
@@ -85,7 +107,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Future<void> _finish() async {
     setState(() => _saving = true);
 
-    await ref.read(profileProvider.notifier).create(
+    await ref
+        .read(profileProvider.notifier)
+        .create(
           name: _name.text,
           sex: _sex,
           age: _age,
@@ -94,27 +118,30 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           bodyFatPct: _bodyFat,
           goal: _goal,
           activity: _activity,
+          gear: _gear,
         );
 
-    // Give each seeded routine a fresh id so editing one never mutates a template.
+    // Give each seeded routine a fresh id so editing one never mutates a template,
+    // and swap out anything that needs gear they don't have.
     final templates = RoutineSeed.packs[_pack] ?? RoutineSeed.pushPullLegs;
     await ref.read(routinesProvider.notifier).addAll([
       for (final r in templates)
         Routine(
           id: const Uuid().v4(),
           name: r.name,
-          exercises: r.exercises,
+          exercises: RoutineAdapter.adapt(r.exercises, _gear).exercises,
           weekdays: r.weekdays,
           accentIndex: r.accentIndex,
           note: r.note,
         ),
     ]);
 
-    await ref.read(bodyLogsProvider.notifier).record(
-          weightKg: _weight,
-          bodyFatPct: _bodyFat,
-          note: 'Starting point',
-        );
+    await ref
+        .read(bodyLogsProvider.notifier)
+        .record(weightKg: _weight, bodyFatPct: _bodyFat, note: 'Starting point');
+
+    // Keep the account label in step if they renamed themselves here.
+    await ref.read(authProvider.notifier).rename(_name.text);
 
     await ref.read(notificationServiceProvider).requestPermission();
     await ref.read(profileProvider.notifier).finishOnboarding();
@@ -152,8 +179,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   Gap.w16,
                   SizedBox(
                     width: 40,
-                    child: Text('${_index + 1}/$_steps',
-                        style: AppType.overline(), textAlign: TextAlign.end),
+                    child: Text(
+                      '${_index + 1}/$_steps',
+                      style: AppType.overline(),
+                      textAlign: TextAlign.end,
+                    ),
                   ),
                 ],
               ),
@@ -185,7 +215,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     onGoal: (g) => setState(() => _goal = g),
                     onActivity: (a) => setState(() => _activity = a),
                   ),
-                  _PlanStep(pack: _pack, onPack: (p) => setState(() => _pack = p)),
+                  _StepScaffold(
+                    title: 'What do you\nhave?',
+                    subtitle: 'Your plan and exercise library adapt to it. Change it any time.',
+                    children: [
+                      GearChoices(gear: _gear, onChanged: (g) => setState(() => _gear = g)),
+                    ],
+                  ),
+                  _PlanStep(gear: _gear, pack: _pack, onPack: (p) => setState(() => _pack = p)),
                   _AvatarStep(profile: _draft),
                 ],
               ),
@@ -208,16 +245,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   /// Live preview profile — lets the last step show real targets before save.
   UserProfile get _draft => UserProfile(
-        id: 'draft',
-        name: _name.text.trim().isEmpty ? 'Athlete' : _name.text.trim(),
-        sex: _sex,
-        age: _age,
-        heightCm: _height,
-        weightKg: _weight,
-        bodyFatPct: _bodyFat,
-        goal: _goal,
-        activity: _activity,
-      );
+    id: 'draft',
+    name: _name.text.trim().isEmpty ? 'Athlete' : _name.text.trim(),
+    sex: _sex,
+    age: _age,
+    heightCm: _height,
+    weightKg: _weight,
+    bodyFatPct: _bodyFat,
+    goal: _goal,
+    activity: _activity,
+  );
 }
 
 // ------------------------------------------------------------------ steps
@@ -234,14 +271,15 @@ class _StepScaffold extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.xl, Gap.xl, Gap.xl),
       children: [
-        Text(title, style: Theme.of(context).textTheme.displaySmall)
-            .animate()
-            .fadeIn(duration: 350.ms)
-            .slideY(begin: 0.15, end: 0),
+        Text(
+          title,
+          style: Theme.of(context).textTheme.displaySmall,
+        ).animate().fadeIn(duration: 350.ms).slideY(begin: 0.15, end: 0),
         Gap.h8,
-        Text(subtitle, style: Theme.of(context).textTheme.bodyMedium)
-            .animate(delay: 80.ms)
-            .fadeIn(duration: 350.ms),
+        Text(
+          subtitle,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ).animate(delay: 80.ms).fadeIn(duration: 350.ms),
         Gap.h32,
         ...children,
       ],
@@ -446,8 +484,9 @@ class _GoalStep extends StatelessWidget {
 }
 
 class _PlanStep extends StatelessWidget {
-  const _PlanStep({required this.pack, required this.onPack});
+  const _PlanStep({required this.gear, required this.pack, required this.onPack});
 
+  final Set<Gear> gear;
   final String pack;
   final ValueChanged<String> onPack;
 
@@ -455,12 +494,15 @@ class _PlanStep extends StatelessWidget {
   Widget build(BuildContext context) {
     return _StepScaffold(
       title: 'Pick a starting\nplan',
-      subtitle: 'Every routine is editable. Nothing here is locked in.',
+      subtitle: gear.hasGym
+          ? 'Every routine is editable. Nothing here is locked in.'
+          : 'Moves are swapped to fit your gear: ${gear.summary}. Every routine is editable.',
       children: [
         for (final entry in RoutineSeed.packs.entries) ...[
           _ChoiceCard(
             title: entry.key,
-            subtitle: '${entry.value.length} routines · '
+            subtitle:
+                '${entry.value.length} routines · '
                 '${entry.value.fold(0, (s, r) => s + r.weekdays.length)} days/week',
             icon: Icons.calendar_month_rounded,
             selected: pack == entry.key,
@@ -596,12 +638,7 @@ class _SliderRow extends StatelessWidget {
             Text(display, style: AppType.metric(20, c: AppColors.voltInk)),
           ],
         ),
-        Slider(
-          value: value.clamp(min, max),
-          min: min,
-          max: max,
-          onChanged: onChanged,
-        ),
+        Slider(value: value.clamp(min, max), min: min, max: max, onChanged: onChanged),
       ],
     );
   }
@@ -638,8 +675,11 @@ class _ChoicePill extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: AppType.body(13.5,
-              w: FontWeight.w600, c: selected ? AppColors.volt : AppColors.textMid),
+          style: AppType.body(
+            13.5,
+            w: FontWeight.w600,
+            c: selected ? AppColors.volt : AppColors.textMid,
+          ),
         ),
       ),
     );

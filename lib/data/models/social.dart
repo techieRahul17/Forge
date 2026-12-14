@@ -9,20 +9,20 @@ enum ChallengeMetric { volumeKg, calories, workouts, steps, protein }
 
 extension ChallengeMetricX on ChallengeMetric {
   String get label => switch (this) {
-        ChallengeMetric.volumeKg => 'Total weight lifted',
-        ChallengeMetric.calories => 'Calories burned',
-        ChallengeMetric.workouts => 'Workouts completed',
-        ChallengeMetric.steps => 'Steps',
-        ChallengeMetric.protein => 'Protein hit',
-      };
+    ChallengeMetric.volumeKg => 'Total weight lifted',
+    ChallengeMetric.calories => 'Calories burned',
+    ChallengeMetric.workouts => 'Workouts completed',
+    ChallengeMetric.steps => 'Steps',
+    ChallengeMetric.protein => 'Protein hit',
+  };
 
   String get unit => switch (this) {
-        ChallengeMetric.volumeKg => 'kg',
-        ChallengeMetric.calories => 'kcal',
-        ChallengeMetric.workouts => 'sessions',
-        ChallengeMetric.steps => 'steps',
-        ChallengeMetric.protein => 'days',
-      };
+    ChallengeMetric.volumeKg => 'kg',
+    ChallengeMetric.calories => 'kcal',
+    ChallengeMetric.workouts => 'sessions',
+    ChallengeMetric.steps => 'steps',
+    ChallengeMetric.protein => 'days',
+  };
 }
 
 class ArenaMember {
@@ -43,31 +43,31 @@ class ArenaMember {
   final int streak;
 
   ArenaMember copyWith({double? score}) => ArenaMember(
-        id: id,
-        name: name,
-        score: score ?? this.score,
-        avatarSeed: avatarSeed,
-        isMe: isMe,
-        streak: streak,
-      );
+    id: id,
+    name: name,
+    score: score ?? this.score,
+    avatarSeed: avatarSeed,
+    isMe: isMe,
+    streak: streak,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'score': score,
-        'avatarSeed': avatarSeed,
-        'isMe': isMe,
-        'streak': streak,
-      };
+    'id': id,
+    'name': name,
+    'score': score,
+    'avatarSeed': avatarSeed,
+    'isMe': isMe,
+    'streak': streak,
+  };
 
   factory ArenaMember.fromJson(Map<dynamic, dynamic> j) => ArenaMember(
-        id: j['id'] as String,
-        name: j['name'] as String,
-        score: (j['score'] as num).toDouble(),
-        avatarSeed: (j['avatarSeed'] as num?)?.toInt() ?? 0,
-        isMe: j['isMe'] as bool? ?? false,
-        streak: (j['streak'] as num?)?.toInt() ?? 0,
-      );
+    id: j['id'] as String,
+    name: j['name'] as String,
+    score: (j['score'] as num).toDouble(),
+    avatarSeed: (j['avatarSeed'] as num?)?.toInt() ?? 0,
+    isMe: j['isMe'] as bool? ?? false,
+    streak: (j['streak'] as num?)?.toInt() ?? 0,
+  );
 }
 
 /// A competition room. Members are ranked by [metric] over the window between
@@ -122,43 +122,43 @@ class Challenge {
   }
 
   Challenge copyWith({List<ArenaMember>? members}) => Challenge(
-        id: id,
-        title: title,
-        metric: metric,
-        startsAt: startsAt,
-        endsAt: endsAt,
-        members: members ?? this.members,
-        goal: goal,
-        joinCode: joinCode,
-        accentIndex: accentIndex,
-        description: description,
-      );
+    id: id,
+    title: title,
+    metric: metric,
+    startsAt: startsAt,
+    endsAt: endsAt,
+    members: members ?? this.members,
+    goal: goal,
+    joinCode: joinCode,
+    accentIndex: accentIndex,
+    description: description,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'metric': metric.name,
-        'startsAt': startsAt.toIso8601String(),
-        'endsAt': endsAt.toIso8601String(),
-        'members': members.map((m) => m.toJson()).toList(),
-        'goal': goal,
-        'joinCode': joinCode,
-        'accentIndex': accentIndex,
-        'description': description,
-      };
+    'id': id,
+    'title': title,
+    'metric': metric.name,
+    'startsAt': startsAt.toIso8601String(),
+    'endsAt': endsAt.toIso8601String(),
+    'members': members.map((m) => m.toJson()).toList(),
+    'goal': goal,
+    'joinCode': joinCode,
+    'accentIndex': accentIndex,
+    'description': description,
+  };
 
   factory Challenge.fromJson(Map<dynamic, dynamic> j) => Challenge(
-        id: j['id'] as String,
-        title: j['title'] as String,
-        metric: ChallengeMetric.values.byName(j['metric'] as String),
-        startsAt: DateTime.parse(j['startsAt'] as String),
-        endsAt: DateTime.parse(j['endsAt'] as String),
-        members: (j['members'] as List).map((m) => ArenaMember.fromJson(m as Map)).toList(),
-        goal: (j['goal'] as num?)?.toDouble() ?? 0,
-        joinCode: j['joinCode'] as String? ?? '',
-        accentIndex: (j['accentIndex'] as num?)?.toInt() ?? 0,
-        description: j['description'] as String? ?? '',
-      );
+    id: j['id'] as String,
+    title: j['title'] as String,
+    metric: ChallengeMetric.values.byName(j['metric'] as String),
+    startsAt: DateTime.parse(j['startsAt'] as String),
+    endsAt: DateTime.parse(j['endsAt'] as String),
+    members: (j['members'] as List).map((m) => ArenaMember.fromJson(m as Map)).toList(),
+    goal: (j['goal'] as num?)?.toDouble() ?? 0,
+    joinCode: j['joinCode'] as String? ?? '',
+    accentIndex: (j['accentIndex'] as num?)?.toInt() ?? 0,
+    description: j['description'] as String? ?? '',
+  );
 }
 
 enum StoryKind { workout, meal, pr, weighIn, text }
@@ -199,52 +199,52 @@ class Story {
   bool get isExpired => DateTime.now().difference(createdAt).inHours >= 24;
 
   Story copyWith({bool? viewed, int? reactions}) => Story(
-        id: id,
-        authorId: authorId,
-        authorName: authorName,
-        kind: kind,
-        createdAt: createdAt,
-        headline: headline,
-        stat: stat,
-        statLabel: statLabel,
-        body: body,
-        accentIndex: accentIndex,
-        reactions: reactions ?? this.reactions,
-        viewed: viewed ?? this.viewed,
-        avatarSeed: avatarSeed,
-      );
+    id: id,
+    authorId: authorId,
+    authorName: authorName,
+    kind: kind,
+    createdAt: createdAt,
+    headline: headline,
+    stat: stat,
+    statLabel: statLabel,
+    body: body,
+    accentIndex: accentIndex,
+    reactions: reactions ?? this.reactions,
+    viewed: viewed ?? this.viewed,
+    avatarSeed: avatarSeed,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'authorId': authorId,
-        'authorName': authorName,
-        'kind': kind.name,
-        'createdAt': createdAt.toIso8601String(),
-        'headline': headline,
-        'stat': stat,
-        'statLabel': statLabel,
-        'body': body,
-        'accentIndex': accentIndex,
-        'reactions': reactions,
-        'viewed': viewed,
-        'avatarSeed': avatarSeed,
-      };
+    'id': id,
+    'authorId': authorId,
+    'authorName': authorName,
+    'kind': kind.name,
+    'createdAt': createdAt.toIso8601String(),
+    'headline': headline,
+    'stat': stat,
+    'statLabel': statLabel,
+    'body': body,
+    'accentIndex': accentIndex,
+    'reactions': reactions,
+    'viewed': viewed,
+    'avatarSeed': avatarSeed,
+  };
 
   factory Story.fromJson(Map<dynamic, dynamic> j) => Story(
-        id: j['id'] as String,
-        authorId: j['authorId'] as String,
-        authorName: j['authorName'] as String,
-        kind: StoryKind.values.byName(j['kind'] as String),
-        createdAt: DateTime.parse(j['createdAt'] as String),
-        headline: j['headline'] as String? ?? '',
-        stat: j['stat'] as String? ?? '',
-        statLabel: j['statLabel'] as String? ?? '',
-        body: j['body'] as String? ?? '',
-        accentIndex: (j['accentIndex'] as num?)?.toInt() ?? 0,
-        reactions: (j['reactions'] as num?)?.toInt() ?? 0,
-        viewed: j['viewed'] as bool? ?? false,
-        avatarSeed: (j['avatarSeed'] as num?)?.toInt() ?? 0,
-      );
+    id: j['id'] as String,
+    authorId: j['authorId'] as String,
+    authorName: j['authorName'] as String,
+    kind: StoryKind.values.byName(j['kind'] as String),
+    createdAt: DateTime.parse(j['createdAt'] as String),
+    headline: j['headline'] as String? ?? '',
+    stat: j['stat'] as String? ?? '',
+    statLabel: j['statLabel'] as String? ?? '',
+    body: j['body'] as String? ?? '',
+    accentIndex: (j['accentIndex'] as num?)?.toInt() ?? 0,
+    reactions: (j['reactions'] as num?)?.toInt() ?? 0,
+    viewed: j['viewed'] as bool? ?? false,
+    avatarSeed: (j['avatarSeed'] as num?)?.toInt() ?? 0,
+  );
 }
 
 /// A private 1:1 conversation.
@@ -267,28 +267,28 @@ class ChatThread {
   int get unread => messages.where((m) => !m.mine && !m.read).length;
 
   ChatThread copyWith({List<ChatMessage>? messages}) => ChatThread(
-        id: id,
-        peerName: peerName,
-        messages: messages ?? this.messages,
-        peerAvatarSeed: peerAvatarSeed,
-        online: online,
-      );
+    id: id,
+    peerName: peerName,
+    messages: messages ?? this.messages,
+    peerAvatarSeed: peerAvatarSeed,
+    online: online,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'peerName': peerName,
-        'messages': messages.map((m) => m.toJson()).toList(),
-        'peerAvatarSeed': peerAvatarSeed,
-        'online': online,
-      };
+    'id': id,
+    'peerName': peerName,
+    'messages': messages.map((m) => m.toJson()).toList(),
+    'peerAvatarSeed': peerAvatarSeed,
+    'online': online,
+  };
 
   factory ChatThread.fromJson(Map<dynamic, dynamic> j) => ChatThread(
-        id: j['id'] as String,
-        peerName: j['peerName'] as String,
-        messages: (j['messages'] as List).map((m) => ChatMessage.fromJson(m as Map)).toList(),
-        peerAvatarSeed: (j['peerAvatarSeed'] as num?)?.toInt() ?? 0,
-        online: j['online'] as bool? ?? false,
-      );
+    id: j['id'] as String,
+    peerName: j['peerName'] as String,
+    messages: (j['messages'] as List).map((m) => ChatMessage.fromJson(m as Map)).toList(),
+    peerAvatarSeed: (j['peerAvatarSeed'] as num?)?.toInt() ?? 0,
+    online: j['online'] as bool? ?? false,
+  );
 }
 
 class ChatMessage {
@@ -299,6 +299,8 @@ class ChatMessage {
     required this.sentAt,
     this.read = true,
     this.attachedStat,
+    this.reaction,
+    this.replyToStory,
   });
 
   final String id;
@@ -310,21 +312,43 @@ class ChatMessage {
   /// Optional workout/diet card shared into the chat, e.g. "Push Day • 8,420 kg".
   final String? attachedStat;
 
+  /// A single emoji stuck to the bubble, the way a DM reaction works.
+  final String? reaction;
+
+  /// Headline of the story this message replies to, so the bubble can show the
+  /// "replied to your story" context instead of arriving with no reference.
+  final String? replyToStory;
+
+  ChatMessage copyWith({String? reaction, bool clearReaction = false, bool? read}) => ChatMessage(
+    id: id,
+    text: text,
+    mine: mine,
+    sentAt: sentAt,
+    read: read ?? this.read,
+    attachedStat: attachedStat,
+    reaction: clearReaction ? null : (reaction ?? this.reaction),
+    replyToStory: replyToStory,
+  );
+
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'text': text,
-        'mine': mine,
-        'sentAt': sentAt.toIso8601String(),
-        'read': read,
-        'attachedStat': attachedStat,
-      };
+    'id': id,
+    'text': text,
+    'mine': mine,
+    'sentAt': sentAt.toIso8601String(),
+    'read': read,
+    'attachedStat': attachedStat,
+    'reaction': reaction,
+    'replyToStory': replyToStory,
+  };
 
   factory ChatMessage.fromJson(Map<dynamic, dynamic> j) => ChatMessage(
-        id: j['id'] as String,
-        text: j['text'] as String,
-        mine: j['mine'] as bool? ?? false,
-        sentAt: DateTime.parse(j['sentAt'] as String),
-        read: j['read'] as bool? ?? true,
-        attachedStat: j['attachedStat'] as String?,
-      );
+    id: j['id'] as String,
+    text: j['text'] as String,
+    mine: j['mine'] as bool? ?? false,
+    sentAt: DateTime.parse(j['sentAt'] as String),
+    read: j['read'] as bool? ?? true,
+    attachedStat: j['attachedStat'] as String?,
+    reaction: j['reaction'] as String?,
+    replyToStory: j['replyToStory'] as String?,
+  );
 }

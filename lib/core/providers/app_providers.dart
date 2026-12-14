@@ -1,9 +1,10 @@
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../utils/env.dart';
 import '../../data/repositories/diet_repository.dart';
 import '../../data/repositories/local_store.dart';
 import '../../data/repositories/profile_repository.dart';
+import '../../data/repositories/friends_repository.dart';
 import '../../data/repositories/progress_repository.dart';
 import '../../data/repositories/rewards_repository.dart';
 import '../../data/repositories/social_repository.dart';
@@ -21,23 +22,29 @@ final localStoreProvider = Provider<LocalStore>(
   (ref) => throw UnimplementedError('Override localStoreProvider in main().'),
 );
 
-final profileRepositoryProvider =
-    Provider((ref) => ProfileRepository(ref.watch(localStoreProvider)));
+final profileRepositoryProvider = Provider(
+  (ref) => ProfileRepository(ref.watch(localStoreProvider)),
+);
 
-final workoutRepositoryProvider =
-    Provider((ref) => WorkoutRepository(ref.watch(localStoreProvider)));
+final workoutRepositoryProvider = Provider(
+  (ref) => WorkoutRepository(ref.watch(localStoreProvider)),
+);
 
-final dietRepositoryProvider =
-    Provider((ref) => DietRepository(ref.watch(localStoreProvider)));
+final dietRepositoryProvider = Provider((ref) => DietRepository(ref.watch(localStoreProvider)));
 
-final progressRepositoryProvider =
-    Provider((ref) => ProgressRepository(ref.watch(localStoreProvider)));
+final progressRepositoryProvider = Provider(
+  (ref) => ProgressRepository(ref.watch(localStoreProvider)),
+);
 
-final socialRepositoryProvider =
-    Provider((ref) => SocialRepository(ref.watch(localStoreProvider)));
+final socialRepositoryProvider = Provider((ref) => SocialRepository(ref.watch(localStoreProvider)));
 
-final rewardsRepositoryProvider =
-    Provider((ref) => RewardsRepository(ref.watch(localStoreProvider)));
+final rewardsRepositoryProvider = Provider(
+  (ref) => RewardsRepository(ref.watch(localStoreProvider)),
+);
+
+final friendsRepositoryProvider = Provider(
+  (ref) => FriendsRepository(ref.watch(localStoreProvider)),
+);
 
 final notificationServiceProvider = Provider((ref) => NotificationService.instance);
 
@@ -47,12 +54,12 @@ final notificationServiceProvider = Provider((ref) => NotificationService.instan
 /// takes over so every AI surface still works. Override this provider in tests
 /// with a fake to keep them hermetic.
 final aiClientProvider = Provider<AiClient>((ref) {
-  final key = dotenv.maybeGet('ANTHROPIC_API_KEY') ?? '';
-  if (key.isEmpty) return const OfflineCoach();
+  final key = Env.get('ANTHROPIC_API_KEY');
+  if (key == null) return const OfflineCoach();
 
   final client = AnthropicClient(
     apiKey: key,
-    model: dotenv.maybeGet('ANTHROPIC_MODEL') ?? AnthropicClient.defaultModel,
+    model: Env.getOr('ANTHROPIC_MODEL', AnthropicClient.defaultModel),
   );
   ref.onDispose(client.dispose);
   return client;

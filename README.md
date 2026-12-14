@@ -123,6 +123,35 @@ flutter run
 > **No API key?** No problem. The `AiClient` seam falls back to an offline rule
 > engine, so every AI surface in the app still works — just deterministically.
 
+### Google Sign-In setup
+
+Sign-in is **optional**. Out of the box the app offers a local account and works
+completely — everything is stored on-device anyway, so an account buys you a
+name and a photo, not access. To enable the Google button:
+
+1. Create a project in the [Google Cloud Console](https://console.cloud.google.com/)
+   and enable the **Google Identity** APIs.
+2. Configure the **OAuth consent screen** (External is fine for testing; add
+   your own address under *Test users*).
+3. Create **two** OAuth 2.0 client IDs under *Credentials*:
+   - **Android** — package name `com.example.gymdiet` (check
+     `android/app/build.gradle.kts`) plus your signing SHA-1:
+     ```bash
+     keytool -list -v -alias androiddebugkey \
+       -keystore ~/.android/debug.keystore -storepass android -keypass android
+     ```
+   - **Web** — no redirect URIs needed. This is the one Android's Credential
+     Manager actually asks for, which is the step most people miss.
+4. Put the **Web** client ID in `.env`:
+   ```
+   GOOGLE_SERVER_CLIENT_ID=1234567890-abcdef.apps.googleusercontent.com
+   ```
+5. Rebuild. The sign-in screen swaps the "not configured" note for the Google
+   button automatically.
+
+> Ship a release build and you need the **release** SHA-1 registered too, or
+> sign-in works in debug and silently fails for your users.
+
 ### Quality gates
 
 ```bash
