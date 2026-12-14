@@ -42,6 +42,13 @@ Tick them off as they ship.
 - [x] Plans adapt: starter plans are fitted to your gear, and saved routines offer swaps with a preview, undo, or "save a copy"
 - [x] The AI coach is told what equipment you have
 
+## ✅ Shipped — coach, home programs, devices, body avatar (Dec 2026)
+
+- [x] AI coach rebuilt: answers from your own numbers, buttons that start things, works without a key
+- [x] H4: 26 home workouts and 6 multi-week plans, filtered by time, noise, focus and gear
+- [x] Bluetooth heart-rate sensors, Apple Health and Health Connect (still to be tried on real devices)
+- [x] Avatar drawn from real measurements, with a timeline to your goal, trained muscles and private photos
+
 ## ✅ Shipped — H3 follow-along player and new look (Dec 2026)
 
 - [x] Full-screen guided session you can read from the floor: the whole screen is lime for get ready, black for work, pink for rest
@@ -53,6 +60,29 @@ Tick them off as they ship.
 - [x] Starting a routine no longer silently overwrites one that is already running
 - [x] New look: pure black, lime and pink, Barlow Condensed headlines, no gradients or glows, redrawn launcher icon
 
+### Activity tracking (shipped)
+
+- [x] Run, walk, hike, ride, treadmill and indoor ride, with an optional distance or time goal
+- [x] Live map, distance, pace or speed, climb, calories and heart rate; lime, black and pink show ready, moving and paused
+- [x] GPS cleaning: standing still adds nothing, wild readings are dropped, short signal gaps are bridged
+- [x] Spoken update each kilometre, at halfway and at the goal
+- [x] Saved as you go: a crash or a closed app brings the outing back, paused
+- [x] Summary with route, kilometre splits, a pace chart linked to the map, and records
+- [x] Counts towards streak, calories, avatar, coach and Apple Health / Health Connect
+- [ ] Field test on real phones with the screen off
+- [ ] Import and export GPX; Strava account sync (needs a Strava API app and a small server for its secret)
+- [ ] Own map tile provider before release (openstreetmap.org is for light use only)
+
+### One game, one set of rules (shipped)
+
+- [x] One rank everywhere: the arena ladder. The avatar's old Rookie/Grinder titles are gone from the screens; they only pick its gear now
+- [x] One hexagon medal, one progress bar, one leaderboard row and one celebration, shared by arenas, badges and rooms
+- [x] Four metals for both arenas and badges: iron, steel, ember, forged
+- [x] Arena tab as the front page: rank, badges, cheats, then rooms
+- [x] Trophies earned shown after every workout and outing; distance earns trophies and has three badges
+- [x] Rooms score only what is logged while they are open, offer targets that fit what they measure, and can be scored on distance
+- [ ] Rooms across phones. They live on one device today, so a code only works on the phone that made it
+
 ## 🏠 Next big track — Home Workouts (no gym needed)
 
 Reuses the demo engine and muscle map, so each new movement only needs poses and copy.
@@ -62,8 +92,8 @@ Reuses the demo engine and muscle map, so each new movement only needs poses and
 | ~~H1~~ ✅ | **Home exercise pack (40+ moves)** | Squats, lunges, glute bridges, pike push-ups, diamond push-ups, dips on a chair, supermans, mountain climbers, jumping jacks, high knees, wall sit, side plank, dead bug, bird dog, Bulgarian split squats on the sofa, all with demos | M |
 | ~~H2~~ ✅ | **Equipment filter** | "What do you have?": nothing / dumbbells / resistance band / pull-up bar / kettlebell. Plans and the library adapt to the answer | S |
 | ~~H3~~ ✅ | **Follow-along player** | Full-screen guided session: big demo, countdown ring, rep or second counter, voice cues ("3… 2… 1… go"), "next up" preview, auto rest | M |
-| H4 | **Ready-made home programs** | 7-minute HIIT, 20-min full body, Core Crusher, Desk-worker mobility, 4-week beginner bodyweight plan, Tabata | S |
-| H5 | **Workout builder by time and space** | Pick 10/20/30 min, quiet mode (no jumping, for flats), small-space mode; FORGE builds a balanced session | M |
+| ~~H4~~ ✅ | **Ready-made home programs** | 7-minute HIIT, 20-min full body, Core Crusher, Desk-worker mobility, 4-week beginner bodyweight plan, Tabata | S |
+| ~~H5~~ ✅ | **Workout builder by time and space** | Pick 10 to 45 min, a focus, quiet mode (no jumping, for flats) and small-space mode; FORGE builds a balanced session from your gear, goes lighter on sore muscles, and lets you swap any move | M |
 | H6 | **Bodyweight progressions** | Skill ladders: knee push-up → push-up → decline → archer → one-arm. Unlock the next step when you hit the rep target | M |
 | H7 | **Rep counting with the camera** | Pose estimation on the device counts push-ups and squats and flags shallow reps (pairs with AI Form Check, #9) | L |
 | H8 | **Resistance band loads** | Log bands by colour/tension instead of kg; band-specific demos | S |
@@ -93,7 +123,7 @@ Reuses the demo engine and muscle map, so each new movement only needs poses and
 | 10 | **Meal photo → macros** | Snap your plate; the Claude vision model estimates the foods and portions, and you confirm before logging | M |
 | 11 | **Adaptive progressive overload** | The coach suggests next session's weight and reps from your RPE and recent history | M |
 | 12 | **Recovery score** | A daily 0–100 score from sleep, soreness check-in, training load (ACWR) and streak; changes the plan for the day | M |
-| 13 | **Avatar evolves with real data** | Avatar muscle groups grow with the volume you train for each muscle, not just body fat | M |
+| ~~13~~ ✅ | **Avatar evolves with real data** | Avatar muscle groups grow with the volume you train for each muscle, not just body fat | M |
 | 14 | **Muscle heatmap** | Body diagram coloured by sets per muscle this week; flags muscles you're neglecting | M |
 | 15 | **Ghost mode** | Race your own best session: a live "ahead / behind your PR" bar during the workout | S |
 | 16 | **Duo workouts** | Train live with a friend; see each other's sets in real time and finish with a shared result card | L |

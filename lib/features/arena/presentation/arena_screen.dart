@@ -2,292 +2,315 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/date_x.dart';
-import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/gd_button.dart';
 import '../../../core/widgets/gd_card.dart';
 import '../../../core/widgets/gd_stats.dart';
-import '../../../data/models/arena_tier.dart';
+import '../../../data/models/achievement.dart';
+import '../../../data/models/rewards.dart';
 import '../../../data/models/social.dart';
-import '../../../services/avatar/avatar_view.dart';
 import '../../rewards/providers/rewards_provider.dart';
 import '../providers/arena_provider.dart';
+import 'game_widgets.dart';
 import 'ladder_screen.dart';
 
-/// Competition rooms. Scores are pulled from what the user actually logged, so
-/// the leaderboard cannot be gamed from inside the app.
+/// The game's front page: your rank, what you have banked, and the rooms you
+/// compete in. Everything here is scored from what was actually logged.
 class ArenaScreen extends ConsumerWidget {
   const ArenaScreen({super.key});
-
-  static const accents = [AppColors.pink, AppColors.lime];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final challenges = ref.watch(arenaProvider);
     final live = challenges.where((c) => c.isLive).toList();
     final ended = challenges.where((c) => !c.isLive).toList();
-    final standing = ref.watch(ladderStandingProvider);
 
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          SliverAppBar(
-            pinned: true,
-            backgroundColor: AppColors.void0,
-            title: const Text('Arena'),
-            actions: [
-              GdIconButton(
-                icon: Icons.stairs_rounded,
-                tooltip: 'The ladder',
-                accent: standing.arena.accent,
-                onPressed: () => context.push(Routes.ladder),
-              ),
-              Gap.w8,
-              GdIconButton(
-                icon: Icons.group_add_rounded,
-                tooltip: 'Join with a code',
-                accent: AppColors.pink,
-                onPressed: () => _joinDialog(context, ref),
-              ),
-              Gap.w16,
-            ],
-          ),
-          // The ladder is the arena's headline: rooms come and go, the climb
-          // is permanent.
-          SliverToBoxAdapter(
-            child: GestureDetector(
-              onTap: () => context.push(Routes.ladder),
-              child: ArenaBanner(standing: standing, compact: true),
+          SliverAppBar(pinned: true, backgroundColor: AppColors.void0, title: const Text('Arena')),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, Gap.huge),
+            sliver: SliverList.list(
+              children: [
+                ArenaBanner(
+                  standing: ref.watch(ladderStandingProvider),
+                  onTap: () => context.push(Routes.ladder),
+                ),
+                Gap.h12,
+                const _Banked(),
+                Gap.h32,
+                const GdSectionHeader(
+                  title: 'Rooms',
+                  subtitle: 'Only what you log while a room is open counts',
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: GdButton(
+                        label: 'New room',
+                        icon: Icons.add_rounded,
+                        expanded: true,
+                        onPressed: () => _create(context, ref),
+                      ),
+                    ),
+                    Gap.w8,
+                    Expanded(
+                      child: GdButton(
+                        label: 'Join',
+                        icon: Icons.vpn_key_rounded,
+                        style: GdButtonStyle.secondary,
+                        expanded: true,
+                        onPressed: () =>
+                            showDialog<void>(context: context, builder: (_) => const _JoinDialog()),
+                      ),
+                    ),
+                  ],
+                ),
+                Gap.h16,
+                if (challenges.isEmpty)
+                  const GdEmptyState(
+                    icon: Icons.groups_rounded,
+                    title: 'No rooms yet',
+                    message: 'Start one and share its code, or join a friend\'s.',
+                  ),
+                if (live.isNotEmpty)
+                  ResponsiveGrid(
+                    minTileWidth: 320,
+                    children: [for (final c in live) _RoomCard(challenge: c)],
+                  ),
+                if (ended.isNotEmpty) ...[
+                  Gap.h32,
+                  const GdSectionHeader(title: 'Finished'),
+                  for (final c in ended) ...[_EndedRow(challenge: c), Gap.h8],
+                ],
+              ],
             ),
           ),
-          const SliverToBoxAdapter(child: Gap.h24),
-          if (challenges.isEmpty)
-            const SliverFillRemaining(
-              hasScrollBody: false,
-              child: GdEmptyState(
-                icon: Icons.emoji_events_rounded,
-                title: 'No rooms yet',
-                message: 'Create a challenge or join one with a code to start competing.',
-              ),
-            )
-          else
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, 100),
-              sliver: SliverList.list(
+        ],
+      ),
+    );
+  }
+
+  Future<void> _create(BuildContext context, WidgetRef ref) async {
+    final id = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useRootNavigator: true,
+      useSafeArea: true,
+      builder: (_) => const _CreateRoomSheet(),
+    );
+    if (id != null && context.mounted) context.push(Routes.arenaDetail(id));
+  }
+}
+
+/// Badges and cheats, side by side: what you have earned and what it paid.
+class _Banked extends ConsumerWidget {
+  const _Banked();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final rewards = ref.watch(rewardsProvider);
+    final next = ref.watch(achievementsProvider).where((a) => !a.unlocked).firstOrNull;
+    final cheats = [
+      for (final (kind, n) in [(CheatKind.meal, rewards.meals), (CheatKind.day, rewards.days)])
+        if (n > 0) kind.counted(n),
+    ];
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: GdCard(
+              onTap: () => context.push(Routes.rewards),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (live.isNotEmpty) ...[
-                    const GdSectionHeader(title: 'Live', subtitle: 'Running right now'),
-                    for (final c in live) ...[_ChallengeCard(challenge: c), Gap.h12],
-                    Gap.h12,
-                  ],
-                  if (ended.isNotEmpty) ...[
-                    const GdSectionHeader(title: 'Finished'),
-                    for (final c in ended) ...[
-                      Opacity(opacity: 0.6, child: _ChallengeCard(challenge: c)),
-                      Gap.h12,
-                    ],
-                  ],
+                  if (next == null)
+                    const Medal(icon: Icons.done_all_rounded, metal: AppColors.lime, size: 44)
+                  else
+                    Medal.badge(next, size: 44),
+                  Gap.h12,
+                  Text('Badges', style: Theme.of(context).textTheme.titleLarge),
+                  Text(
+                    '${rewards.unlockedAt.length} of ${Achievement.catalog.length}'
+                    '${next == null ? '' : ', next is ${next.achievement.title}'}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ],
               ),
             ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppColors.pink,
-        foregroundColor: AppColors.onAccent,
-        icon: const Icon(Icons.add_rounded),
-        label: Text(
-          'New challenge',
-          style: AppType.body(14, w: FontWeight.w800, c: AppColors.onAccent),
-        ),
-        onPressed: () => _createSheet(context, ref),
-      ),
-    );
-  }
-
-  void _joinDialog(BuildContext context, WidgetRef ref) {
-    final controller = TextEditingController();
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surfaceHi,
-        title: const Text('Join a room'),
-        content: TextField(
-          controller: controller,
-          textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(hintText: 'Invite code (e.g. IRON34)'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () async {
-              await ref
-                  .read(arenaProvider.notifier)
-                  .join(controller.text, ref.read(myNameProvider));
-              if (context.mounted) Navigator.pop(context);
-            },
-            child: const Text('Join'),
+          ),
+          Gap.w12,
+          Expanded(
+            child: GdCard(
+              onTap: () => context.push(Routes.cheats),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    height: 44,
+                    child: Icon(CheatKind.meal.icon, size: 34, color: AppColors.pinkInk),
+                  ),
+                  Gap.h12,
+                  Text('Cheats', style: Theme.of(context).textTheme.titleLarge),
+                  Text(
+                    cheats.isEmpty ? 'None banked yet' : cheats.join(', '),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
-      ),
-    );
-  }
-
-  void _createSheet(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => _CreateChallengeSheet(
-        onCreate: (title, description, metric, days, goal) async {
-          final challenge = await ref
-              .read(arenaProvider.notifier)
-              .create(
-                title: title,
-                description: description,
-                metric: metric,
-                length: Duration(days: days),
-                goal: goal,
-                myName: ref.read(myNameProvider),
-              );
-          if (context.mounted) {
-            Navigator.of(context).pop();
-            context.push(Routes.arenaDetail(challenge.id));
-          }
-        },
       ),
     );
   }
 }
 
-class _ChallengeCard extends StatelessWidget {
-  const _ChallengeCard({required this.challenge});
+class _RoomCard extends StatelessWidget {
+  const _RoomCard({required this.challenge});
 
   final Challenge challenge;
 
   @override
   Widget build(BuildContext context) {
-    final accent = ArenaScreen.accents[challenge.accentIndex % ArenaScreen.accents.length];
-    final board = challenge.leaderboard;
-    final me = challenge.me;
-
+    final c = challenge;
+    final board = c.leaderboard;
+    final top = board.isEmpty ? 0.0 : board.first.score;
     return GdCard(
-      onTap: () => context.push(Routes.arenaDetail(challenge.id)),
+      onTap: () => context.push(Routes.arenaDetail(c.id)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Expanded(
-                child: Text(challenge.title, style: Theme.of(context).textTheme.headlineSmall),
-              ),
-              GdBadge('#${challenge.myRank}', color: accent, solid: true),
+              Expanded(child: Text(c.title, style: Theme.of(context).textTheme.headlineSmall)),
+              Gap.w8,
+              if (c.myRank > 0 && board.length > 1) RankTag(c.myRank),
             ],
           ),
           Gap.h4,
-          Text(challenge.metric.label, style: AppType.label()),
-          if (challenge.description.isNotEmpty) ...[
-            Gap.h8,
-            Text(challenge.description, style: Theme.of(context).textTheme.bodySmall),
-          ],
-          Gap.h16,
-
-          // Top three, with the user always visible even when further down.
-          for (final entry in board.take(3).toList().asMap().entries)
-            _MiniRow(rank: entry.key + 1, member: entry.value, accent: accent),
-          if (me != null && challenge.myRank > 3)
-            _MiniRow(rank: challenge.myRank, member: me, accent: accent),
-
-          const Divider(height: Gap.xl),
-          Row(
-            children: [
-              Icon(Icons.timer_outlined, size: 14, color: AppColors.ink(accent)),
-              Gap.w4,
-              Text(
-                Dates.countdown(challenge.timeLeft),
-                style: AppType.body(12, w: FontWeight.w700, c: AppColors.ink(accent)),
-              ),
-              const Spacer(),
-              Text('${challenge.members.length} in the room', style: AppType.label()),
-            ],
+          Text.rich(
+            TextSpan(
+              text: '${c.metric.label}, ',
+              style: AppType.body(13, c: AppColors.textMid),
+              children: [
+                TextSpan(
+                  text: Dates.countdown(c.timeLeft),
+                  style: AppType.body(13, w: FontWeight.w700, c: AppColors.pinkInk),
+                ),
+              ],
+            ),
           ),
+          Gap.h12,
+          for (final (i, m) in board.indexed)
+            if (i < 3 || m.isMe)
+              BoardRow(rank: i + 1, member: m, metric: c.metric, top: top, dense: true),
+          Gap.h8,
+          Text(c.standingLine, style: AppType.body(14, w: FontWeight.w600)),
         ],
       ),
     );
   }
 }
 
-class _MiniRow extends StatelessWidget {
-  const _MiniRow({required this.rank, required this.member, required this.accent});
+class _EndedRow extends StatelessWidget {
+  const _EndedRow({required this.challenge});
 
-  final int rank;
-  final ArenaMember member;
-  final Color accent;
+  final Challenge challenge;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Gap.sm),
+    final winner = challenge.leaderboard.firstOrNull;
+    return GdCard(
+      onTap: () => context.push(Routes.arenaDetail(challenge.id)),
+      padding: const EdgeInsets.all(Gap.md),
       child: Row(
         children: [
-          SizedBox(
-            width: 22,
-            child: Text(
-              '$rank',
-              style: AppType.body(
-                12.5,
-                w: FontWeight.w800,
-                c: rank == 1 ? AppColors.limeInk : AppColors.textLow,
-              ),
-            ),
-          ),
-          AvatarChip(seed: member.avatarSeed, size: 26),
-          Gap.w8,
           Expanded(
-            child: Text(
-              member.isMe ? 'You' : member.name,
-              style: AppType.body(
-                13.5,
-                w: member.isMe ? FontWeight.w800 : FontWeight.w600,
-                c: member.isMe ? AppColors.ink(accent) : AppColors.textHi,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(challenge.title, style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  winner == null || winner.isMe ? 'You won' : '${winner.name} won',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
             ),
           ),
-          Text(
-            Fmt.compact(member.score),
-            style: AppType.body(13, w: FontWeight.w700, c: AppColors.textMid),
-          ),
+          if (challenge.myRank > 0) RankTag(challenge.myRank),
         ],
       ),
     );
   }
 }
 
-class _CreateChallengeSheet extends StatefulWidget {
-  const _CreateChallengeSheet({required this.onCreate});
-
-  final Future<void> Function(
-    String title,
-    String description,
-    ChallengeMetric metric,
-    int days,
-    double goal,
-  )
-  onCreate;
+class _JoinDialog extends ConsumerStatefulWidget {
+  const _JoinDialog();
 
   @override
-  State<_CreateChallengeSheet> createState() => _CreateChallengeSheetState();
+  ConsumerState<_JoinDialog> createState() => _JoinDialogState();
 }
 
-class _CreateChallengeSheetState extends State<_CreateChallengeSheet> {
+class _JoinDialogState extends ConsumerState<_JoinDialog> {
+  final _code = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _join() async {
+    final code = _code.text.trim();
+    if (code.isEmpty) return;
+    final ok = await ref.read(arenaProvider.notifier).join(code, ref.read(myNameProvider));
+    if (!mounted) return;
+    ok
+        ? Navigator.pop(context)
+        : setState(() => _error = 'No room has that code. Check it with your friend.');
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Join a room'),
+    content: TextField(
+      controller: _code,
+      autofocus: true,
+      textCapitalization: TextCapitalization.characters,
+      decoration: InputDecoration(labelText: 'Room code', errorText: _error, errorMaxLines: 2),
+      onChanged: (_) => setState(() => _error = null),
+      onSubmitted: (_) => _join(),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      TextButton(onPressed: _code.text.trim().isEmpty ? null : _join, child: const Text('Join')),
+    ],
+  );
+}
+
+class _CreateRoomSheet extends ConsumerStatefulWidget {
+  const _CreateRoomSheet();
+
+  @override
+  ConsumerState<_CreateRoomSheet> createState() => _CreateRoomSheetState();
+}
+
+class _CreateRoomSheetState extends ConsumerState<_CreateRoomSheet> {
   final _title = TextEditingController();
   final _description = TextEditingController();
-  ChallengeMetric _metric = ChallengeMetric.volumeKg;
+  ChallengeMetric _metric = ChallengeMetric.workouts;
   int _days = 7;
-  double _goal = 50000;
+  late double _goal = _metric.goals.first;
+  bool _busy = false;
 
   @override
   void dispose() {
@@ -296,95 +319,81 @@ class _CreateChallengeSheetState extends State<_CreateChallengeSheet> {
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(
-        left: Gap.xl,
-        right: Gap.xl,
-        top: Gap.xl,
-        bottom: MediaQuery.of(context).viewInsets.bottom + Gap.xl,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('New challenge', style: Theme.of(context).textTheme.headlineMedium),
-            Gap.h16,
-            TextField(
-              controller: _title,
-              onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(hintText: 'Room name'),
-            ),
-            Gap.h12,
-            TextField(
-              controller: _description,
-              decoration: const InputDecoration(hintText: 'What are the stakes?'),
-            ),
-            Gap.h24,
-            Text('Scored on', style: AppType.label()),
-            Gap.h8,
-            Wrap(
-              spacing: Gap.sm,
-              runSpacing: Gap.sm,
-              children: [
-                for (final m in ChallengeMetric.values)
-                  GdPill(
-                    label: m.label,
-                    selected: _metric == m,
-                    accent: AppColors.pink,
-                    onTap: () => setState(() => _metric = m),
-                  ),
-              ],
-            ),
-            Gap.h24,
-            Row(
-              children: [
-                Text('Length', style: AppType.label()),
-                const Spacer(),
-                Text(
-                  '$_days days',
-                  style: AppType.body(13, w: FontWeight.w800, c: AppColors.pinkInk),
-                ),
-              ],
-            ),
-            Slider(
-              value: _days.toDouble(),
-              min: 3,
-              max: 60,
-              onChanged: (v) => setState(() => _days = v.round()),
-            ),
-            Row(
-              children: [
-                Text('Target', style: AppType.label()),
-                const Spacer(),
-                Text(
-                  '${Fmt.compact(_goal)} ${_metric.unit}',
-                  style: AppType.body(13, w: FontWeight.w800, c: AppColors.pinkInk),
-                ),
-              ],
-            ),
-            Slider(value: _goal, min: 10, max: 200000, onChanged: (v) => setState(() => _goal = v)),
-            Gap.h16,
-            GdButton(
-              label: 'Create room',
-              icon: Icons.emoji_events_rounded,
-              accent: AppColors.pink,
-              expanded: true,
-              onPressed: _title.text.trim().isEmpty
-                  ? null
-                  : () => widget.onCreate(
-                      _title.text.trim(),
-                      _description.text.trim(),
-                      _metric,
-                      _days,
-                      _goal,
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
+  Future<void> _create() async {
+    setState(() => _busy = true);
+    final room = await ref
+        .read(arenaProvider.notifier)
+        .create(
+          title: _title.text.trim(),
+          description: _description.text.trim(),
+          metric: _metric,
+          length: Duration(days: _days),
+          goal: _goal,
+          myName: ref.read(myNameProvider),
+        );
+    if (mounted) Navigator.pop(context, room.id);
   }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(
+      Gap.xl,
+      Gap.xl,
+      Gap.xl,
+      MediaQuery.viewInsetsOf(context).bottom + Gap.xl,
+    ),
+    child: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('New room', style: Theme.of(context).textTheme.headlineMedium),
+          Gap.h16,
+          TextField(
+            controller: _title,
+            maxLength: 30,
+            onChanged: (_) => setState(() {}),
+            decoration: const InputDecoration(labelText: 'Name', counterText: ''),
+          ),
+          Gap.h12,
+          TextField(
+            controller: _description,
+            maxLength: 80,
+            decoration: const InputDecoration(
+              labelText: 'What is at stake? Optional',
+              counterText: '',
+            ),
+          ),
+          Gap.h24,
+          const GdSectionHeader(title: 'Scored on'),
+          _pills(ChallengeMetric.playable, _metric, (m) => m.label, (m) {
+            _metric = m;
+            _goal = m.goals.first;
+          }),
+          Gap.h24,
+          const GdSectionHeader(title: 'Runs for'),
+          _pills(const [3, 7, 14, 30], _days, (d) => '$d days', (d) => _days = d),
+          Gap.h24,
+          const GdSectionHeader(title: 'Target for each person'),
+          _pills(_metric.goals, _goal, _metric.show, (g) => _goal = g),
+          Gap.h24,
+          GdButton(
+            label: 'Create room',
+            expanded: true,
+            loading: _busy,
+            onPressed: _title.text.trim().isEmpty || _busy ? null : _create,
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _pills<T>(List<T> all, T chosen, String Function(T) label, void Function(T) pick) => Wrap(
+    spacing: Gap.sm,
+    runSpacing: Gap.sm,
+    children: [
+      for (final v in all)
+        GdPill(label: label(v), selected: v == chosen, onTap: () => setState(() => pick(v))),
+    ],
+  );
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -8,6 +10,9 @@ import '../../../data/models/exercise.dart';
 import '../../../data/models/progress.dart';
 import '../../../data/models/workout.dart';
 import '../../../data/repositories/workout_repository.dart';
+import '../../../services/training/follow_engine.dart';
+import '../../devices/providers/health_provider.dart';
+import '../../devices/providers/heart_provider.dart';
 import '../../profile/providers/profile_provider.dart';
 
 // ---------------------------------------------------------------- routines
@@ -133,11 +138,22 @@ class ActiveWorkoutNotifier extends StateNotifier<WorkoutSession?> {
           ExerciseLog(
             exerciseId: re.exerciseId,
             durationMin: re.durationMin,
-            sets: List.generate(re.sets, (_) => SetLog(reps: re.reps, weightKg: re.weightKg)),
+            workSec: re.workSec,
+            restSec: re.restSec,
+            sets: List.generate(
+              re.sets,
+              (_) => SetLog(reps: _plannedReps(re), weightKg: re.weightKg),
+            ),
           ),
       ],
+      circuit: routine.circuit,
     );
     await _persist(session);
+  }
+
+  int _plannedReps(RoutineExercise re) {
+    final e = re.workSec > 0 ? _repo.exercise(re.exerciseId) : null;
+    return e == null ? re.reps : FollowPlan.repsFor(e, re.workSec);
   }
 
   Future<void> startEmpty(String title) => _persist(
@@ -218,18 +234,27 @@ class ActiveWorkoutNotifier extends StateNotifier<WorkoutSession?> {
 
     s.endedAt = DateTime.now();
     s.note = note;
-    s.caloriesBurned = CalorieMath.forSession(s, _bodyWeight);
+    s.heart = _ref.read(heartProvider.notifier).end();
+    s.caloriesBurned = CalorieMath.bestForSession(s, _ref.read(profileProvider));
 
     // Drop exercises the user never touched so history stays honest.
     s.logs.removeWhere((l) => l.completedSets == 0 && l.durationMin == 0);
 
+    // With no strap, the watch may already have written its readings.
+    final health = _ref.read(healthLinkProvider.notifier);
+    if (s.heart == null) {
+      await health.readHeart(s).timeout(const Duration(seconds: 3), onTimeout: () => false);
+    }
+
     await _ref.read(sessionsProvider.notifier).save(s);
     await _repo.clearActive();
     state = null;
+    unawaited(health.share(s));
     return s;
   }
 
   Future<void> discard() async {
+    _ref.read(heartProvider.notifier).end();
     await _repo.clearActive();
     state = null;
   }

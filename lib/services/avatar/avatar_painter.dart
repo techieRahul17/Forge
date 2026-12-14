@@ -4,814 +4,1620 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../data/models/avatar.dart';
+import '../../data/models/body_shape.dart';
+import '../../data/models/exercise_guide.dart';
 import '../../data/models/user_profile.dart';
 
-/// Draws the athlete from an [AvatarSpec].
+/// Draws a person from the centimetres in [AvatarSpec.body].
 ///
-/// The figure is constructed anatomically rather than assembled from sprites:
-/// every outline is a list of landmark points (neck, deltoid cap, armpit, rib,
-/// waist, hip crest…) run through a Catmull-Rom smoother, and the landmark
-/// *positions* are functions of real body metrics. That is what makes the
-/// avatar honest — as body fat drops the waist and hip landmarks pull in, as
-/// lean mass climbs the deltoid and thigh landmarks push out, and the silhouette
-/// changes because the body changed, not because a new sprite was swapped in.
+/// The figure is 100 units tall whatever the real height, so one unit is
+/// `heightCm / 100` centimetres and every width below is a real measurement
+/// divided by that. A tall thin person and a short broad one therefore come out
+/// with different proportions rather than one figure stretched.
 ///
-/// Proportions follow a 7.5-head figure, so the head reads as a head at every
-/// size from the 26 px leaderboard chip to the full-screen hero.
+/// All skin is merged into a single outline before it is shaded. That is what
+/// makes shoulders run into arms and hips into legs with no seams, and lets the
+/// same light fall across the whole body.
 class AvatarPainter extends CustomPainter {
   const AvatarPainter({
     required this.spec,
     required this.accent,
-    this.pulse = 0,
+    this.back = false,
+    this.showTraining = false,
     this.detail = true,
   });
 
   final AvatarSpec spec;
   final Color accent;
 
-  /// 0..1 breathing animation phase.
-  final double pulse;
+  /// Seen from behind.
+  final bool back;
 
-  /// Face, striations and gear. Off for tiny chips where it just muddies.
+  /// Tint the muscles that are still recovering.
+  final bool showTraining;
+
+  /// Face, muscles and gear. Off for tiny chips where they only muddy.
   final bool detail;
-
-  // Vertical landmarks, in units of 1/100th of the figure's height.
-  static const _chinY = 12.6;
-  static const _shoulderY = 16.6;
-  static const _chestY = 26.0;
-  static const _waistY = 38.0;
-  static const _hipY = 46.5;
-  static const _crotchY = 50.5;
-  static const _kneeY = 70.0;
-  static const _ankleY = 93.0;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    // Taller athletes fill more of the box.
-    final figureH = h * (0.80 + spec.height * 0.13);
-    final top = (h - figureH) / 2 - h * 0.01;
-    final cx = w / 2;
-    final unit = figureH / 100;
-
-    Offset p(double ux, double uy) => Offset(cx + ux * unit, top + uy * unit);
-
-    final breathe = 1 + math.sin(pulse * math.pi * 2) * 0.010;
-    final m = spec.muscle;
-    final f = spec.waist;
-    final pump = spec.pump;
-
-    // ---- Half-widths, in units ----
-    final headHalf = 4.55;
-    final neckHalf = 2.05 + m * 1.15 + f * 0.35;
-    final shoulderHalf = (8.4 + m * 4.7 + f * 0.9 + pump * 0.6) * breathe;
-    final chestHalf = shoulderHalf * 0.80 + pump * 0.35;
-    final waistHalf = 4.5 + f * 5.9 - m * 0.35;
-    final ribHalf = waistHalf * 1.02 + chestHalf * 0.12;
-    final hipHalf = 6.1 + f * 2.9 + (spec.sex == Sex.female ? 1.9 : 0);
-    final thighHalf = 3.3 + m * 1.5 + f * 1.6;
-    final kneeHalf = 2.2 + m * 0.35 + f * 0.45;
-    final calfHalf = 2.5 + m * 0.95 + f * 0.55;
-    final ankleHalf = 1.45 + f * 0.3;
-    final deltHalf = 2.85 + m * 1.55 + pump * 0.45;
-    final bicepHalf = 2.15 + m * 1.35 + f * 0.5 + pump * 0.4;
-    final elbowHalf = 1.7 + m * 0.3;
-    final foreHalf = 1.9 + m * 0.8 + f * 0.3;
-    final wristHalf = 1.2 + m * 0.15;
-
-    final skin = spec.skin;
-    final shade = Color.lerp(skin, const Color(0xFF3A2116), 0.34)!;
-    final lit = Color.lerp(skin, Colors.white, 0.22)!;
-
-    final bodyPaint = Paint()
-      ..shader =
-          LinearGradient(
-            colors: [lit, skin, shade],
-            stops: const [0.0, 0.45, 1.0],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ).createShader(
-            Rect.fromLTWH(cx - shoulderHalf * unit, top, shoulderHalf * 2 * unit, figureH),
-          );
-
-    // ---- Ground shadow + aura ----
-    _shadow(canvas, p(0, 100.5), hipHalf * unit * 2.1, unit);
-
-    // ---------------------------------------------------------------- limbs
-    // Far-side limbs first, darkened, so the figure has depth instead of
-    // reading as a flat decal.
-    final farPaint = Paint()..color = Color.lerp(shade, Colors.black, 0.16)!;
-
-    for (final pass in [0, 1]) {
-      final isFar = pass == 0;
-      final paint = isFar ? farPaint : bodyPaint;
-      final side = isFar ? -1.0 : 1.0;
-      final offset = isFar ? -0.9 : 0.0; // far limbs sit slightly inboard
-
-      // Leg
-      canvas.drawPath(
-        _tube(
-          [
-            p(side * (hipHalf * 0.46 + offset), _hipY + 1),
-            p(side * (hipHalf * 0.50 + offset), 58),
-            p(side * (hipHalf * 0.48 + offset), _kneeY),
-            p(side * (hipHalf * 0.45 + offset), 79),
-            p(side * (hipHalf * 0.43 + offset), _ankleY),
-          ],
-          [
-            thighHalf * 1.12,
-            thighHalf,
-            kneeHalf,
-            calfHalf,
-            ankleHalf,
-          ].map((v) => v * unit).toList(),
-        ),
-        paint,
-      );
-
-      // Arm
-      canvas.drawPath(
-        _tube(
-          [
-            p(side * (shoulderHalf * 0.80 + offset), _shoulderY + 2.6),
-            p(side * (shoulderHalf * 0.93 + offset), 27.5),
-            p(side * (shoulderHalf * 1.00 + offset), 34.8),
-            p(side * (shoulderHalf * 1.05 + offset), 41.5),
-            p(side * (shoulderHalf * 1.07 + offset), 48.5),
-            p(side * (shoulderHalf * 1.07 + offset), 53.5),
-          ],
-          [
-            deltHalf,
-            bicepHalf,
-            elbowHalf,
-            foreHalf,
-            wristHalf,
-            wristHalf * 1.35,
-          ].map((v) => v * unit).toList(),
-        ),
-        paint,
-      );
-
-      if (isFar) {
-        // Torso goes on top of the far limbs and under the near ones.
-        _paintTorso(
-          canvas,
-          p,
-          unit,
-          bodyPaint,
-          neckHalf,
-          shoulderHalf,
-          chestHalf,
-          ribHalf,
-          waistHalf,
-          hipHalf,
-          m,
-        );
-      }
-    }
-
-    // ---------------------------------------------------------------- shoes
-    for (final side in [-1.0, 1.0]) {
-      _shoe(canvas, p(side * hipHalf * 0.43, _ankleY), unit, side, accent);
-    }
-
-    // -------------------------------------------------------------- clothing
-    _clothes(canvas, p, unit, shoulderHalf, chestHalf, waistHalf, hipHalf, thighHalf);
-
-    // ------------------------------------------------------------ neck, head
-    canvas.drawPath(
-      _tube(
-        [p(0, _chinY - 0.5), p(0, _shoulderY + 1.5)],
-        [neckHalf * unit, neckHalf * 1.35 * unit],
-      ),
-      Paint()..color = Color.lerp(skin, Colors.black, 0.10)!,
-    );
-
-    _head(canvas, p, unit, headHalf, bodyPaint, skin);
-
-    // ----------------------------------------------------------- definition
-    if (detail) {
-      _definition(
-        canvas,
-        p,
-        unit,
-        chestHalf,
-        waistHalf,
-        hipHalf,
-        thighHalf,
-        bicepHalf,
-        shoulderHalf,
-        deltHalf,
-      );
-      _gear(canvas, p, unit, headHalf, waistHalf, shoulderHalf);
-    }
-
-    // Rim light down the right edge — separates the figure from the background
-    // and is most of why it reads as lit rather than filled.
-    _rimLight(canvas, p, unit, shoulderHalf, waistHalf, hipHalf, thighHalf);
-  }
-
-  // ------------------------------------------------------------------ pieces
-
-  void _paintTorso(
-    Canvas canvas,
-    Offset Function(double, double) p,
-    double unit,
-    Paint body,
-    double neckHalf,
-    double shoulderHalf,
-    double chestHalf,
-    double ribHalf,
-    double waistHalf,
-    double hipHalf,
-    double m,
-  ) {
-    final right = <Offset>[
-      p(neckHalf * 0.95, _shoulderY - 2.2),
-      p(shoulderHalf * 0.52, _shoulderY - 1.0 - m * 0.9), // trap slope
-      p(shoulderHalf * 0.94, _shoulderY + 1.6), // deltoid cap
-      p(shoulderHalf * 0.88, _shoulderY + 6.4), // armpit
-      p(chestHalf, _chestY), // chest / lat flare
-      p(ribHalf, 32.0), // ribcage
-      p(waistHalf, _waistY), // waist
-      p(hipHalf * 0.95, 43.0), // iliac crest rise
-      p(hipHalf, _hipY), // hip, widest
-      p(hipHalf * 0.80, _crotchY),
-    ];
-
-    final outline = <Offset>[
-      ...right,
-      ...right.reversed.map((o) => Offset(2 * p(0, 0).dx - o.dx, o.dy)),
-    ];
-
-    final path = _smooth(outline, closed: true);
-    canvas.drawPath(path, body);
-
-    // Ambient occlusion down the shaded side.
-    canvas.save();
-    canvas.clipPath(path);
-    canvas.drawRect(
-      Rect.fromLTWH(
-        p(0, 0).dx,
-        p(0, _shoulderY).dy,
-        shoulderHalf * unit * 1.2,
-        (_crotchY - _shoulderY) * unit,
-      ),
-      Paint()
-        ..shader =
-            LinearGradient(
-              colors: [Colors.transparent, Colors.black.withValues(alpha: 0.20)],
-            ).createShader(
-              Rect.fromLTWH(
-                p(0, 0).dx,
-                p(0, _shoulderY).dy,
-                shoulderHalf * unit * 1.2,
-                (_crotchY - _shoulderY) * unit,
-              ),
-            ),
-    );
+    // Taller people fill a little more of the box.
+    final scale = size.height * (0.89 + spec.height * 0.07) / 101;
+    canvas
+      ..save()
+      ..translate(size.width / 2, size.height * 0.985 - 100.5 * scale)
+      ..scale(scale);
+    _Figure(spec, accent, back: back, showTraining: showTraining, detail: detail).paint(canvas);
     canvas.restore();
   }
 
-  void _head(
-    Canvas canvas,
-    Offset Function(double, double) p,
-    double unit,
-    double headHalf,
-    Paint body,
-    Color skin,
-  ) {
-    final cy = _chinY * 0.52;
+  @override
+  bool shouldRepaint(covariant AvatarPainter old) =>
+      old.spec != spec ||
+      old.accent != accent ||
+      old.back != back ||
+      old.showTraining != showTraining ||
+      old.detail != detail;
+}
 
-    // Skull + jaw: an egg, narrower at the chin.
-    final head = _smooth([
-      p(0, -0.4),
-      p(headHalf * 0.80, 1.0),
-      p(headHalf, 4.6),
-      p(headHalf * 0.94, 7.8),
-      p(headHalf * 0.66, 10.8),
-      p(0, _chinY),
-      p(-headHalf * 0.66, 10.8),
-      p(-headHalf * 0.94, 7.8),
-      p(-headHalf, 4.6),
-      p(-headHalf * 0.80, 1.0),
-    ], closed: true);
-    canvas.drawPath(head, body);
+class _Figure {
+  _Figure(
+    this.spec,
+    this.accent, {
+    required this.back,
+    required this.showTraining,
+    required this.detail,
+  }) {
+    final BodyShape b = spec.body;
+    final u = 100 / b.heightCm;
+    double half(double girth, double k) => girth / math.pi * k / 2 * u;
 
-    // Ears
-    for (final s in [-1.0, 1.0]) {
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: p(s * headHalf * 0.98, cy + 1.2),
-          width: unit * 1.5,
-          height: unit * 2.6,
-        ),
-        Paint()..color = Color.lerp(skin, Colors.black, 0.12)!,
-      );
-    }
+    neck = half(b.neck, 1.0);
+    chest = b.chestWidth / 2 * u;
+    waist = b.waistWidth / 2 * u;
+    hip = b.hipWidth / 2 * u;
+    arm = half(b.arm, 0.98);
+    fore = half(b.forearm, 1.0);
+    thigh = half(b.thigh, 0.98);
+    calf = half(b.calf, 1.0);
+    elbow = fore * 0.86;
+    wrist = fore * 0.62;
+    knee = thigh * 0.30 + calf * 0.64;
+    ankle = calf * 0.56;
+    shoulder = math.max(b.shoulders / 2 * u, chest + arm * 0.9);
+    delt = arm * 1.10;
 
-    _hair(canvas, p, unit, headHalf);
+    final jx = shoulder - delt;
+    // Arms hang clear of whatever is widest beside them.
+    final ex = math.max(shoulder * 1.0, math.max(waist, chest * 0.9) + elbow + 1.1);
+    final wx = math.max(ex + 1.3, hip + wrist + 2.5);
+    shoulderAt = Offset(jx, 20.6);
+    elbowAt = Offset(ex, 37.2);
+    wristAt = Offset(wx, 50.6);
 
-    if (!detail) return;
+    hipC = math.max(hip - thigh * 0.98, thigh * 0.94);
+    kneeC = math.max(hipC * 0.90, knee + 0.7);
+    ankleC = math.max(hipC * 0.82, ankle + 1.3);
 
-    // ---- Face ----
-    final eyeY = cy + 1.4;
-    final ink = Paint()..color = const Color(0xFF20242E);
-
-    for (final s in [-1.0, 1.0]) {
-      // Eye
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: p(s * headHalf * 0.42, eyeY),
-          width: unit * 1.5,
-          height: unit * 1.15,
-        ),
-        Paint()..color = Colors.white.withValues(alpha: 0.92),
-      );
-      canvas.drawCircle(p(s * headHalf * 0.42, eyeY), unit * 0.46, ink);
-
-      // Brow — angled inward, which is what gives the face its game face.
-      canvas.drawLine(
-        p(s * headHalf * 0.70, eyeY - 1.9),
-        p(s * headHalf * 0.18, eyeY - 2.3),
-        Paint()
-          ..color = spec.hair
-          ..strokeWidth = unit * 0.62
-          ..strokeCap = StrokeCap.round,
-      );
-    }
-
-    // Nose: a shadow, not an outline.
-    canvas.drawLine(
-      p(0, eyeY + 0.9),
-      p(-headHalf * 0.12, eyeY + 2.6),
-      Paint()
-        ..color = Colors.black.withValues(alpha: 0.16)
-        ..strokeWidth = unit * 0.42
-        ..strokeCap = StrokeCap.round,
-    );
-
-    // Mouth
-    canvas.drawArc(
-      Rect.fromCenter(center: p(0, eyeY + 4.0), width: unit * 2.6, height: unit * 1.9),
-      0.25,
-      math.pi - 0.5,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..color = const Color(0xFF7A4A42)
-        ..strokeWidth = unit * 0.42
-        ..strokeCap = StrokeCap.round,
-    );
+    fat = b.fat;
+    def = b.definition;
+    skin = spec.skin;
+    shade = Color.lerp(skin, const Color(0xFF2A0F08), 0.72)!;
+    female = spec.sex == Sex.female;
   }
 
-  void _hair(Canvas canvas, Offset Function(double, double) p, double unit, double hh) {
-    final paint = Paint()..color = spec.hair;
-    final style = spec.hairStyle.abs() % 6;
+  final AvatarSpec spec;
+  final Color accent;
+  final bool back;
+  final bool showTraining;
+  final bool detail;
 
-    // Every style shares a skull cap; the differences hang off it.
-    final capDepth = style == 1 ? 4.2 : 5.4;
-    canvas.drawPath(
-      _smooth([
-        p(-hh * 1.01, capDepth),
-        p(-hh * 0.94, 1.4),
-        p(0, -1.0),
-        p(hh * 0.94, 1.4),
-        p(hh * 1.01, capDepth),
-        p(hh * 0.62, capDepth - 1.4),
-        p(0, capDepth - 0.2),
-        p(-hh * 0.62, capDepth - 1.4),
-      ], closed: true),
-      paint,
+  late final double neck, chest, waist, hip, arm, fore, thigh, calf;
+  late final double elbow, wrist, knee, ankle, shoulder, delt;
+  late final double hipC, kneeC, ankleC, fat, def;
+  late final Offset shoulderAt, elbowAt, wristAt;
+  late final Color skin, shade;
+  late final bool female;
+
+  /// Half width of the head at the cheekbones.
+  static const head = 4.3;
+
+  double _mix(double a, double b, double t) => a + (b - a) * t;
+
+  // ------------------------------------------------------------------ order
+
+  void paint(Canvas canvas) {
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(0, 99.6), width: hipC * 3.4 + 14, height: 3.2),
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.35)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.1),
     );
 
-    switch (style) {
-      case 2: // Tied back
-        canvas.drawOval(
-          Rect.fromCenter(center: p(hh * 1.15, 5.5), width: unit * 2.6, height: unit * 5.4),
-          paint,
-        );
-      case 3: // Long
-        for (final s in [-1.0, 1.0]) {
-          canvas.drawPath(
-            _smooth([
-              p(s * hh * 1.00, 2.6),
-              p(s * hh * 1.18, 8.0),
-              p(s * hh * 1.10, 15.0),
-              p(s * hh * 0.72, 15.6),
-              p(s * hh * 0.80, 8.0),
-            ], closed: true),
-            paint,
-          );
-        }
-      case 4: // Bun
-        canvas.drawCircle(p(0, -1.8), unit * 2.5, paint);
-      case 5: // Curls
-        for (var i = 0; i < 6; i++) {
-          final a = math.pi * (0.08 + i * 0.168);
-          canvas.drawCircle(
-            p(-math.cos(a) * hh * 0.95, 1.6 - math.sin(a) * 2.6),
-            unit * 1.5,
-            paint,
-          );
-        }
-      default:
-        break;
+    if (!back) _hairBehind(canvas);
+
+    final body = _body();
+    _skin(canvas, body);
+
+    canvas
+      ..save()
+      ..clipPath(body);
+    if (detail) {
+      back ? _backMuscles(canvas) : _frontMuscles(canvas);
+      _fingers(canvas);
     }
+    canvas.restore();
+
+    for (final side in const [-1.0, 1.0]) {
+      _shoe(canvas, side);
+    }
+    _clothes(canvas, body);
+    _head(canvas);
+    if (detail) _gear(canvas);
   }
 
-  void _clothes(
-    Canvas canvas,
-    Offset Function(double, double) p,
-    double unit,
-    double shoulderHalf,
-    double chestHalf,
-    double waistHalf,
-    double hipHalf,
-    double thighHalf,
-  ) {
-    // ---- Shorts ----
-    final shortsTop = 41.5;
-    final shortsBottom = 60.0;
-    final shorts = _smooth([
-      p(-hipHalf * 1.02, shortsTop),
-      p(hipHalf * 1.02, shortsTop),
-      p(hipHalf * 1.06, _hipY + 2),
-      p(hipHalf * 0.92, shortsBottom),
-      p(hipHalf * 0.10, shortsBottom - 1),
-      p(0, _crotchY + 1.5),
-      p(-hipHalf * 0.10, shortsBottom - 1),
-      p(-hipHalf * 0.92, shortsBottom),
-      p(-hipHalf * 1.06, _hipY + 2),
-    ], closed: true);
+  // ---------------------------------------------------------------- outline
 
-    canvas.drawPath(
-      shorts,
-      Paint()
-        ..shader =
-            LinearGradient(
-              colors: [const Color(0xFF262B39), const Color(0xFF14171F)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ).createShader(
-              Rect.fromLTWH(
-                p(-hipHalf * 1.1, 0).dx,
-                p(0, shortsTop).dy,
-                hipHalf * 2.2 * unit,
-                (shortsBottom - shortsTop) * unit,
-              ),
-            ),
-    );
-
-    // Waistband + a side stripe in the tier accent.
-    canvas.drawRect(
-      Rect.fromLTWH(
-        p(-hipHalf * 1.02, shortsTop).dx,
-        p(0, shortsTop).dy,
-        hipHalf * 2.04 * unit,
-        unit * 1.5,
-      ),
-      Paint()..color = accent.withValues(alpha: 0.85),
-    );
-    for (final s in [-1.0, 1.0]) {
-      canvas.drawRect(
-        Rect.fromLTWH(
-          p(s * hipHalf * 0.96, 0).dx - unit * 0.3,
-          p(0, shortsTop + 2).dy,
-          unit * 0.6,
-          unit * (shortsBottom - shortsTop - 4),
-        ),
-        Paint()..color = accent.withValues(alpha: 0.55),
-      );
+  Path _body() {
+    var path = _torso();
+    for (final side in const [-1.0, 1.0]) {
+      path = Path.combine(PathOperation.union, path, _leg(side));
+      path = Path.combine(PathOperation.union, path, _arm(side));
+      path = Path.combine(PathOperation.union, path, _hand(side));
     }
+    return path;
+  }
 
-    // ---- Top ----
-    final topPaint = Paint()
-      ..shader =
-          LinearGradient(
-            colors: [
-              Color.lerp(accent, Colors.white, 0.18)!,
-              Color.lerp(accent, Colors.black, 0.30)!,
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ).createShader(
-            Rect.fromLTWH(
-              p(-shoulderHalf, 0).dx,
-              p(0, _shoulderY).dy,
-              shoulderHalf * 2 * unit,
-              24 * unit,
-            ),
-          );
-
-    if (spec.sex == Sex.female) {
-      // Sports bra: band plus two straps to the shoulders.
-      canvas.drawPath(
-        _smooth([
-          p(-chestHalf * 1.02, _chestY - 3.4),
-          p(0, _chestY - 2.2),
-          p(chestHalf * 1.02, _chestY - 3.4),
-          p(chestHalf * 1.00, _chestY + 3.6),
-          p(0, _chestY + 4.4),
-          p(-chestHalf * 1.00, _chestY + 3.6),
-        ], closed: true),
-        topPaint,
-      );
-      for (final s in [-1.0, 1.0]) {
-        canvas.drawPath(
-          _tube(
-            [p(s * chestHalf * 0.72, _chestY - 3.0), p(s * shoulderHalf * 0.62, _shoulderY + 0.6)],
-            [unit * 1.0, unit * 1.2],
-          ),
-          topPaint,
-        );
+  /// Half width of the trunk at height [y], used by the clothes as well.
+  double _trunk(double y) {
+    const ys = [25.0, 28.5, 33.0, 38.5, 43.0, 48.5, 53.0];
+    final xs = [
+      chest * 0.97,
+      chest * 0.99,
+      _mix(chest, waist, 0.62),
+      waist,
+      math.max(_mix(waist, hip, 0.55), waist * (0.90 + fat * 0.12)),
+      hip,
+      hip * 0.985,
+    ];
+    if (y <= ys.first) return xs.first;
+    for (var i = 1; i < ys.length; i++) {
+      if (y <= ys[i]) {
+        final t = (y - ys[i - 1]) / (ys[i] - ys[i - 1]);
+        return _mix(xs[i - 1], xs[i], t * t * (3 - 2 * t));
       }
-    } else {
-      // Tank: scooped neckline, cut-away armholes.
-      canvas.drawPath(
-        _smooth([
-          p(-shoulderHalf * 0.60, _shoulderY + 0.4),
-          p(-shoulderHalf * 0.24, _shoulderY + 3.2), // neckline scoop
-          p(shoulderHalf * 0.24, _shoulderY + 3.2),
-          p(shoulderHalf * 0.60, _shoulderY + 0.4),
-          p(shoulderHalf * 0.74, _shoulderY + 6.6), // armhole
-          p(chestHalf * 0.99, _chestY + 1),
-          p(waistHalf * 1.05, _waistY - 1),
-          p(waistHalf * 1.02, _waistY + 3.5),
-          p(-waistHalf * 1.02, _waistY + 3.5),
-          p(-waistHalf * 1.05, _waistY - 1),
-          p(-chestHalf * 0.99, _chestY + 1),
-          p(-shoulderHalf * 0.74, _shoulderY + 6.6),
-        ], closed: true),
-        topPaint,
-      );
     }
+    return xs.last;
   }
 
-  void _definition(
-    Canvas canvas,
-    Offset Function(double, double) p,
-    double unit,
-    double chestHalf,
-    double waistHalf,
-    double hipHalf,
-    double thighHalf,
-    double bicepHalf,
-    double shoulderHalf,
-    double deltHalf,
-  ) {
-    // Striations fade in with lean mass and out with body fat — the single
-    // clearest visual signal that a cut is working.
-    final strength = (spec.muscle - spec.waist * 0.55 + spec.pump * 0.15).clamp(0.0, 1.0);
-    if (strength < 0.06) return;
+  Path _torso() {
+    final right = <Offset>[
+      Offset(math.min(neck * 0.86, 2.9), 9.0),
+      Offset(math.min(neck * 0.90, 3.5 + fat), 12.4),
+      Offset(neck * 0.98, 15.2),
+      Offset(neck * 1.28 + 0.3, 16.7),
+      Offset(_mix(neck, shoulder, 0.46), 18.0 - def * 0.5),
+      Offset(_mix(neck, shoulder, 0.70), 19.1 - def * 0.2),
+      Offset(shoulderAt.dx + delt * 0.1, 22.2),
+      Offset(chest * 0.97, 25.6),
+      for (final y in const [28.5, 33.0, 38.5, 43.0, 48.5, 53.0]) Offset(_trunk(y), y),
+      Offset(hip * 0.5, 55.5),
+    ];
+    return _smooth([
+      ...right,
+      const Offset(0, 54.6),
+      ...right.reversed.map((o) => Offset(-o.dx, o.dy)),
+    ]);
+  }
 
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = math.max(0.7, unit * 0.30)
-      ..color = Colors.black.withValues(alpha: 0.13 + strength * 0.24);
-
-    // Deltoid separation
-    for (final s in [-1.0, 1.0]) {
-      canvas.drawArc(
-        Rect.fromCenter(
-          center: p(s * shoulderHalf * 0.80, _shoulderY + 3.6),
-          width: deltHalf * 2.0 * unit,
-          height: deltHalf * 2.4 * unit,
-        ),
-        s > 0 ? -1.5 : math.pi * 0.6,
-        1.5,
-        false,
-        line,
-      );
-      // Bicep peak
-      canvas.drawArc(
-        Rect.fromCenter(
-          center: p(s * shoulderHalf * 0.93, 28.5),
-          width: bicepHalf * 1.5 * unit,
-          height: 6 * unit,
-        ),
-        s > 0 ? -1.9 : math.pi * 0.9,
-        1.8,
-        false,
-        line,
-      );
+  /// Outer and inner edge of the leg at [y].
+  (double, double) _legAt(double y) {
+    const ys = [52.0, 57.0, 64.0, 69.0, 72.0, 77.0, 80.5, 87.0, 93.5, 97.0];
+    final outer = [
+      hip,
+      hipC + thigh * 1.0,
+      _mix(hipC, kneeC, 0.55) + thigh * 0.88,
+      kneeC + knee * 1.10,
+      kneeC + knee * 0.98,
+      _mix(kneeC, ankleC, 0.25) + calf * 1.02,
+      _mix(kneeC, ankleC, 0.40) + calf * 0.93,
+      _mix(kneeC, ankleC, 0.70) + calf * 0.66,
+      ankleC + ankle,
+      ankleC + ankle,
+    ];
+    final inner = [
+      math.min(0.2, hipC - thigh),
+      math.max(0.15, hipC - thigh * 0.97),
+      math.max(0.25, _mix(hipC, kneeC, 0.55) - thigh * 0.84),
+      kneeC - knee * 1.06,
+      kneeC - knee * 0.98,
+      _mix(kneeC, ankleC, 0.25) - calf * 0.95,
+      _mix(kneeC, ankleC, 0.40) - calf * 0.93,
+      _mix(kneeC, ankleC, 0.70) - calf * 0.62,
+      ankleC - ankle,
+      ankleC - ankle,
+    ];
+    for (var i = 1; i < ys.length; i++) {
+      if (y <= ys[i]) {
+        final t = ((y - ys[i - 1]) / (ys[i] - ys[i - 1])).clamp(0.0, 1.0);
+        return (_mix(outer[i - 1], outer[i], t), _mix(inner[i - 1], inner[i], t));
+      }
     }
+    return (outer.last, inner.last);
+  }
 
-    // Abs — only below the top's hem, so the shirt does not look transparent.
-    final absTop = _waistY + 4.0;
-    canvas.drawLine(p(0, absTop), p(0, _hipY - 3.2), line); // linea alba
-    for (var i = 0; i < 2; i++) {
-      final y = absTop + 1.6 + i * 2.6;
-      if (y > _hipY - 3.6) break;
-      canvas.drawLine(p(-waistHalf * 0.58, y), p(waistHalf * 0.58, y), line);
-    }
-    // Obliques / the "V"
-    for (final s in [-1.0, 1.0]) {
-      canvas.drawLine(p(s * hipHalf * 0.78, 43.5), p(s * hipHalf * 0.26, _crotchY - 0.5), line);
-    }
+  Path _leg(double side) {
+    const ys = [52.0, 57.0, 64.0, 69.0, 72.0, 77.0, 80.5, 87.0, 93.5, 97.0];
+    return _smooth([
+      for (final y in ys) Offset(side * _legAt(y).$1, y),
+      for (final y in ys.reversed) Offset(side * _legAt(y).$2, y),
+    ]);
+  }
 
-    // Quad sweep + calf split
-    for (final s in [-1.0, 1.0]) {
-      canvas.drawLine(
-        p(s * hipHalf * 0.48, 61),
-        p(s * (hipHalf * 0.48 + thighHalf * 0.30), _kneeY - 2.5),
-        line,
-      );
-      canvas.drawLine(p(s * hipHalf * 0.46, 75), p(s * hipHalf * 0.46, 82), line);
-    }
+  Offset _along(Offset a, Offset b, double t) => Offset.lerp(a, b, t)!;
 
-    // Specular highlights — a couple of soft white strokes do more for
-    // "three-dimensional" than any number of dark lines.
-    final hi = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = unit * 0.55
-      ..color = Colors.white.withValues(alpha: 0.10 + strength * 0.14);
-    canvas.drawLine(
-      p(-shoulderHalf * 0.86, _shoulderY + 2),
-      p(-shoulderHalf * 0.94, _shoulderY + 5.5),
-      hi,
+  Path _arm(double side) {
+    final s = shoulderAt, e = elbowAt, w = wristAt;
+    Offset m(Offset o) => Offset(side * o.dx, o.dy);
+    return _tube(
+      [
+        m(Offset(s.dx - delt * 0.62, 18.75)),
+        m(Offset(s.dx - delt * 0.20, 19.9)),
+        m(Offset(s.dx + delt * 0.02, 21.8)),
+        m(_along(s, e, 0.26)),
+        m(_along(s, e, 0.52)),
+        m(_along(s, e, 0.80)),
+        m(e),
+        m(_along(e, w, 0.26)),
+        m(_along(e, w, 0.62)),
+        m(w),
+        m(w + (w - e) * 0.06),
+      ],
+      [
+        delt * 0.26,
+        delt * 0.82,
+        delt * 1.0,
+        delt * 1.0,
+        arm * 1.0,
+        arm * 0.88,
+        elbow,
+        fore * 1.04,
+        fore * 0.84,
+        wrist,
+        wrist,
+      ],
     );
-    canvas.drawLine(p(-hipHalf * 0.62, 56), p(-hipHalf * 0.60, 66), hi);
   }
 
-  void _gear(
-    Canvas canvas,
-    Offset Function(double, double) p,
-    double unit,
-    double headHalf,
-    double waistHalf,
-    double shoulderHalf,
-  ) {
-    // Headband — unlocked by a 7-day streak.
-    if (spec.hasBand) {
-      canvas.drawPath(
-        _smooth([
-          p(-headHalf * 1.02, 4.4),
-          p(0, 2.9),
-          p(headHalf * 1.02, 4.4),
-          p(headHalf * 1.00, 6.4),
-          p(0, 5.0),
-          p(-headHalf * 1.00, 6.4),
-        ], closed: true),
-        Paint()..color = AppColors.pink,
-      );
-    }
+  // --------------------------------------------------------------- surfaces
 
-    // Lifting belt — unlocked at Athlete tier.
-    if (spec.hasBelt) {
-      final r = RRect.fromRectAndRadius(
-        Rect.fromCenter(
-          center: p(0, _waistY + 2.2),
-          width: waistHalf * 2.14 * unit,
-          height: unit * 4.0,
-        ),
-        Radius.circular(unit * 1.0),
-      );
-      canvas.drawRRect(r, Paint()..color = const Color(0xFF6B4423));
-      canvas.drawRRect(
-        r.deflate(unit * 0.5),
+  /// Skin with light from the upper left: an even base, edges turning away from
+  /// the viewer, then the side that faces away from the light.
+  void _skin(Canvas canvas, Path path) {
+    final box = path.getBounds();
+    canvas.drawPath(
+      path,
+      Paint()
+        ..isAntiAlias = true
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color.lerp(skin, Colors.white, 0.10)!, skin, Color.lerp(skin, shade, 0.16)!],
+          stops: const [0, 0.5, 1],
+        ).createShader(box),
+    );
+    if (!detail) return;
+    canvas
+      ..save()
+      ..clipPath(path)
+      ..drawPath(
+        path,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = unit * 0.35
-          ..color = AppColors.lime.withValues(alpha: 0.9),
+          ..strokeWidth = 2.6
+          ..color = shade.withValues(alpha: 0.42)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.15),
       );
-      canvas.drawRect(
-        Rect.fromCenter(center: p(0, _waistY + 2.2), width: unit * 1.8, height: unit * 3.4),
-        Paint()..color = AppColors.lime,
+    _innerShadow(canvas, path, const Offset(-1.25, -0.35), shade.withValues(alpha: 0.42), 0.95);
+    _innerShadow(canvas, path, const Offset(0.45, 0.2), Colors.white.withValues(alpha: 0.20), 0.35);
+    canvas.restore();
+  }
+
+  /// Darkens the part of [path] that [path] moved by [by] no longer covers.
+  void _innerShadow(Canvas canvas, Path path, Offset by, Color color, double blur) {
+    canvas.drawPath(
+      Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRect(path.getBounds().inflate(8))
+        ..addPath(path.shift(by), Offset.zero),
+      Paint()
+        ..color = color
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur),
+    );
+  }
+
+  // ---------------------------------------------------------------- muscles
+
+  /// One muscle: raised in the middle, shaded along its lower right edge.
+  void _muscle(Canvas canvas, Path path, Muscle muscle, {double strength = 1, double soft = 0}) {
+    final k = (strength * (0.14 + def * 0.86) * (1 - soft * (1 - def) * 0.6)).clamp(0.0, 1.0);
+    final box = path.getBounds();
+    final r = box.shortestSide;
+    canvas
+      ..save()
+      ..clipPath(path);
+    canvas.drawRect(
+      box,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-0.25, -0.35),
+          radius: 0.75,
+          colors: [
+            Colors.white.withValues(alpha: 0.20 * k),
+            Colors.white.withValues(alpha: 0.05 * k),
+            Colors.white.withValues(alpha: 0),
+          ],
+          stops: const [0, 0.55, 1],
+        ).createShader(box),
+    );
+    _innerShadow(
+      canvas,
+      path,
+      Offset(-r * 0.07, -r * 0.10),
+      shade.withValues(alpha: 0.60 * k),
+      (r * 0.15).clamp(0.32, 1.0),
+    );
+    canvas.restore();
+
+    if (!showTraining) return;
+    final heat = spec.fresh[muscle] ?? 0;
+    if (heat <= 0.03) return;
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = AppColors.pink.withValues(alpha: 0.22 + 0.55 * heat)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.35),
+    );
+  }
+
+  void _both(void Function(double side) draw) {
+    draw(-1);
+    draw(1);
+  }
+
+  Path _blob(double side, List<(double, double)> pts) =>
+      _smooth([for (final (x, y) in pts) Offset(side * x, y)]);
+
+  /// A spindle along the line from [a] to [b], [r] wide, moved sideways by [off].
+  Path _spindle(double side, Offset a, Offset b, double r, [double off = 0]) {
+    final d = b - a;
+    final n = Offset(d.dy, -d.dx) / d.distance;
+    Offset m(Offset o) => Offset(side * o.dx, o.dy);
+    return _tube(
+      [
+        for (final t in const [0.0, 0.25, 0.55, 0.85, 1.0]) m(_along(a, b, t) + n * off),
+      ],
+      [r * 0.30, r * 0.92, r, r * 0.62, r * 0.18],
+    );
+  }
+
+  void _crease(Canvas canvas, List<Offset> pts, double alpha, [double width = 0.32]) {
+    canvas.drawPath(
+      _smooth(pts, closed: false),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = width
+        ..color = shade.withValues(alpha: alpha.clamp(0.0, 1.0))
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.18),
+    );
+  }
+
+  void _frontMuscles(Canvas canvas) {
+    final lean = 0.2 + def * 0.8;
+
+    _both((s) {
+      // Collarbones, and the hollow of the throat between them.
+      _crease(canvas, [
+        Offset(s * 0.9, 19.5),
+        Offset(s * shoulder * 0.34, 19.0),
+        Offset(s * shoulder * 0.66, 18.9),
+      ], 0.16 + 0.28 * lean);
+      // The cords of the neck.
+      _crease(canvas, [
+        Offset(s * neck * 0.82, 14.2),
+        Offset(s * neck * 0.52, 16.8),
+        Offset(s * 0.6, 19.0),
+      ], 0.10 + 0.22 * lean);
+
+      _muscle(
+        canvas,
+        _blob(s, [
+          (neck * 0.95, 16.2),
+          (neck * 1.3 + 0.4, 17.4),
+          (shoulder * 0.60, 18.9),
+          (shoulder * 0.34, 19.2),
+          (neck * 0.9, 18.4),
+        ]),
+        Muscle.traps,
+        strength: 0.7,
+      );
+
+      // Chest, wrapping up toward the shoulder.
+      _muscle(
+        canvas,
+        _blob(s, [
+          (0.45, 21.3),
+          (chest * 0.48, 20.2),
+          (chest * 0.86, 21.4),
+          (chest * 0.96, 24.2),
+          (chest * 0.84, 27.4),
+          (chest * 0.46, 29.4 + fat * 0.5),
+          (0.45, 28.4),
+        ]),
+        Muscle.chest,
+        strength: female ? 0.55 : 1,
+      );
+
+      // Shoulder cap, in two heads.
+      final top = shoulderAt + Offset(-delt * 0.25, -1.6);
+      _muscle(
+        canvas,
+        _spindle(s, top, _along(shoulderAt, elbowAt, 0.40), delt * 0.62, -delt * 0.22),
+        Muscle.frontDelts,
+      );
+      _muscle(
+        canvas,
+        _spindle(
+          s,
+          shoulderAt + Offset(delt * 0.1, -1.4),
+          _along(shoulderAt, elbowAt, 0.42),
+          delt * 0.46,
+          delt * 0.52,
+        ),
+        Muscle.sideDelts,
+        strength: 0.9,
+      );
+
+      _muscle(
+        canvas,
+        _spindle(
+          s,
+          _along(shoulderAt, elbowAt, 0.34),
+          _along(shoulderAt, elbowAt, 0.94),
+          arm * 0.66,
+          -arm * 0.12,
+        ),
+        Muscle.biceps,
+      );
+      _muscle(
+        canvas,
+        _spindle(
+          s,
+          _along(shoulderAt, elbowAt, 0.40),
+          _along(shoulderAt, elbowAt, 0.86),
+          arm * 0.26,
+          arm * 0.78,
+        ),
+        Muscle.triceps,
+        strength: 0.7,
+      );
+      for (final (off, r) in const [(0.42, 0.50), (-0.40, 0.46)]) {
+        _muscle(
+          canvas,
+          _spindle(
+            s,
+            _along(elbowAt, wristAt, -0.10),
+            _along(elbowAt, wristAt, 0.66),
+            fore * r,
+            fore * off,
+          ),
+          Muscle.forearms,
+          strength: 0.75,
+        );
+      }
+
+      // Sides of the waist.
+      _muscle(
+        canvas,
+        _blob(s, [
+          (_trunk(31) * 0.74, 31.0),
+          (_trunk(34) * 0.97, 33.5),
+          (_trunk(39) * 0.98, 39.0),
+          (_trunk(43) * 0.92, 43.5),
+          (_trunk(43) * 0.60, 43.5),
+          (_trunk(38) * 0.56, 37.5),
+        ]),
+        Muscle.obliques,
+        strength: 0.65,
+        soft: 0.9,
+      );
+      if (def > 0.35) {
+        // The fingers of muscle over the ribs, which only show when lean.
+        for (var i = 0; i < 3; i++) {
+          final y = 30.0 + i * 1.9;
+          _crease(canvas, [
+            Offset(s * _trunk(y) * 0.66, y + 0.7),
+            Offset(s * _trunk(y) * 0.90, y - 0.5),
+          ], (def - 0.35) * 0.65);
+        }
+      }
+    });
+
+    // Abs: three pairs above the navel line and a longer one below it. They
+    // fade into a rounder belly as body fat goes up.
+    final abs = waist.clamp(4.0, 8.5) * 0.46;
+    const rows = [(30.6, 33.1), (33.5, 36.0), (36.4, 39.0), (39.5, 45.0)];
+    for (final (i, (y0, y1)) in rows.indexed) {
+      _both(
+        (s) => _muscle(
+          canvas,
+          _blob(s, [
+            (0.28, y0 + 0.1),
+            (abs * 0.85, y0),
+            (abs, (y0 + y1) / 2),
+            (abs * (i == 3 ? 0.6 : 0.86), y1),
+            (0.28, y1),
+          ]),
+          Muscle.abs,
+          strength: i == 3 ? 0.6 : 0.95,
+          soft: 1.6,
+        ),
+      );
+    }
+    _crease(canvas, const [Offset(0, 21), Offset(0, 25), Offset(0, 29)], 0.12 + 0.35 * lean);
+    _crease(canvas, const [Offset(0, 30), Offset(0, 35), Offset(0, 39)], 0.05 + 0.35 * def);
+
+    if (fat > 0.28) {
+      final f = ((fat - 0.28) / 0.6).clamp(0.0, 1.0);
+      final belly = Rect.fromCenter(
+        center: const Offset(0, 38.5),
+        width: waist * 1.75,
+        height: 13 + f * 3,
+      );
+      canvas.drawOval(
+        belly,
+        Paint()
+          ..shader = RadialGradient(
+            center: const Alignment(-0.25, -0.3),
+            colors: [
+              Colors.white.withValues(alpha: 0.15 * f),
+              Colors.white.withValues(alpha: 0),
+            ],
+          ).createShader(belly),
+      );
+      _crease(
+        canvas,
+        [
+          Offset(-waist * 0.74, 41.6),
+          Offset(-waist * 0.3, 43.6 + f * 0.5),
+          Offset(waist * 0.3, 43.6 + f * 0.5),
+          Offset(waist * 0.74, 41.6),
+        ],
+        0.35 * f,
+        0.9,
       );
     }
 
-    // Wrist wraps — unlocked at Beast tier.
-    if (spec.hasWraps) {
-      for (final s in [-1.0, 1.0]) {
-        canvas.drawRect(
-          Rect.fromCenter(
-            center: p(s * shoulderHalf * 1.07, 48.0),
-            width: unit * 3.0,
-            height: unit * 2.4,
+    // Navel.
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(0, 39.9), width: 0.75, height: 1.0),
+      Paint()
+        ..color = shade.withValues(alpha: 0.55)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.15),
+    );
+
+    _both((s) {
+      final (o60, i60) = _legAt(58);
+      final (o70, i70) = _legAt(70);
+      Offset at(double y, double t) {
+        final (o, i) = _legAt(y);
+        return Offset(_mix(i, o, t), y);
+      }
+
+      // Outer, middle and the teardrop above the knee.
+      final span = (o60 - i60) / 2;
+      _muscle(canvas, _spindle(s, at(54, 0.80), at(70.2, 0.80), span * 0.40), Muscle.quads);
+      _muscle(canvas, _spindle(s, at(54, 0.50), at(69.4, 0.52), span * 0.44), Muscle.quads);
+      _muscle(
+        canvas,
+        _spindle(s, at(62.5, 0.24), at(71.4, 0.22), span * 0.36),
+        Muscle.quads,
+        strength: 0.95,
+      );
+      _muscle(
+        canvas,
+        _spindle(s, at(53, 0.14), at(64, 0.12), span * 0.26),
+        Muscle.adductors,
+        strength: 0.5,
+      );
+
+      // Kneecap.
+      final k = Offset(s * (o70 + i70) / 2, 72.4);
+      canvas.drawOval(
+        Rect.fromCenter(center: k - const Offset(0.2, 0.3), width: knee * 1.05, height: 3.0),
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.12)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.5),
+      );
+      _crease(canvas, [
+        k + Offset(-knee * 0.55, 0.9),
+        k + const Offset(0, 2.0),
+        k + Offset(knee * 0.55, 0.9),
+      ], 0.30);
+
+      final c = (_legAt(78).$1 - _legAt(78).$2) / 2;
+      _muscle(canvas, _spindle(s, at(73.6, 0.80), at(87, 0.74), c * 0.36), Muscle.calves);
+      _muscle(canvas, _spindle(s, at(74.6, 0.16), at(86, 0.24), c * 0.30), Muscle.calves);
+      // Shin.
+      _crease(canvas, [
+        Offset(s * at(76, 0.46).dx, 76),
+        Offset(s * at(84, 0.46).dx, 84),
+        Offset(s * at(91, 0.48).dx, 91),
+      ], 0.10 + 0.14 * lean);
+    });
+  }
+
+  void _backMuscles(Canvas canvas) {
+    final lean = 0.2 + def * 0.8;
+    _both((s) {
+      _muscle(
+        canvas,
+        _blob(s, [
+          (_trunk(27) * 0.97, 25.5),
+          (_trunk(31) * 0.97, 31.0),
+          (_trunk(36) * 0.90, 36.0),
+          (waist * 0.50, 41.0),
+          (0.7, 42.5),
+          (0.9, 34.0),
+          (chest * 0.36, 28.8),
+        ]),
+        Muscle.lats,
+      );
+      // Shoulder blade.
+      _muscle(
+        canvas,
+        _blob(s, [
+          (chest * 0.24, 22.4),
+          (chest * 0.80, 21.4),
+          (chest * 0.95, 24.0),
+          (chest * 0.66, 27.4),
+          (chest * 0.30, 28.4),
+        ]),
+        Muscle.upperBack,
+        strength: 0.9,
+      );
+      _muscle(
+        canvas,
+        _blob(s, [
+          (0.25, 15.0),
+          (neck * 0.92, 16.0),
+          (shoulder * 0.44, 18.8),
+          (shoulder * 0.70, 19.9),
+          (chest * 0.42, 23.2),
+          (0.9, 31.0),
+          (0.25, 32.5),
+        ]),
+        Muscle.traps,
+      );
+      _muscle(
+        canvas,
+        _spindle(
+          s,
+          shoulderAt + Offset(-delt * 0.35, -1.0),
+          _along(shoulderAt, elbowAt, 0.40),
+          delt * 0.60,
+          -delt * 0.14,
+        ),
+        Muscle.rearDelts,
+      );
+      _muscle(
+        canvas,
+        _spindle(
+          s,
+          shoulderAt + Offset(delt * 0.15, -1.2),
+          _along(shoulderAt, elbowAt, 0.42),
+          delt * 0.42,
+          delt * 0.56,
+        ),
+        Muscle.sideDelts,
+        strength: 0.85,
+      );
+      for (final (off, r, end) in const [(0.42, 0.46, 0.80), (-0.42, 0.46, 0.88)]) {
+        _muscle(
+          canvas,
+          _spindle(
+            s,
+            _along(shoulderAt, elbowAt, 0.34),
+            _along(shoulderAt, elbowAt, end),
+            arm * r,
+            arm * off,
           ),
-          Paint()..color = accent,
+          Muscle.triceps,
+        );
+      }
+      // Point of the elbow.
+      _crease(canvas, [
+        Offset(s * (elbowAt.dx - elbow * 0.5), 37.0),
+        Offset(s * elbowAt.dx, 37.9),
+        Offset(s * (elbowAt.dx + elbow * 0.5), 37.0),
+      ], 0.34);
+      for (final off in const [0.40, -0.40]) {
+        _muscle(
+          canvas,
+          _spindle(
+            s,
+            _along(elbowAt, wristAt, 0.02),
+            _along(elbowAt, wristAt, 0.68),
+            fore * 0.48,
+            fore * off,
+          ),
+          Muscle.forearms,
+          strength: 0.7,
+        );
+      }
+      _muscle(
+        canvas,
+        _spindle(s, const Offset(1.5, 33.5), const Offset(1.7, 45.5), 1.35),
+        Muscle.lowerBack,
+        strength: 0.9,
+        soft: 0.8,
+      );
+      if (fat > 0.4) {
+        _crease(
+          canvas,
+          [Offset(s * waist * 0.55, 39.5), Offset(s * waist * 0.95, 38.2)],
+          (fat - 0.4) * 0.6,
+          0.7,
+        );
+      }
+
+      Offset at(double y, double t) {
+        final (o, i) = _legAt(y);
+        return Offset(_mix(i, o, t), y);
+      }
+
+      final span = (_legAt(60).$1 - _legAt(60).$2) / 2;
+      _muscle(canvas, _spindle(s, at(54, 0.72), at(72, 0.84), span * 0.46), Muscle.hamstrings);
+      _muscle(canvas, _spindle(s, at(54, 0.32), at(72, 0.18), span * 0.46), Muscle.hamstrings);
+      // Back of the knee.
+      _crease(canvas, [
+        Offset(s * at(72.2, 0.22).dx, 72.0),
+        Offset(s * at(72.2, 0.5).dx, 72.6),
+        Offset(s * at(72.2, 0.78).dx, 72.0),
+      ], 0.34);
+      final c = (_legAt(78).$1 - _legAt(78).$2) / 2;
+      _muscle(canvas, _spindle(s, at(73, 0.74), at(84.5, 0.68), c * 0.50), Muscle.calves);
+      _muscle(canvas, _spindle(s, at(73, 0.26), at(86.5, 0.34), c * 0.52), Muscle.calves);
+      _crease(canvas, [Offset(s * at(87, 0.5).dx, 87), Offset(s * at(94, 0.5).dx, 94)], 0.18);
+    });
+    _crease(
+      canvas,
+      const [Offset(0, 18), Offset(0, 26), Offset(0, 35), Offset(0, 45)],
+      0.25 + 0.30 * lean,
+      0.5,
+    );
+  }
+
+  // ------------------------------------------------------------------ hands
+
+  /// Places hand drawings, made pointing straight down, at the end of an arm.
+  Matrix4 _wrist(double side) {
+    final d = wristAt - elbowAt;
+    return Matrix4.identity()
+      ..translateByDouble(side * wristAt.dx, wristAt.dy, 0, 1)
+      ..scaleByDouble(side, 1, 1, 1)
+      ..rotateZ(-math.atan2(d.dx, d.dy));
+  }
+
+  double get _handSize => math.max(wrist, 1.35);
+
+  /// Relaxed: fingers slightly curled, thumb toward the thigh.
+  Path _hand(double side) {
+    final r = _handSize;
+    final thumb = _smooth([
+      Offset(-r * 0.60, 0.8),
+      Offset(-r * 1.28, 2.8),
+      Offset(-r * 1.42, 4.6),
+      Offset(-r * 1.05, 4.9),
+      Offset(-r * 0.50, 3.8),
+    ]);
+    final hand = _smooth([
+      Offset(-wrist * 0.98, -1.4),
+      Offset(-r * 0.98, 1.2),
+      Offset(-r * 1.02, 3.4),
+      Offset(-r * 0.88, 5.8),
+      Offset(-r * 0.50, 7.7),
+      Offset(r * 0.10, 8.4),
+      Offset(r * 0.68, 7.6),
+      Offset(r * 1.04, 5.4),
+      Offset(r * 1.10, 2.8),
+      Offset(wrist * 0.98, -1.4),
+    ]);
+    return Path.combine(PathOperation.union, hand, thumb).transform(_wrist(side).storage);
+  }
+
+  void _fingers(Canvas canvas) {
+    final r = _handSize;
+    _both((s) {
+      canvas
+        ..save()
+        ..transform(_wrist(s).storage);
+      for (final x in const [-0.45, 0.06, 0.55]) {
+        _crease(
+          canvas,
+          [Offset(r * x, 4.7), Offset(r * (x * 0.95), 6.2), Offset(r * (x * 0.82), 7.6)],
+          0.40,
+          0.2,
+        );
+      }
+      canvas.restore();
+    });
+  }
+
+  // ------------------------------------------------------------------- head
+
+  /// Skull to chin. Wider in the jaw for men and as body fat goes up.
+  Path _headShape() {
+    final jaw = (female ? 2.75 : 3.25) + fat * 0.7;
+    final chin = (female ? 1.15 : 1.65) + fat * 0.5;
+    final right = [
+      const Offset(2.5, 0.35),
+      const Offset(4.05, 2.7),
+      Offset(head * 0.985, 5.6),
+      Offset(head * 0.93 + fat * 0.25, 8.0),
+      Offset(jaw, 10.6),
+      Offset(chin, 12.75),
+    ];
+    return _smooth([
+      const Offset(0, -0.35),
+      ...right,
+      Offset(0, 13.2 + fat * 0.25),
+      ...right.reversed.map((o) => Offset(-o.dx, o.dy)),
+    ]);
+  }
+
+  void _head(Canvas canvas) {
+    final face = _headShape();
+
+    // The shadow the jaw throws on the neck.
+    if (detail) {
+      canvas
+        ..save()
+        ..clipPath(_torso())
+        ..drawOval(
+          Rect.fromCenter(center: const Offset(0.5, 13.5), width: neck * 2.5, height: 4.4),
+          Paint()
+            ..color = shade.withValues(alpha: back ? 0.28 : 0.55)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.7),
+        )
+        ..restore();
+    }
+
+    _both((s) {
+      final ear = _smooth([
+        Offset(s * 4.0, 5.4),
+        Offset(s * 4.95, 5.2),
+        Offset(s * 4.95, 7.0),
+        Offset(s * 4.35, 8.6),
+        Offset(s * 3.9, 8.0),
+      ]);
+      canvas.drawPath(ear, Paint()..color = Color.lerp(skin, shade, 0.20)!);
+    });
+
+    _skin(canvas, face);
+    if (back) {
+      _hairBack(canvas);
+      return;
+    }
+    if (detail) _face(canvas, face);
+    _hairFront(canvas, face);
+  }
+
+  void _face(Canvas canvas, Path face) {
+    canvas
+      ..save()
+      ..clipPath(face);
+    Paint soft(double alpha, double blur) => Paint()
+      ..color = shade.withValues(alpha: alpha)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur);
+
+    _both((s) {
+      // Eye sockets, then cheekbones.
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(s * 1.75, 6.35), width: 2.7, height: 1.7),
+        soft(0.26, 0.45),
+      );
+      canvas.drawPath(
+        _blob(s, [(3.9, 8.0), (2.5, 9.2), (2.9, 11.2), (4.2, 10.4)]),
+        soft(0.16 + 0.20 * def * (1 - fat), 0.6),
+      );
+    });
+
+    // Nose: the shaded side, the tip and the nostrils.
+    canvas.drawPath(
+      _smooth([
+        const Offset(0.28, 6.3),
+        const Offset(0.62, 7.6),
+        const Offset(1.0, 9.0),
+        const Offset(0.4, 9.2),
+        const Offset(0.2, 7.8),
+      ]),
+      soft(0.36, 0.22),
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(-0.08, 8.5), width: 0.75, height: 0.8),
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.20)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.22),
+    );
+    _both(
+      (s) => canvas.drawOval(
+        Rect.fromCenter(center: Offset(s * 0.48, 9.22), width: 0.55, height: 0.26),
+        soft(0.75, 0.10),
+      ),
+    );
+
+    _both((s) {
+      final c = Offset(s * 1.78, 6.55);
+      final eye = _smooth([
+        c + Offset(-s * 0.92, 0.12),
+        c + Offset(-s * 0.35, -0.42),
+        c + Offset(s * 0.40, -0.40),
+        c + Offset(s * 0.96, -0.02),
+        c + Offset(s * 0.35, 0.36),
+        c + Offset(-s * 0.35, 0.40),
+      ]);
+      canvas
+        ..drawPath(eye, Paint()..color = const Color(0xFFF1ECE6))
+        ..save()
+        ..clipPath(eye)
+        ..drawCircle(c, 0.48, Paint()..color = const Color(0xFF4A2F1E))
+        ..drawCircle(c, 0.24, Paint()..color = const Color(0xFF0E0A08))
+        ..drawCircle(c + const Offset(-0.15, -0.16), 0.11, Paint()..color = Colors.white)
+        ..restore();
+      // Upper lid, heavier for lashes.
+      canvas.drawPath(
+        _smooth([
+          c + Offset(-s * 0.95, 0.10),
+          c + Offset(-s * 0.35, -0.46),
+          c + Offset(s * 0.42, -0.44),
+          c + Offset(s * 1.04, -0.08),
+        ], closed: false),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = female ? 0.28 : 0.20
+          ..color = const Color(0xFF20130D).withValues(alpha: 0.85),
+      );
+      // Brow.
+      canvas.drawPath(
+        _smooth([
+          Offset(s * 0.72, 5.30),
+          Offset(s * 1.75, 4.82),
+          Offset(s * 2.85, 5.22),
+          Offset(s * 1.80, female ? 5.14 : 5.30),
+          Offset(s * 0.76, female ? 5.58 : 5.76),
+        ]),
+        Paint()
+          ..color = Color.lerp(spec.hair, const Color(0xFF1A100B), 0.35)!.withValues(alpha: 0.88)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.08),
+      );
+    });
+
+    // Mouth.
+    final lip = Color.lerp(skin, const Color(0xFF8E3A36), female ? 0.55 : 0.36)!;
+    canvas
+      ..drawPath(
+        _smooth(const [
+          Offset(-1.45, 10.55),
+          Offset(-0.45, 10.18),
+          Offset(0, 10.28),
+          Offset(0.45, 10.18),
+          Offset(1.45, 10.55),
+          Offset(0.7, 11.10),
+          Offset(0, 11.22),
+          Offset(-0.7, 11.10),
+        ]),
+        Paint()
+          ..color = lip
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.06),
+      )
+      ..drawPath(
+        _smooth(const [
+          Offset(-1.48, 10.50),
+          Offset(-0.5, 10.64),
+          Offset(0.5, 10.64),
+          Offset(1.48, 10.50),
+        ], closed: false),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = 0.18
+          ..color = shade.withValues(alpha: 0.8),
+      )
+      ..drawOval(
+        Rect.fromCenter(center: const Offset(0, 11.75), width: 1.9, height: 0.5),
+        soft(0.28, 0.25),
+      )
+      ..restore();
+  }
+
+  // ------------------------------------------------------------------- hair
+
+  int get _style => spec.hairStyle.abs() % AvatarLook.hairStyles.length;
+
+  void _hairFill(Canvas canvas, Path path) {
+    final box = path.getBounds();
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.lerp(spec.hair, Colors.white, 0.20)!,
+            spec.hair,
+            Color.lerp(spec.hair, Colors.black, 0.35)!,
+          ],
+          stops: const [0, 0.45, 1],
+        ).createShader(box),
+    );
+  }
+
+  void _strands(Canvas canvas, Path clip, List<List<Offset>> lines) {
+    if (!detail) return;
+    canvas
+      ..save()
+      ..clipPath(clip);
+    for (final (i, l) in lines.indexed) {
+      canvas.drawPath(
+        _smooth(l, closed: false),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.22
+          ..strokeCap = StrokeCap.round
+          ..color = (i.isEven ? Colors.white : Colors.black).withValues(
+            alpha: i.isEven ? 0.13 : 0.22,
+          ),
+      );
+    }
+    canvas.restore();
+  }
+
+  /// Hair that falls behind the neck and shoulders, seen from the front.
+  void _hairBehind(Canvas canvas) {
+    switch (_style) {
+      case 3:
+        _hairFill(
+          canvas,
+          _smooth(const [
+            Offset(-4.6, 2.5),
+            Offset(-5.6, 9),
+            Offset(-5.9, 16),
+            Offset(-4.6, 21.5),
+            Offset(0, 20),
+            Offset(4.6, 21.5),
+            Offset(5.9, 16),
+            Offset(5.6, 9),
+            Offset(4.6, 2.5),
+          ]),
+        );
+      case 4:
+        _hairFill(
+          canvas,
+          Path()..addOval(Rect.fromCircle(center: const Offset(0, -2.0), radius: 2.3)),
+        );
+      case 2:
+        _hairFill(
+          canvas,
+          _smooth(const [
+            Offset(3.2, 3),
+            Offset(6.0, 5.5),
+            Offset(5.8, 12),
+            Offset(4.3, 14.5),
+            Offset(3.6, 8),
+          ]),
+        );
+    }
+  }
+
+  void _hairFront(Canvas canvas, Path face) {
+    if (_style == 1) {
+      // Buzz cut: a shadow of hair following the skull.
+      canvas
+        ..save()
+        ..clipPath(face)
+        ..drawPath(
+          _smooth(const [
+            Offset(-5, -1.5),
+            Offset(5, -1.5),
+            Offset(4.6, 5.2),
+            Offset(3.7, 4.6),
+            Offset(2.9, 2.9),
+            Offset(0, 2.4),
+            Offset(-2.9, 2.9),
+            Offset(-3.7, 4.6),
+            Offset(-4.6, 5.2),
+          ]),
+          Paint()
+            ..color = spec.hair.withValues(alpha: 0.82)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.22),
+        )
+        ..restore();
+      return;
+    }
+
+    final crop = _style == 0;
+    final cap = _style == 5
+        ? _smooth(const [
+            Offset(-4.7, 5.6),
+            Offset(-5.6, 3.2),
+            Offset(-5.0, 0.2),
+            Offset(-3.2, -1.9),
+            Offset(0, -2.7),
+            Offset(3.2, -1.9),
+            Offset(5.0, 0.2),
+            Offset(5.6, 3.2),
+            Offset(4.7, 5.6),
+            Offset(3.8, 3.8),
+            Offset(2.1, 2.9),
+            Offset(0.3, 3.3),
+            Offset(-2.0, 2.8),
+            Offset(-3.8, 3.8),
+          ])
+        : _smooth([
+            Offset(-4.35, crop ? 6.0 : 6.8),
+            const Offset(-4.75, 3.2),
+            const Offset(-3.6, 0.1),
+            Offset(-0.6, crop ? -1.6 : -1.2),
+            Offset(2.6, crop ? -1.1 : -0.8),
+            const Offset(4.5, 1.6),
+            const Offset(4.75, 3.8),
+            Offset(4.35, crop ? 6.0 : 6.8),
+            const Offset(3.85, 4.4),
+            Offset(2.8, crop ? 2.7 : 2.9),
+            Offset(crop ? 0.4 : -0.7, crop ? 2.0 : 1.5),
+            Offset(-2.6, crop ? 2.8 : 3.2),
+            const Offset(-3.85, 4.6),
+          ]);
+
+    if (detail) {
+      // What the fringe throws on the forehead.
+      canvas
+        ..save()
+        ..clipPath(face)
+        ..drawPath(
+          cap.shift(const Offset(0.15, 0.55)),
+          Paint()
+            ..color = shade.withValues(alpha: 0.45)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.35),
+        )
+        ..restore();
+    }
+    _hairFill(canvas, cap);
+    if (_style == 5) {
+      _curls(canvas, cap, const Offset(0, 0.4), 5.2, 3.1);
+      return;
+    }
+    _strands(canvas, cap, [
+      for (var i = 0; i < 9; i++)
+        [
+          Offset(-3.9 + i * 0.95, 4.2 - (i - 4).abs() * -0.1),
+          Offset(-2.9 + i * 0.75, 0.9),
+          Offset(-1.2 + i * 0.45, -1.4),
+        ],
+    ]);
+  }
+
+  void _hairBack(Canvas canvas) {
+    final long = _style == 3;
+    final low = switch (_style) {
+      1 => 8.6,
+      0 => 10.0,
+      5 => 10.6,
+      _ => 10.8,
+    };
+    final wide = _style == 5 ? 1.14 : 1.03;
+    final cap = long
+        ? _smooth(const [
+            Offset(0, -1.1),
+            Offset(3.6, 0.1),
+            Offset(4.8, 3.6),
+            Offset(5.4, 10),
+            Offset(5.8, 18),
+            Offset(4.2, 25),
+            Offset(0, 26.5),
+            Offset(-4.2, 25),
+            Offset(-5.8, 18),
+            Offset(-5.4, 10),
+            Offset(-4.8, 3.6),
+            Offset(-3.6, 0.1),
+          ])
+        : _smooth([
+            const Offset(0, -1.1),
+            Offset(3.4 * wide, 0.1),
+            Offset(4.55 * wide, 3.4),
+            Offset(4.4 * wide, 7.2),
+            Offset(3.1, low),
+            Offset(0, low + 0.9),
+            Offset(-3.1, low),
+            Offset(-4.4 * wide, 7.2),
+            Offset(-4.55 * wide, 3.4),
+            Offset(-3.4 * wide, 0.1),
+          ]);
+    _hairFill(canvas, cap);
+    if (_style == 5) {
+      _curls(canvas, cap, const Offset(0, 4.4), 5.2, 6.8);
+    } else if (_style != 1) {
+      _strands(canvas, cap, [
+        for (var i = 0; i < 9; i++)
+          [
+            Offset(-0.4 + i * 0.1, 0),
+            Offset(-3.6 + i * 0.9, 5),
+            Offset((-4 + i) * (long ? 1.2 : 0.7), long ? 24 : low),
+          ],
+      ]);
+    }
+    if (_style == 2) {
+      final tail = _smooth(const [
+        Offset(-0.9, 4.6),
+        Offset(0.9, 4.6),
+        Offset(1.9, 9),
+        Offset(1.5, 17),
+        Offset(0, 21),
+        Offset(-1.5, 17),
+        Offset(-1.9, 9),
+      ]);
+      _hairFill(canvas, tail);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: const Offset(0, 5.1), width: 2.2, height: 1.0),
+          const Radius.circular(0.5),
+        ),
+        Paint()..color = accent,
+      );
+    } else if (_style == 4) {
+      _hairFill(
+        canvas,
+        Path()..addOval(Rect.fromCircle(center: const Offset(0, 0.4), radius: 2.5)),
+      );
+    }
+  }
+
+  void _curls(Canvas canvas, Path clip, Offset c, double rx, double ry) {
+    final r = math.Random(7);
+    canvas
+      ..save()
+      ..clipPath(clip);
+    for (var i = 0; i < 46; i++) {
+      final a = r.nextDouble() * math.pi * 2;
+      final d = math.sqrt(r.nextDouble());
+      final at = c + Offset(math.cos(a) * rx * d, math.sin(a) * ry * d);
+      canvas.drawArc(
+        Rect.fromCircle(center: at, radius: 0.62 + r.nextDouble() * 0.3),
+        r.nextDouble() * 6,
+        3.6,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.3
+          ..strokeCap = StrokeCap.round
+          ..color = (i.isEven ? Colors.white : Colors.black).withValues(
+            alpha: i.isEven ? 0.15 : 0.35,
+          ),
+      );
+    }
+    canvas.restore();
+  }
+
+  // ---------------------------------------------------------------- clothes
+
+  static const _band = 43.4;
+
+  void _clothes(Canvas canvas, Path body) {
+    const hem = 60.0;
+    final (hemOut, hemIn) = _legAt(hem);
+    final side = [
+      Offset(_trunk(_band) + 0.15, _band),
+      Offset(_trunk(48.5) + 0.45, 48.5),
+      Offset(math.max(_trunk(53), _legAt(55).$1) + 0.6, 54.0),
+      Offset(hemOut + 0.95, hem),
+    ];
+    final shorts = Path()..moveTo(-side.first.dx, _band);
+    shorts.lineTo(side.first.dx, _band);
+    shorts
+      ..quadraticBezierTo(side[1].dx, 46.0, side[1].dx, 48.5)
+      ..cubicTo(side[1].dx + 0.2, 51.5, side[2].dx, 53, side[3].dx, side[3].dy)
+      ..quadraticBezierTo((hemOut + hemIn) / 2, hem + 0.9, math.max(0.2, hemIn - 0.45), hem - 0.1)
+      ..lineTo(0.05, 55.6)
+      ..lineTo(-0.05, 55.6)
+      ..lineTo(-math.max(0.2, hemIn - 0.45), hem - 0.1)
+      ..quadraticBezierTo(-(hemOut + hemIn) / 2, hem + 0.9, -side[3].dx, side[3].dy)
+      ..cubicTo(-side[2].dx, 53, -side[1].dx - 0.2, 51.5, -side[1].dx, 48.5)
+      ..quadraticBezierTo(-side[1].dx, 46.0, -side.first.dx, _band)
+      ..close();
+
+    _fabric(canvas, shorts, const Color(0xFF3A3D45));
+    canvas
+      ..save()
+      ..clipPath(shorts);
+    if (detail) {
+      final fold = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.5
+        ..strokeCap = StrokeCap.round
+        ..color = Colors.black.withValues(alpha: 0.26)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.3);
+      canvas.drawLine(const Offset(0, 47.5), const Offset(0, 56), fold);
+      _both((s) {
+        canvas
+          ..drawLine(Offset(s * 0.7, 53.0), Offset(s * hip * 0.34, 51.6), fold)
+          ..drawLine(Offset(s * hip * 0.58, 59.8), Offset(s * hip * 0.52, 56.6), fold);
+        // Stripe down the side seam.
+        canvas.drawPath(
+          _smooth([
+            Offset(s * (side[1].dx - 0.9), 45.4),
+            Offset(s * (side[1].dx - 0.5), 50),
+            Offset(s * (side[3].dx - 0.8), 60.5),
+          ], closed: false),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.75
+            ..color = accent,
+        );
+      });
+      if (back) {
+        // The seat, shaded under each side.
+        _both(
+          (s) => canvas.drawPath(
+            _smooth([
+              Offset(s * 0.7, 52.6),
+              Offset(s * hip * 0.48, 53.9),
+              Offset(s * hip * 0.86, 52.2),
+            ], closed: false),
+            fold..strokeWidth = 0.9,
+          ),
+        );
+        if (showTraining && (spec.fresh[Muscle.glutes] ?? 0) > 0.03) {
+          _both(
+            (s) => canvas.drawOval(
+              Rect.fromCenter(center: Offset(s * hip * 0.5, 49.6), width: hip * 0.8, height: 7),
+              Paint()
+                ..color = AppColors.pink.withValues(alpha: 0.22 + 0.5 * spec.fresh[Muscle.glutes]!)
+                ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.8),
+            ),
+          );
+        }
+      }
+    }
+    // Waistband.
+    canvas
+      ..drawRect(
+        Rect.fromLTRB(-waist * 2 - hip, _band, waist * 2 + hip, _band + 1.7),
+        Paint()..color = const Color(0xFF23252B),
+      )
+      ..restore();
+
+    if (!female) return;
+
+    // Sports top, cut from the body's own outline so it always fits.
+    final top = back
+        ? _smooth([
+            Offset(-shoulder * 0.50, 18.0),
+            Offset(-chest * 0.34, 22.2),
+            const Offset(0, 23.0),
+            Offset(chest * 0.34, 22.2),
+            Offset(shoulder * 0.50, 18.0),
+            Offset(shoulder * 0.66, 18.6),
+            Offset(chest * 0.66, 24.2),
+            Offset(chest * 1.1, 27.2),
+            Offset(chest * 1.1, 31.2),
+            const Offset(0, 31.8),
+            Offset(-chest * 1.1, 31.2),
+            Offset(-chest * 1.1, 27.2),
+            Offset(-chest * 0.66, 24.2),
+            Offset(-shoulder * 0.66, 18.6),
+          ])
+        : _smooth([
+            Offset(-shoulder * 0.46, 17.8),
+            Offset(-chest * 0.42, 21.6),
+            const Offset(0, 24.4),
+            Offset(chest * 0.42, 21.6),
+            Offset(shoulder * 0.46, 17.8),
+            Offset(shoulder * 0.64, 18.4),
+            Offset(chest * 0.76, 22.2),
+            Offset(chest * 1.12, 25.8),
+            Offset(chest * 1.12, 31.4),
+            const Offset(0, 32.2),
+            Offset(-chest * 1.12, 31.4),
+            Offset(-chest * 1.12, 25.8),
+            Offset(-chest * 0.76, 22.2),
+            Offset(-shoulder * 0.64, 18.4),
+          ]);
+    final trunk = Path.combine(PathOperation.intersect, top, _torso());
+    _fabric(canvas, trunk, Color.lerp(accent, Colors.black, 0.12)!);
+    if (detail && !back) {
+      canvas
+        ..save()
+        ..clipPath(trunk);
+      _both((s) {
+        final cup = Rect.fromCenter(
+          center: Offset(s * chest * 0.47, 26.6),
+          width: chest * 0.86,
+          height: 7.2 + fat,
+        );
+        canvas.drawOval(
+          cup,
+          Paint()
+            ..shader = RadialGradient(
+              center: const Alignment(-0.3, -0.4),
+              colors: [Colors.white.withValues(alpha: 0.30), Colors.white.withValues(alpha: 0)],
+            ).createShader(cup),
+        );
+        canvas.drawArc(
+          cup,
+          0.25,
+          math.pi - 0.5,
+          false,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.8
+            ..color = Colors.black.withValues(alpha: 0.30)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.45),
+        );
+      });
+      canvas.restore();
+    }
+  }
+
+  void _fabric(Canvas canvas, Path path, Color color) {
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color.lerp(color, Colors.white, 0.12)!, Color.lerp(color, Colors.black, 0.22)!],
+        ).createShader(path.getBounds()),
+    );
+    if (!detail) return;
+    canvas
+      ..save()
+      ..clipPath(path);
+    _innerShadow(canvas, path, const Offset(-0.9, -0.2), Colors.black.withValues(alpha: 0.45), 0.8);
+    canvas.restore();
+  }
+
+  void _shoe(Canvas canvas, double s) {
+    final c = s * ankleC;
+    final r = math.max(ankle, 1.7);
+    // Sock.
+    canvas.drawPath(
+      _smooth([
+        Offset(c - r * 1.04, 92.4),
+        Offset(c + r * 1.04, 92.4),
+        Offset(c + r * 1.10, 96.0),
+        Offset(c - r * 1.10, 96.0),
+      ]),
+      Paint()..color = const Color(0xFFE4E4E6),
+    );
+    // Toes point slightly out.
+    final shoe = _smooth([
+      Offset(c - r * 1.15, 95.2),
+      Offset(c + r * 1.15, 95.2),
+      Offset(c + r * (s > 0 ? 1.75 : 1.30), 97.6),
+      Offset(c + r * (s > 0 ? 1.70 : 1.22), 99.5),
+      Offset(c - r * (s > 0 ? 1.22 : 1.70), 99.5),
+      Offset(c - r * (s > 0 ? 1.30 : 1.75), 97.6),
+    ]);
+    _fabric(canvas, shoe, const Color(0xFF4A4D56));
+    canvas
+      ..save()
+      ..clipPath(shoe)
+      ..drawRect(Rect.fromLTRB(c - 8, 98.7, c + 8, 101), Paint()..color = const Color(0xFFF2F2F2));
+    if (detail && !back) {
+      final lace = Paint()
+        ..color = accent
+        ..strokeWidth = 0.32
+        ..strokeCap = StrokeCap.round;
+      for (var i = 0; i < 3; i++) {
+        final y = 95.9 + i * 0.75;
+        canvas.drawLine(Offset(c - r * 0.5, y), Offset(c + r * 0.5, y), lace);
+      }
+    }
+    canvas.restore();
+  }
+
+  // ------------------------------------------------------------------- gear
+
+  void _gear(Canvas canvas) {
+    // Headband: a seven-day streak.
+    if (spec.hasBand) {
+      final band = _smooth([
+        const Offset(-4.7, 3.5),
+        Offset(0, back ? 3.9 : 2.5),
+        const Offset(4.7, 3.5),
+        const Offset(4.65, 4.9),
+        Offset(0, back ? 5.3 : 4.0),
+        const Offset(-4.65, 4.9),
+      ]);
+      _fabric(canvas, band, AppColors.pink);
+    }
+
+    // Lifting belt: Athlete and up.
+    if (spec.hasBelt) {
+      final y0 = back ? 37.6 : 38.8;
+      final belt = Path()
+        ..moveTo(-_trunk(y0) - 0.3, y0)
+        ..quadraticBezierTo(0, y0 + 0.8, _trunk(y0) + 0.3, y0)
+        ..lineTo(_trunk(43) + 0.3, 43.0)
+        ..quadraticBezierTo(0, 43.9, -_trunk(43) - 0.3, 43.0)
+        ..close();
+      _fabric(canvas, belt, const Color(0xFF6E4528));
+      if (!back) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: const Offset(0, 41.4), width: 2.6, height: 3.2),
+            const Radius.circular(0.5),
+          ),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.6
+            ..color = const Color(0xFFD8D8DC),
         );
       }
     }
-  }
 
-  void _shoe(Canvas canvas, Offset ankle, double unit, double side, Color tint) {
-    final path = _smooth([
-      Offset(ankle.dx - unit * 1.7, ankle.dy - unit * 1.0),
-      Offset(ankle.dx + unit * 1.7, ankle.dy - unit * 1.0),
-      Offset(ankle.dx + side * unit * 3.6, ankle.dy + unit * 4.6),
-      Offset(ankle.dx + side * unit * 3.4, ankle.dy + unit * 6.4),
-      Offset(ankle.dx - side * unit * 2.0, ankle.dy + unit * 6.4),
-      Offset(ankle.dx - side * unit * 2.1, ankle.dy + unit * 2.0),
-    ], closed: true);
-
-    canvas.drawPath(path, Paint()..color = const Color(0xFF1B1F2B));
-    // Midsole flash.
-    canvas.drawLine(
-      Offset(ankle.dx - side * unit * 1.9, ankle.dy + unit * 5.3),
-      Offset(ankle.dx + side * unit * 3.4, ankle.dy + unit * 5.3),
-      Paint()
-        ..color = tint
-        ..strokeWidth = unit * 1.1
-        ..strokeCap = StrokeCap.round,
-    );
-  }
-
-  void _rimLight(
-    Canvas canvas,
-    Offset Function(double, double) p,
-    double unit,
-    double shoulderHalf,
-    double waistHalf,
-    double hipHalf,
-    double thighHalf,
-  ) {
-    canvas.drawPath(
-      _smooth([
-        p(shoulderHalf * 0.92, _shoulderY + 2.0),
-        p(shoulderHalf * 0.86, _shoulderY + 6.4),
-        p(waistHalf * 1.06, _waistY - 2),
-        p(hipHalf * 0.98, _hipY),
-      ], closed: false),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = unit * 0.7
-        ..strokeCap = StrokeCap.round
-        ..color = accent.withValues(alpha: 0.42),
-    );
-  }
-
-  void _shadow(Canvas canvas, Offset at, double width, double unit) {
-    canvas.drawOval(
-      Rect.fromCenter(center: at, width: width, height: unit * 3.4),
-      Paint()
-        ..shader = RadialGradient(
-          colors: [Colors.black.withValues(alpha: 0.30), Colors.black.withValues(alpha: 0)],
-        ).createShader(Rect.fromCenter(center: at, width: width, height: unit * 3.4)),
-    );
+    // Wrist wraps: Beast and up.
+    if (spec.hasWraps) {
+      _both((s) {
+        Offset m(Offset o) => Offset(s * o.dx, o.dy);
+        _fabric(
+          canvas,
+          _tube(
+            [m(_along(elbowAt, wristAt, 0.80)), m(_along(elbowAt, wristAt, 0.9)), m(wristAt)],
+            [wrist * 1.22, wrist * 1.16, wrist * 1.14],
+          ),
+          accent,
+        );
+      });
+    }
   }
 
   // ------------------------------------------------------------------ paths
 
-  /// A tapered limb: a smooth tube of varying half-width around a spine.
-  static Path _tube(List<Offset> spine, List<double> halfWidths) {
+  /// A limb: a smooth tube of varying half-width around a spine.
+  static Path _tube(List<Offset> spine, List<double> widths) {
     final left = <Offset>[];
     final right = <Offset>[];
-
     for (var i = 0; i < spine.length; i++) {
-      final prev = spine[math.max(0, i - 1)];
-      final next = spine[math.min(spine.length - 1, i + 1)];
-      var t = next - prev;
-      final len = t.distance;
-      if (len == 0) t = const Offset(0, 1);
-      t = t / (len == 0 ? 1 : len);
-      final n = Offset(-t.dy, t.dx) * halfWidths[i];
+      final t = spine[math.min(spine.length - 1, i + 1)] - spine[math.max(0, i - 1)];
+      final n = Offset(-t.dy, t.dx) / math.max(t.distance, 0.001) * widths[i];
       left.add(spine[i] + n);
       right.add(spine[i] - n);
     }
-
-    return _smooth([...left, ...right.reversed], closed: true);
+    return _smooth([...left, ...right.reversed]);
   }
 
   /// Catmull-Rom through [pts], emitted as cubic beziers.
-  ///
-  /// Landmark points alone give a polygonal, low-poly look; interpolating them
-  /// is what makes the body read as flesh.
-  static Path _smooth(List<Offset> pts, {required bool closed}) {
+  static Path _smooth(List<Offset> pts, {bool closed = true}) {
     final n = pts.length;
-    final path = Path();
-    if (n == 0) return path;
+    final path = Path()..moveTo(pts.first.dx, pts.first.dy);
     if (n < 3) {
-      path.moveTo(pts.first.dx, pts.first.dy);
       for (final o in pts.skip(1)) {
         path.lineTo(o.dx, o.dy);
       }
       return path;
     }
-
     Offset at(int i) => closed ? pts[(i % n + n) % n] : pts[i.clamp(0, n - 1)];
-
-    path.moveTo(pts.first.dx, pts.first.dy);
-    final segments = closed ? n : n - 1;
-    for (var i = 0; i < segments; i++) {
-      final p0 = at(i - 1);
-      final p1 = at(i);
-      final p2 = at(i + 1);
-      final p3 = at(i + 2);
-      final c1 = p1 + (p2 - p0) / 6;
-      final c2 = p2 - (p3 - p1) / 6;
+    for (var i = 0; i < (closed ? n : n - 1); i++) {
+      final p1 = at(i), p2 = at(i + 1);
+      final c1 = p1 + (p2 - at(i - 1)) / 6;
+      final c2 = p2 - (at(i + 2) - p1) / 6;
       path.cubicTo(c1.dx, c1.dy, c2.dx, c2.dy, p2.dx, p2.dy);
     }
     if (closed) path.close();
     return path;
   }
-
-  @override
-  bool shouldRepaint(covariant AvatarPainter old) =>
-      old.spec != spec || old.accent != accent || old.pulse != pulse || old.detail != detail;
 }

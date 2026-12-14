@@ -1,3 +1,4 @@
+import 'achievement.dart';
 import 'arena_tier.dart';
 
 /// What a redeemed token buys you.
@@ -167,11 +168,15 @@ class RewardGrant {
     required this.kind,
     required this.count,
     this.arena,
+    this.badge,
   });
 
   final String title;
   final String detail;
   final CheatKind kind;
   final int count;
+
+  /// Whichever of these was earned.
   final ForgeArena? arena;
+  final Achievement? badge;
 }

@@ -141,6 +141,7 @@ class CoachMessage {
     required this.fromCoach,
     required this.at,
     this.pending = false,
+    this.note = '',
   });
 
   final String id;
@@ -149,11 +150,16 @@ class CoachMessage {
   final DateTime at;
   final bool pending;
 
+  /// Why this answer is not the usual one: cut off, or from the phone because
+  /// the cloud coach could not be reached.
+  final String note;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'text': text,
     'fromCoach': fromCoach,
     'at': at.toIso8601String(),
+    if (note.isNotEmpty) 'note': note,
   };
 
   factory CoachMessage.fromJson(Map<dynamic, dynamic> j) => CoachMessage(
@@ -161,5 +167,6 @@ class CoachMessage {
     text: j['text'] as String,
     fromCoach: j['fromCoach'] as bool? ?? true,
     at: DateTime.parse(j['at'] as String),
+    note: j['note'] as String? ?? '',
   );
 }

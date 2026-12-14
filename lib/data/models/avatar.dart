@@ -1,7 +1,10 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import 'body_shape.dart';
+import 'exercise_guide.dart';
 import 'user_profile.dart';
 
 /// Visual tiers the avatar climbs as training volume accumulates. Purely
@@ -59,12 +62,11 @@ abstract final class AvatarLook {
   static Color hair(int i) => hairs[i.abs() % hairs.length];
 }
 
-/// Normalised drawing parameters for the avatar painter.
-///
-/// Everything is 0..1 so the painter can stay resolution independent, and the
-/// mapping from real body metrics lives here rather than in the widget.
+/// Everything the avatar painter needs: a body in centimetres, a face, and what
+/// the person has earned.
 class AvatarSpec {
   const AvatarSpec({
+    required this.body,
     required this.shoulder,
     required this.waist,
     required this.muscle,
@@ -80,7 +82,13 @@ class AvatarSpec {
     this.hairIndex = 0,
     this.hairStyle = 0,
     this.pump = 0,
+    this.fresh = const {},
   });
+
+  final BodyShape body;
+
+  /// 0..1 per muscle: how recently it was trained. See [MuscleState.fresh].
+  final Map<Muscle, double> fresh;
 
   /// Shoulder breadth, driven by lean mass.
   final double shoulder;
@@ -117,8 +125,8 @@ class AvatarSpec {
   Color get skin => AvatarLook.skin(skinIndex);
   Color get hair => AvatarLook.hair(hairIndex);
 
-  /// V-taper ratio — the single number the avatar screen headlines.
-  double get taper => shoulder / math.max(waist, 0.01);
+  /// Shoulder width over waist width. Around 1.6 is strongly V-shaped.
+  double get taper => body.shoulderToWaist;
 
   /// Derives the figure from real measurements plus training history.
   ///
@@ -129,6 +137,10 @@ class AvatarSpec {
     double lifetimeVolumeKg = 0,
     int streak = 0,
     double recentVolumeKg = 0,
+    double? waistCm,
+    double? chestCm,
+    double? armCm,
+    MuscleState muscles = const MuscleState(),
   }) {
     final bf = p.estimatedBodyFat;
     // Lean mass index: lean kg per m^2. ~16 is average, ~22+ is very muscular.
@@ -151,6 +163,17 @@ class AvatarSpec {
               .toDouble();
 
     return AvatarSpec(
+      body: BodyShape.estimate(
+        sex: p.sex,
+        heightCm: p.heightCm,
+        weightKg: p.weightKg,
+        bodyFatPct: bf.toDouble(),
+        waistCm: waistCm,
+        chestCm: chestCm,
+        armCm: armCm,
+        trained: muscles.trained,
+      ),
+      fresh: muscles.fresh,
       shoulder: shoulder,
       waist: waist,
       muscle: muscle,
@@ -171,6 +194,8 @@ class AvatarSpec {
   }
 
   AvatarSpec lerpTo(AvatarSpec other, double t) => AvatarSpec(
+    body: body.lerpTo(other.body, t),
+    fresh: t > 0.5 ? other.fresh : fresh,
     shoulder: shoulder + (other.shoulder - shoulder) * t,
     waist: waist + (other.waist - waist) * t,
     muscle: muscle + (other.muscle - muscle) * t,
@@ -191,6 +216,8 @@ class AvatarSpec {
   @override
   bool operator ==(Object other) =>
       other is AvatarSpec &&
+      other.body == body &&
+      mapEquals(other.fresh, fresh) &&
       other.shoulder == shoulder &&
       other.waist == waist &&
       other.muscle == muscle &&
@@ -209,6 +236,7 @@ class AvatarSpec {
 
   @override
   int get hashCode => Object.hash(
+    body,
     shoulder,
     waist,
     muscle,

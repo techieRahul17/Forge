@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
+import '../../../data/models/activity.dart';
 import '../../../data/models/workout.dart';
+import '../../activity/providers/activity_provider.dart';
 import '../providers/workout_provider.dart';
 
 /// Starts [routine] in the set logger, or in the follow-along player when
@@ -18,6 +20,20 @@ Future<void> startWorkout(
   bool follow = false,
   bool replace = false,
 }) async {
+  final outing = ref.read(activityTrackerProvider);
+  if (outing != null && outing.started) {
+    final router = GoRouter.of(context);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Your ${outing.type.noun} is still recording. Finish it first.'),
+          action: SnackBarAction(label: 'Open', onPressed: () => router.push(Routes.liveActivity)),
+        ),
+      );
+    return;
+  }
+
   final active = ref.read(activeWorkoutProvider);
   final started = active != null && active.totalSets > 0;
 

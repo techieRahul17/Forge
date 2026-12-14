@@ -33,8 +33,7 @@ class DietRepository {
         counts.update(e.foodId, (v) => v + 1, ifAbsent: () => 1);
       }
     }
-    final ranked = counts.keys.toList()
-      ..sort((a, b) => (counts[b] ?? 0).compareTo(counts[a] ?? 0));
+    final ranked = counts.keys.toList()..sort((a, b) => (counts[b] ?? 0).compareTo(counts[a] ?? 0));
     final out = <FoodItem>[];
     for (final id in ranked) {
       final f = food(id);
@@ -59,8 +58,7 @@ class DietRepository {
 
   List<DietDay> _allDays() => _dayMap().values.toList();
 
-  DietDay dayFor(String dayKey) =>
-      _dayMap()[dayKey] ?? DietDay(dayKey: dayKey);
+  DietDay dayFor(String dayKey) => _dayMap()[dayKey] ?? DietDay(dayKey: dayKey);
 
   DietDay today() => dayFor(Dates.today());
 
@@ -80,8 +78,7 @@ class DietRepository {
 
   Future<DietDay> removeEntry(String dayKey, String entryId) async {
     final day = dayFor(dayKey);
-    final updated =
-        day.copyWith(entries: day.entries.where((e) => e.id != entryId).toList());
+    final updated = day.copyWith(entries: day.entries.where((e) => e.id != entryId).toList());
     await saveDay(updated);
     return updated;
   }
@@ -100,8 +97,11 @@ class DietRepository {
     final range = Dates.lastNDays(days);
     return [
       for (var i = 0; i < range.length; i++)
-        ChartPoint(i.toDouble(), map[range[i].dayKey]?.kcal ?? 0,
-            label: Dates.weekdayShort(range[i].weekday)),
+        ChartPoint(
+          i.toDouble(),
+          map[range[i].dayKey]?.kcal ?? 0,
+          label: Dates.weekdayShort(range[i].weekday),
+        ),
     ];
   }
 
@@ -110,30 +110,38 @@ class DietRepository {
     final range = Dates.lastNDays(days);
     return [
       for (var i = 0; i < range.length; i++)
-        ChartPoint(i.toDouble(), map[range[i].dayKey]?.proteinG ?? 0,
-            label: Dates.weekdayShort(range[i].weekday)),
+        ChartPoint(
+          i.toDouble(),
+          map[range[i].dayKey]?.proteinG ?? 0,
+          label: Dates.weekdayShort(range[i].weekday),
+        ),
     ];
   }
 
   /// Average calories over the trailing [days] days that actually have logs.
   double averageKcal({int days = 7}) {
     final map = _dayMap();
-    final logged = Dates.lastNDays(days)
-        .map((d) => map[d.dayKey])
-        .whereType<DietDay>()
-        .where((d) => d.entries.isNotEmpty)
-        .toList();
+    final logged = Dates.lastNDays(
+      days,
+    ).map((d) => map[d.dayKey]).whereType<DietDay>().where((d) => d.entries.isNotEmpty).toList();
     if (logged.isEmpty) return 0;
     return logged.fold(0.0, (v, d) => v + d.kcal) / logged.length;
+  }
+
+  /// Days from [from] to [to], both included, that hit at least [target] protein.
+  int proteinHitDaysBetween(double target, DateTime from, DateTime to) {
+    final a = from.dayKey, b = to.dayKey;
+    return _dayMap().entries
+        .where((e) => e.key.compareTo(a) >= 0 && e.key.compareTo(b) <= 0)
+        .where((e) => e.value.proteinG >= target)
+        .length;
   }
 
   /// Number of days in the trailing window that hit at least [target] protein.
   int proteinHitDays(double target, {int days = 7}) {
     final map = _dayMap();
-    return Dates.lastNDays(days)
-        .map((d) => map[d.dayKey])
-        .whereType<DietDay>()
-        .where((d) => d.proteinG >= target)
-        .length;
+    return Dates.lastNDays(
+      days,
+    ).map((d) => map[d.dayKey]).whereType<DietDay>().where((d) => d.proteinG >= target).length;
   }
 }

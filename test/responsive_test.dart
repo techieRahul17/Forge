@@ -21,15 +21,19 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       late double seen;
-      await tester.pumpWidget(MaterialApp(
-        home: ResponsiveFrame(
-          maxWidth: 700,
-          child: Builder(builder: (context) {
-            seen = MediaQuery.sizeOf(context).width;
-            return const SizedBox.expand();
-          }),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ResponsiveFrame(
+            maxWidth: 700,
+            child: Builder(
+              builder: (context) {
+                seen = MediaQuery.sizeOf(context).width;
+                return const SizedBox.expand();
+              },
+            ),
+          ),
         ),
-      ));
+      );
       return seen;
     }
 
@@ -44,17 +48,19 @@ void main() {
 
   testWidgets('ResponsiveGrid reflows columns by width', (tester) async {
     Future<int> rowsAt(double width) async {
-      await tester.pumpWidget(MaterialApp(
-        home: Center(
-          child: SizedBox(
-            width: width,
-            child: ResponsiveGrid(
-              minTileWidth: 150,
-              children: List.generate(4, (i) => SizedBox(height: 40, key: ValueKey(i))),
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: SizedBox(
+              width: width,
+              child: ResponsiveGrid(
+                minTileWidth: 150,
+                children: List.generate(4, (i) => SizedBox(height: 40, key: ValueKey(i))),
+              ),
             ),
           ),
         ),
-      ));
+      );
       return find.byType(Row).evaluate().length;
     }
 

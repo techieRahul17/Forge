@@ -13,13 +13,16 @@ import '../../../core/widgets/ai_stream_sheet.dart';
 import '../../../core/widgets/gd_button.dart';
 import '../../../core/widgets/gd_card.dart';
 import '../../../core/widgets/gd_stats.dart';
-import '../../../data/models/exercise.dart';
 import '../../../data/models/workout.dart';
+import '../../activity/presentation/activity_screen.dart';
+import '../../activity/providers/activity_provider.dart';
 import '../../../data/seed/exercise_seed.dart';
+import '../../../data/seed/home_workout_seed.dart';
 import '../../coach/providers/coach_provider.dart';
-import '../../profile/providers/profile_provider.dart';
+import '../providers/plan_provider.dart';
 import '../providers/workout_provider.dart';
 import 'gear_picker.dart';
+import 'plan_card.dart';
 import 'start_workout.dart';
 
 /// Routines and history — the Hevy half of the app.
@@ -216,6 +219,7 @@ class _HistoryTab extends StatelessWidget {
       separatorBuilder: (_, _) => Gap.h12,
       itemBuilder: (context, i) {
         final s = sessions[i];
+        if (s.activity != null) return ActivityCard(session: s);
         return GdCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -235,6 +239,19 @@ class _HistoryTab extends StatelessWidget {
                   _HistoryStat(label: 'Burn', value: Fmt.int0(s.caloriesBurned)),
                 ],
               ),
+              if (s.heart case final h?) ...[
+                Gap.h12,
+                Row(
+                  children: [
+                    Icon(Icons.favorite_rounded, size: 15, color: AppColors.pinkInk),
+                    Gap.w8,
+                    Text(
+                      '${h.avg} average, ${h.max} peak',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ],
               if (s.note.isNotEmpty) ...[
                 Gap.h12,
                 Text(s.note, style: Theme.of(context).textTheme.bodySmall),
@@ -277,12 +294,8 @@ class _LibraryBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final gear = ref.watch(gearProvider);
-    // Gym members see the no-equipment moves here; everyone else sees what
-    // their own gear allows.
-    final atHome = gear.hasGym ? const <Gear>{} : gear;
-    final homeCount = ExerciseSeed.all.where((e) => e.canDoWith(atHome)).length;
-    return IntrinsicHeight(
+    final plan = ref.watch(planStatusProvider);
+    final tiles = IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -301,10 +314,56 @@ class _LibraryBanner extends ConsumerWidget {
               accent: AppColors.limeInk,
               icon: Icons.home_rounded,
               title: 'Home workouts',
-              subtitle: '$homeCount moves, ${atHome.isEmpty ? 'no equipment' : 'your gear'}',
-              onTap: () => context.push(Routes.homeLibrary),
+              subtitle:
+                  '${HomeWorkoutSeed.all.length} sessions and ${HomeWorkoutSeed.plans.length} plans',
+              onTap: () => context.push(Routes.homeWorkouts),
             ),
           ),
+        ],
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (plan != null) ...[PlanCard(status: plan, lead: false), Gap.h12],
+        tiles,
+        Gap.h12,
+        const _ActivityTile(),
+      ],
+    );
+  }
+}
+
+/// Entry to GPS tracking.
+class _ActivityTile extends ConsumerWidget {
+  const _ActivityTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final week = ref.watch(activityWeekProvider);
+    return GdCard(
+      onTap: () => context.push(Routes.activity),
+      padding: const EdgeInsets.all(Gap.md),
+      child: Row(
+        children: [
+          Icon(Icons.directions_run_rounded, size: 28, color: AppColors.limeInk),
+          Gap.w12,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Run, ride, walk', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 2),
+                Text(
+                  week.count == 0
+                      ? 'Live map, pace and every kilometre'
+                      : '${Fmt.km(week.total)} km this week',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          Icon(Icons.arrow_outward_rounded, size: 18, color: AppColors.textLow),
         ],
       ),
     );

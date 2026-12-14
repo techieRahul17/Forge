@@ -11,6 +11,7 @@ import '../../../core/utils/date_x.dart';
 import '../../../data/models/friends.dart';
 import '../../../data/models/social.dart';
 import '../../../services/avatar/avatar_view.dart';
+import '../../arena/presentation/game_widgets.dart';
 import '../providers/friends_provider.dart';
 import '../providers/social_provider.dart';
 
@@ -365,7 +366,10 @@ class _StoryPage extends StatelessWidget {
                   Gap.h12,
                   Row(
                     children: [
-                      AvatarChip(seed: bundle.avatarSeed, size: 34),
+                      if (bundle.isMine)
+                        const MyAvatarChip(size: 34)
+                      else
+                        AvatarChip(seed: bundle.avatarSeed, size: 34),
                       Gap.w12,
                       Expanded(
                         child: Row(

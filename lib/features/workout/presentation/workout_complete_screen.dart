@@ -15,6 +15,8 @@ import '../../../core/widgets/gd_stats.dart';
 import '../../../data/models/workout.dart';
 import '../../../services/avatar/avatar_view.dart';
 import '../../coach/providers/coach_provider.dart';
+import '../../arena/presentation/trophies_earned.dart';
+import '../../devices/presentation/heart_widgets.dart';
 import '../../profile/providers/profile_provider.dart';
 import '../../social/providers/social_provider.dart';
 import '../providers/workout_provider.dart';
@@ -39,7 +41,8 @@ class _WorkoutCompleteScreenState extends ConsumerState<WorkoutCompleteScreen> {
   void initState() {
     super.initState();
     _confetti = ConfettiController(duration: const Duration(seconds: 3))..play();
-    // The offline line lands instantly; a cloud reply replaces it when it arrives.
+    // The phone's line shows at once; a cloud reply replaces it when it lands.
+    _coachLine = ref.read(coachOneShotProvider).celebrateNow();
     ref.read(coachOneShotProvider).celebrate().then((line) {
       if (mounted) setState(() => _coachLine = line);
     });
@@ -91,6 +94,8 @@ class _WorkoutCompleteScreenState extends ConsumerState<WorkoutCompleteScreen> {
               ),
               Gap.h24,
 
+              TrophiesEarned(sessionId: session.id),
+              Gap.h12,
               _CoachCard(line: _coachLine),
               Gap.h24,
 
@@ -178,7 +183,8 @@ class _WorkoutCompleteScreenState extends ConsumerState<WorkoutCompleteScreen> {
                   ),
                 ],
               ),
-              Gap.h16,
+              Gap.h12,
+              if (session.heart != null) ...[HeartCard(session: session), Gap.h12],
 
               GdCard(
                 child: Column(
@@ -258,7 +264,7 @@ class _CoachCard extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: const BoxDecoration(color: AppColors.pink, shape: BoxShape.circle),
-            child: const Icon(Icons.auto_awesome_rounded, size: 18, color: AppColors.onAccent),
+            child: const Icon(Icons.sports_rounded, size: 18, color: AppColors.onAccent),
           ),
           Gap.w16,
           Expanded(

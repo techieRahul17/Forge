@@ -104,27 +104,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 Gap.h16,
               ],
 
-              if (googleReady)
-                _GoogleButton(busy: _busy, onPressed: _busy ? null : _google)
-              else
-                GdCard(
-                  padding: const EdgeInsets.all(Gap.md),
-                  child: Row(
-                    children: [
-                      Icon(Icons.info_outline_rounded, size: 18, color: AppColors.textMid),
-                      Gap.w12,
-                      Expanded(
-                        child: Text(
-                          'Google Sign-In is not configured for this build. '
-                          'See README → Google Sign-In setup.',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-              Gap.h12,
+              if (googleReady) ...[
+                _GoogleButton(busy: _busy, onPressed: _busy ? null : _google),
+                Gap.h12,
+              ],
               GdButton(
                 label: googleReady ? 'Continue without an account' : 'Get started',
                 icon: googleReady ? null : Icons.arrow_forward_rounded,
@@ -136,8 +119,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
               Gap.h24,
               Text(
-                'Your training data lives on this device either way. '
-                'Signing in just names the account.',
+                googleReady
+                    ? 'Your training data stays on this device either way. '
+                          'Signing in just names the account.'
+                    : 'No account needed. Your training data stays on this device.',
                 textAlign: TextAlign.center,
                 style: AppType.body(11.5, h: 1.5, c: AppColors.textLow),
               ),

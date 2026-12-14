@@ -21,24 +21,24 @@ class BodyLog {
   DateTime get date => DateTime.parse(dayKey);
 
   Map<String, dynamic> toJson() => {
-        'dayKey': dayKey,
-        'weightKg': weightKg,
-        'bodyFatPct': bodyFatPct,
-        'waistCm': waistCm,
-        'chestCm': chestCm,
-        'armCm': armCm,
-        'note': note,
-      };
+    'dayKey': dayKey,
+    'weightKg': weightKg,
+    'bodyFatPct': bodyFatPct,
+    'waistCm': waistCm,
+    'chestCm': chestCm,
+    'armCm': armCm,
+    'note': note,
+  };
 
   factory BodyLog.fromJson(Map<dynamic, dynamic> j) => BodyLog(
-        dayKey: j['dayKey'] as String,
-        weightKg: (j['weightKg'] as num).toDouble(),
-        bodyFatPct: (j['bodyFatPct'] as num?)?.toDouble(),
-        waistCm: (j['waistCm'] as num?)?.toDouble(),
-        chestCm: (j['chestCm'] as num?)?.toDouble(),
-        armCm: (j['armCm'] as num?)?.toDouble(),
-        note: j['note'] as String? ?? '',
-      );
+    dayKey: j['dayKey'] as String,
+    weightKg: (j['weightKg'] as num).toDouble(),
+    bodyFatPct: (j['bodyFatPct'] as num?)?.toDouble(),
+    waistCm: (j['waistCm'] as num?)?.toDouble(),
+    chestCm: (j['chestCm'] as num?)?.toDouble(),
+    armCm: (j['armCm'] as num?)?.toDouble(),
+    note: j['note'] as String? ?? '',
+  );
 }
 
 /// A personal record surfaced after a session ("new best bench 1RM").
@@ -82,6 +82,7 @@ class LifetimeStats {
     this.totalSets = 0,
     this.totalReps = 0,
     this.totalMinutes = 0,
+    this.totalDistanceKm = 0,
     this.currentStreak = 0,
     this.longestStreak = 0,
   });
@@ -92,6 +93,9 @@ class LifetimeStats {
   final int totalSets;
   final int totalReps;
   final int totalMinutes;
+
+  /// Runs, rides, walks and hikes.
+  final double totalDistanceKm;
   final int currentStreak;
   final int longestStreak;
 

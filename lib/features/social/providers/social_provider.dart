@@ -26,8 +26,16 @@ class StoryNotifier extends StateNotifier<List<Story>> {
       kind: StoryKind.workout,
       createdAt: DateTime.now(),
       headline: '${session.title} done',
-      stat: Fmt.kg(session.totalVolume, compactStyle: true),
-      statLabel: 'total volume',
+      stat: switch (session.activity) {
+        final a? when a.distanceM >= 10 => '${Fmt.km(a.distanceM)} km',
+        final a? => Fmt.clock(a.movingSec),
+        null => Fmt.kg(session.totalVolume, compactStyle: true),
+      },
+      statLabel: switch (session.activity) {
+        final a? when a.distanceM >= 10 => 'in ${Fmt.clock(a.movingSec)}',
+        _? => 'moving',
+        null => 'total volume',
+      },
       body: body,
       accentIndex: 0,
     );

@@ -15,7 +15,13 @@ abstract final class RoutineSeed {
         RoutineExercise(exerciseId: 'ohp', sets: 3, reps: 8, weightKg: 25, restSec: 120),
         RoutineExercise(exerciseId: 'incline_db_press', sets: 3, reps: 10, weightKg: 16),
         RoutineExercise(exerciseId: 'lateral_raise', sets: 3, reps: 15, weightKg: 7, restSec: 60),
-        RoutineExercise(exerciseId: 'triceps_pushdown', sets: 3, reps: 12, weightKg: 20, restSec: 60),
+        RoutineExercise(
+          exerciseId: 'triceps_pushdown',
+          sets: 3,
+          reps: 12,
+          weightKg: 20,
+          restSec: 60,
+        ),
       ],
     ),
     Routine(

@@ -19,8 +19,11 @@ void main() {
         expect(ExerciseDemos.byId(g.demo), isNotNull, reason: '${g.exerciseId} → ${g.demo}');
         expect(g.primary, isNotEmpty, reason: g.exerciseId);
         expect(g.steps.length, greaterThanOrEqualTo(3), reason: g.exerciseId);
-        expect(g.primary.toSet().intersection(g.secondary.toSet()), isEmpty,
-            reason: '${g.exerciseId} lists a muscle as both primary and secondary');
+        expect(
+          g.primary.toSet().intersection(g.secondary.toSet()),
+          isEmpty,
+          reason: '${g.exerciseId} lists a muscle as both primary and secondary',
+        );
       }
     });
   });
@@ -39,11 +42,13 @@ void main() {
 
     testWidgets('every demo paints without throwing', (tester) async {
       for (final id in ExerciseDemos.all.keys) {
-        await tester.pumpWidget(MaterialApp(
-          home: Center(
-            child: SizedBox(width: 240, height: 180, child: ExerciseDemo(demoId: id)),
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Center(
+              child: SizedBox(width: 240, height: 180, child: ExerciseDemo(demoId: id)),
+            ),
           ),
-        ));
+        );
         await tester.pump(const Duration(milliseconds: 700));
         expect(tester.takeException(), isNull, reason: id);
       }
@@ -52,15 +57,13 @@ void main() {
     });
 
     testWidgets('muscle map paints every muscle', (tester) async {
-      await tester.pumpWidget(const MaterialApp(
-        home: Center(
-          child: SizedBox(
-            width: 300,
-            height: 300,
-            child: MuscleMap(primary: Muscle.values),
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Center(
+            child: SizedBox(width: 300, height: 300, child: MuscleMap(primary: Muscle.values)),
           ),
         ),
-      ));
+      );
       expect(tester.takeException(), isNull);
     });
   });

@@ -284,7 +284,7 @@ class _ExerciseRow extends StatelessWidget {
             ],
           ),
           Gap.h8,
-          if (isCardio)
+          if (isCardio && prescription.workSec == 0)
             _Stepper(
               label: 'Minutes',
               value: prescription.durationMin,
@@ -305,12 +305,21 @@ class _ExerciseRow extends StatelessWidget {
                 ),
                 Gap.w12,
                 Expanded(
-                  child: _Stepper(
-                    label: 'Reps',
-                    value: prescription.reps,
-                    accent: accent,
-                    onChanged: (v) => onChanged(prescription.copyWith(reps: v)),
-                  ),
+                  child: prescription.workSec > 0
+                      ? _Stepper(
+                          label: 'Work (s)',
+                          value: prescription.workSec,
+                          step: 5,
+                          accent: accent,
+                          onChanged: (v) =>
+                              onChanged(prescription.copyWith(workSec: v < 5 ? 5 : v)),
+                        )
+                      : _Stepper(
+                          label: 'Reps',
+                          value: prescription.reps,
+                          accent: accent,
+                          onChanged: (v) => onChanged(prescription.copyWith(reps: v)),
+                        ),
                 ),
               ],
             ),

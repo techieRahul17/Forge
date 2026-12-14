@@ -531,7 +531,7 @@ class _AvatarStep extends StatelessWidget {
       subtitle: 'It is built from your real measurements. Train and it changes.',
       children: [
         Center(
-          child: AvatarView(spec: spec, size: 220)
+          child: AvatarView(spec: spec, size: 340, aspect: 0.52)
               .animate()
               .fadeIn(duration: 600.ms)
               .scale(begin: const Offset(0.85, 0.85), curve: Curves.easeOutBack),

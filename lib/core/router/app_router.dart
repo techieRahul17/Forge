@@ -6,11 +6,16 @@ import '../layout/responsive.dart';
 
 import '../../data/models/nutrition.dart';
 import '../../data/models/workout.dart';
+import '../../features/activity/presentation/activity_detail_screen.dart';
+import '../../features/activity/presentation/activity_screen.dart';
+import '../../features/activity/presentation/live_activity_screen.dart';
 import '../../features/auth/presentation/sign_in_screen.dart';
 import '../../features/arena/presentation/arena_detail_screen.dart';
 import '../../features/arena/presentation/arena_screen.dart';
 import '../../features/arena/presentation/ladder_screen.dart';
 import '../../features/coach/presentation/coach_screen.dart';
+import '../../features/body/presentation/body_screen.dart';
+import '../../features/devices/presentation/devices_screen.dart';
 import '../../features/diet/presentation/diet_screen.dart';
 import '../../features/diet/presentation/food_search_screen.dart';
 import '../../features/home/presentation/app_shell.dart';
@@ -28,8 +33,11 @@ import '../../features/workout/presentation/active_workout_screen.dart';
 import '../../features/workout/presentation/exercise_detail_screen.dart';
 import '../../features/workout/presentation/exercise_picker_screen.dart';
 import '../../features/workout/presentation/follow_along_screen.dart';
+import '../../features/workout/presentation/home_workout_screen.dart';
+import '../../features/workout/presentation/home_workouts_screen.dart';
 import '../../features/workout/presentation/routine_editor_screen.dart';
 import '../../features/workout/presentation/week_planner_screen.dart';
+import '../../features/workout/presentation/workout_builder_screen.dart';
 import '../../features/workout/presentation/workout_complete_screen.dart';
 import '../../features/workout/presentation/workout_screen.dart';
 
@@ -62,10 +70,22 @@ abstract final class Routes {
   static const library = '/library';
   static const homeLibrary = '/library?home=1';
   static const exerciseDetail = '/exercise';
+  static const homeWorkouts = '/home-workouts';
+  static const homePlan = '/home-plan';
+  static const devices = '/devices';
+  static const body = '/body';
+  static const builder = '/build-workout';
+  static const cheats = '/rewards?tab=cheats';
+  static const activity = '/activity';
+  static const liveActivity = '/activity/live';
 
   static String arenaDetail(String id) => '$arena/$id';
   static String routine(String id) => '$routineEditor/$id';
   static String chatThread(String id) => '$chat/$id';
+  static String homeWorkout(String id) => '$homeWorkouts/$id';
+  static String plan(String id) => '$homePlan/$id';
+  static String activityDetail(String id, {bool fresh = false}) =>
+      '$activity/$id${fresh ? '?fresh=1' : ''}';
   static String exercise(String id) => '$exerciseDetail/$id';
 }
 
@@ -229,7 +249,77 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.rewards,
         parentNavigatorKey: _rootKey,
-        builder: (_, _) => ResponsiveFrame(child: const RewardsScreen()),
+        builder: (_, state) => ResponsiveFrame(
+          child: RewardsScreen(
+            key: state.pageKey,
+            cheats: state.uri.queryParameters['tab'] == 'cheats',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: Routes.homeWorkouts,
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) => const ResponsiveFrame(child: HomeWorkoutsScreen()),
+        routes: [
+          GoRoute(
+            path: ':id',
+            parentNavigatorKey: _rootKey,
+            builder: (_, state) => ResponsiveFrame(
+              maxWidth: Breakpoints.focused,
+              child: HomeWorkoutScreen(workoutId: state.pathParameters['id']!),
+            ),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '${Routes.homePlan}/:id',
+        parentNavigatorKey: _rootKey,
+        builder: (_, state) => ResponsiveFrame(
+          maxWidth: Breakpoints.focused,
+          child: HomePlanScreen(planId: state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: Routes.builder,
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) =>
+            const ResponsiveFrame(maxWidth: Breakpoints.focused, child: WorkoutBuilderScreen()),
+      ),
+      GoRoute(
+        path: Routes.activity,
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) => const ResponsiveFrame(child: ActivityScreen()),
+        routes: [
+          // Edge to edge: the map wants every pixel.
+          GoRoute(
+            path: 'live',
+            parentNavigatorKey: _rootKey,
+            builder: (_, _) => const LiveActivityScreen(),
+          ),
+          GoRoute(
+            path: ':id',
+            parentNavigatorKey: _rootKey,
+            builder: (_, state) => ResponsiveFrame(
+              maxWidth: Breakpoints.focused,
+              child: ActivityDetailScreen(
+                id: state.pathParameters['id']!,
+                fresh: state.uri.queryParameters['fresh'] == '1',
+              ),
+            ),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: Routes.body,
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) =>
+            const ResponsiveFrame(maxWidth: Breakpoints.focused, child: BodyScreen()),
+      ),
+      GoRoute(
+        path: Routes.devices,
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) =>
+            const ResponsiveFrame(maxWidth: Breakpoints.focused, child: DevicesScreen()),
       ),
       GoRoute(
         path: Routes.weekPlanner,

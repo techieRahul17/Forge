@@ -15,6 +15,8 @@ import '../../../core/widgets/gd_button.dart';
 import '../../../core/widgets/gd_card.dart';
 import '../../../data/models/exercise.dart';
 import '../../../data/models/workout.dart';
+import '../../devices/presentation/heart_widgets.dart';
+import '../../devices/providers/heart_provider.dart';
 import '../providers/workout_provider.dart';
 import 'exercise_detail_screen.dart';
 
@@ -35,6 +37,10 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
   @override
   void initState() {
     super.initState();
+    Future.microtask(() {
+      final id = mounted ? ref.read(activeWorkoutProvider)?.id : null;
+      if (id != null) ref.read(heartProvider.notifier).begin(id);
+    });
     // Drives the elapsed-time header.
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
@@ -244,7 +250,41 @@ class _Header extends StatelessWidget {
                 ),
               ],
             ),
+            const _HeartLine(),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Live heart rate, or a way to get it.
+class _HeartLine extends ConsumerWidget {
+  const _HeartLine();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final heart = ref.watch(heartProvider);
+    return Padding(
+      padding: const EdgeInsets.only(top: Gap.md),
+      child: InkWell(
+        borderRadius: Radii.rSm,
+        onTap: () => context.push(Routes.devices),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Gap.sm, vertical: Gap.xs),
+          child: heart.sensor != null && heart.link != SensorLink.off
+              ? HeartChip(color: AppColors.pinkInk)
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.favorite_border_rounded, size: 16, color: AppColors.textMid),
+                    Gap.w8,
+                    Text(
+                      heart.sensor == null ? 'Add a heart-rate sensor' : 'Sensor not connected',
+                      style: AppType.body(13, c: AppColors.textMid),
+                    ),
+                  ],
+                ),
         ),
       ),
     );
@@ -382,7 +422,7 @@ class _ExerciseBlock extends ConsumerWidget {
             ],
           ),
           Gap.h12,
-          if (exercise.isCardio)
+          if (exercise.isCardio && log.workSec == 0)
             _CardioRow(
               minutes: log.durationMin,
               onChanged: (m) => notifier.setCardioMinutes(index, m),
@@ -408,7 +448,7 @@ class _ExerciseBlock extends ConsumerWidget {
                   notifier.editSet(index, s, done: next);
                   if (next) {
                     HapticFeedback.mediumImpact();
-                    onRest(90);
+                    onRest(log.restSec ?? 90);
                   }
                 },
                 onDelete: log.sets.length > 1 ? () => notifier.removeSet(index, s) : null,

@@ -13,6 +13,7 @@ import '../../../core/widgets/gd_stats.dart';
 import '../../../data/models/friends.dart';
 import '../../../data/models/social.dart';
 import '../../../services/avatar/avatar_view.dart';
+import '../../arena/presentation/game_widgets.dart';
 import '../providers/friends_provider.dart';
 import '../providers/social_provider.dart';
 import 'story_composer.dart';
@@ -166,7 +167,9 @@ class _SocialStoryRail extends StatelessWidget {
                         width: 2,
                       ),
                     ),
-                    child: AvatarChip(seed: b.avatarSeed, size: 54),
+                    child: b.isMine
+                        ? const MyAvatarChip(size: 54)
+                        : AvatarChip(seed: b.avatarSeed, size: 54),
                   ),
                   Gap.h4,
                   Text(
@@ -210,7 +213,10 @@ class _StoryCard extends ConsumerWidget {
             padding: const EdgeInsets.all(Gap.md),
             child: Row(
               children: [
-                AvatarChip(seed: story.avatarSeed, size: 34),
+                if (story.authorId == 'me')
+                  const MyAvatarChip(size: 34)
+                else
+                  AvatarChip(seed: story.avatarSeed, size: 34),
                 Gap.w12,
                 Expanded(
                   child: Column(

@@ -1,6 +1,14 @@
 enum MealSlot { breakfast, lunch, snack, dinner }
 
 extension MealSlotX on MealSlot {
+  /// The meal somebody is most likely thinking about at this time of day.
+  static MealSlot at(DateTime t) => switch (t.hour) {
+    < 11 => MealSlot.breakfast,
+    < 16 => MealSlot.lunch,
+    < 18 => MealSlot.snack,
+    _ => MealSlot.dinner,
+  };
+
   String get label => switch (this) {
     MealSlot.breakfast => 'Breakfast',
     MealSlot.lunch => 'Lunch',

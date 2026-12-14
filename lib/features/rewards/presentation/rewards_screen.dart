@@ -1,45 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/layout/responsive.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/date_x.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/gd_button.dart';
 import '../../../core/widgets/gd_card.dart';
 import '../../../core/widgets/gd_stats.dart';
 import '../../../data/models/achievement.dart';
 import '../../../data/models/rewards.dart';
+import '../../arena/presentation/game_widgets.dart';
 import '../providers/rewards_provider.dart';
 
-/// Badges earned and cheats banked.
-///
-/// The two live together on purpose: a badge is only motivating if you can see
-/// what it paid out, and a cheat meal only feels earned if you can see what
-/// bought it.
+/// Badges earned and the cheats they paid for.
 class RewardsScreen extends ConsumerWidget {
-  const RewardsScreen({super.key});
+  const RewardsScreen({super.key, this.cheats = false});
+
+  /// Opens on the cheats tab.
+  final bool cheats;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final unlocked = ref.watch(unlockedCountProvider);
-
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Rewards'),
-          bottom: TabBar(
-            tabs: [
-              Tab(text: 'Badges  $unlocked/${Achievement.catalog.length}'),
-              const Tab(text: 'Cheats'),
-            ],
-          ),
+  Widget build(BuildContext context, WidgetRef ref) => DefaultTabController(
+    length: 2,
+    initialIndex: cheats ? 1 : 0,
+    child: Scaffold(
+      appBar: AppBar(
+        title: const Text('Rewards'),
+        bottom: const TabBar(
+          tabs: [
+            Tab(text: 'Badges'),
+            Tab(text: 'Cheats'),
+          ],
         ),
-        body: const TabBarView(children: [_BadgesTab(), _CheatsTab()]),
       ),
-    );
-  }
+      body: const TabBarView(children: [_BadgesTab(), _CheatsTab()]),
+    ),
+  );
 }
 
 // ------------------------------------------------------------------ badges
@@ -50,165 +49,164 @@ class _BadgesTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final all = ref.watch(achievementsProvider);
-    final unlocked = all.where((a) => a.unlocked).toList();
-    final locked = all.where((a) => !a.unlocked).toList();
+    final closest = all.where((a) => !a.unlocked).take(3).toList();
+    final earned = all.length - all.where((a) => !a.unlocked).length;
+    final byId = {for (final p in all) p.achievement.id: p};
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.lg, Gap.lg, Gap.xxl),
+      padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.xl, Gap.lg, Gap.huge),
       children: [
-        if (unlocked.isNotEmpty) ...[
-          const GdSectionHeader(title: 'Earned'),
-          for (final p in unlocked) ...[_BadgeTile(progress: p), Gap.h8],
-          Gap.h24,
-        ],
-        GdSectionHeader(
-          title: 'In progress',
-          subtitle: locked.isEmpty ? 'Every badge is yours' : 'Closest first',
+        Text.rich(
+          TextSpan(
+            text: '$earned',
+            style: AppType.metric(44, c: AppColors.limeInk),
+            children: [
+              TextSpan(
+                text: '  of ${all.length} badges',
+                style: AppType.body(16, c: AppColors.textMid),
+              ),
+            ],
+          ),
         ),
-        for (final p in locked) ...[_BadgeTile(progress: p), Gap.h8],
+        Gap.h12,
+        GameBar(earned / all.length),
+        if (closest.isNotEmpty) ...[
+          Gap.h32,
+          const GdSectionHeader(title: 'Closest'),
+          for (final p in closest) ...[_ClosestRow(p), Gap.h8],
+        ],
+        // The whole cabinet, in catalogue order, so a badge never moves.
+        for (final g in BadgeGroup.values) ...[
+          Gap.h32,
+          GdSectionHeader(title: g.label),
+          ResponsiveGrid(
+            minTileWidth: 96,
+            children: [
+              for (final a in Achievement.catalog)
+                if (a.metric.group == g) _Cabinet(byId[a.id]!),
+            ],
+          ),
+        ],
       ],
     );
   }
 }
 
-class _BadgeTile extends StatelessWidget {
-  const _BadgeTile({required this.progress});
+String _count(AchieveProgress p) =>
+    '${Fmt.compact(p.value.clamp(0, p.achievement.goal).toDouble())}'
+    ' of ${Fmt.compact(p.achievement.goal)}';
+
+class _ClosestRow extends StatelessWidget {
+  const _ClosestRow(this.progress);
 
   final AchieveProgress progress;
 
   @override
   Widget build(BuildContext context) {
     final a = progress.achievement;
-    final tint = a.tier.color;
-    final on = progress.unlocked;
-
     return GdCard(
+      onTap: () => _showBadge(context, progress),
       padding: const EdgeInsets.all(Gap.md),
       child: Row(
         children: [
-          _Medal(achievement: a, unlocked: on, fraction: progress.fraction),
-          Gap.w12,
+          Medal.badge(progress, size: 52),
+          Gap.w16,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        a.title,
-                        style: Theme.of(context).textTheme.titleMedium,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    Gap.w8,
-                    Text(
-                      a.tier.label,
-                      style: AppType.body(9, w: FontWeight.w800, c: AppColors.ink(tint)),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  a.description,
-                  style: Theme.of(context).textTheme.bodySmall,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Gap.h8,
-                if (on)
-                  Row(
-                    children: [
-                      Icon(Icons.check_circle_rounded, size: 13, color: AppColors.ink(tint)),
-                      Gap.w4,
-                      Text(
-                        'Unlocked ${Dates.relative(progress.unlockedAt!)} '
-                        'for +${a.tier.cheatMeals} cheat meal${a.tier.cheatMeals > 1 ? 's' : ''}',
-                        style: AppType.body(11.5, w: FontWeight.w600, c: AppColors.ink(tint)),
-                      ),
-                    ],
-                  )
-                else
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(99),
-                        child: LayoutBuilder(
-                          builder: (context, c) => Stack(
-                            children: [
-                              Container(height: 5, color: AppColors.stroke),
-                              Container(
-                                height: 5,
-                                width: c.maxWidth * progress.fraction,
-                                color: tint,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${_short(progress.value)} / ${_short(a.goal)}',
-                        style: AppType.body(11, w: FontWeight.w600, c: AppColors.textLow),
-                      ),
-                    ],
-                  ),
+                Text(a.title, style: Theme.of(context).textTheme.titleMedium),
+                Text(a.description, style: Theme.of(context).textTheme.bodySmall),
               ],
             ),
           ),
+          Gap.w12,
+          Text(_count(progress), style: AppType.body(13, w: FontWeight.w700)),
         ],
       ),
     );
-  }
-
-  static String _short(double v) {
-    if (v >= 1000000) return '${(v / 1000000).toStringAsFixed(1)}M';
-    if (v >= 1000) return '${(v / 1000).toStringAsFixed(v >= 10000 ? 0 : 1)}k';
-    return v.round().toString();
   }
 }
 
-/// Circular medal — a ring that fills as you approach, solid once earned.
-class _Medal extends StatelessWidget {
-  const _Medal({required this.achievement, required this.unlocked, required this.fraction});
+class _Cabinet extends StatelessWidget {
+  const _Cabinet(this.progress);
 
-  final Achievement achievement;
-  final bool unlocked;
-  final double fraction;
+  final AchieveProgress progress;
 
   @override
-  Widget build(BuildContext context) {
-    final tint = achievement.tier.color;
-    return SizedBox(
-      width: 48,
-      height: 48,
-      child: Stack(
-        alignment: Alignment.center,
+  Widget build(BuildContext context) => InkWell(
+    borderRadius: Radii.rMd,
+    onTap: () => _showBadge(context, progress),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: Gap.sm),
+      child: Column(
         children: [
-          GdProgressRing(
-            progress: unlocked ? 1 : fraction,
-            size: 48,
-            strokeWidth: 3.5,
-            color: tint,
-          ),
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: unlocked ? tint : AppColors.surfaceHi,
-            ),
-            child: Icon(
-              unlocked ? achievement.icon : Icons.lock_rounded,
-              size: 17,
-              color: unlocked ? AppColors.on(tint) : AppColors.textLow,
+          Medal.badge(progress, size: 68),
+          Gap.h8,
+          Text(
+            progress.achievement.title,
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            style: AppType.body(
+              13,
+              h: 1.2,
+              w: FontWeight.w600,
+              c: progress.unlocked ? AppColors.textHi : AppColors.textMid,
             ),
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
+
+void _showBadge(BuildContext context, AchieveProgress p) {
+  final a = p.achievement;
+  showModalBottomSheet<void>(
+    context: context,
+    useRootNavigator: true,
+    useSafeArea: true,
+    isScrollControlled: true,
+    builder: (context) => SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(Gap.xl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(width: double.infinity),
+            Medal.badge(p, size: 112),
+            Gap.h16,
+            Text(a.title, textAlign: TextAlign.center, style: AppType.display(28)),
+            Gap.h4,
+            Text(
+              a.description,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            Gap.h24,
+            if (p.unlocked)
+              Text(
+                'Earned ${Dates.relative(p.unlockedAt!)}',
+                style: AppType.body(14, w: FontWeight.w700, c: AppColors.limeInk),
+              )
+            else ...[
+              GameBar(p.fraction),
+              Gap.h8,
+              Text(_count(p), style: AppType.body(14, w: FontWeight.w700)),
+            ],
+            Gap.h16,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text('${a.tier.label} badge, pays  ', style: AppType.label()),
+                Payout(CheatKind.meal, a.tier.cheatMeals),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 // ------------------------------------------------------------------ cheats
@@ -220,176 +218,117 @@ class _CheatsTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final rewards = ref.watch(rewardsProvider);
     final today = Dates.today();
-    final activeToday = rewards.activeOn(today);
+    final active = rewards.activeOn(today);
     final spentToday = rewards.spentOn(today);
     final history = rewards.tokens.where((t) => t.used).toList()
       ..sort((a, b) => b.usedOnDayKey!.compareTo(a.usedOnDayKey!));
 
     Future<void> spend(CheatKind kind) async {
       final ok = await ref.read(rewardsProvider.notifier).spend(kind, today);
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            ok
-                ? '${kind.label} applied to today. Enjoy it.'
-                : 'No ${kind.label.toLowerCase()}s banked yet. Go earn one.',
-          ),
-        ),
-      );
+      if (!ok || !context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('${kind.label} added to today')));
     }
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.lg, Gap.lg, Gap.xxl),
-      children: [
-        Row(
+    Widget wallet(CheatKind kind, int count) => Expanded(
+      child: GdCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: _WalletCard(
-                kind: CheatKind.meal,
-                count: rewards.meals,
-                accent: AppColors.pink,
-                icon: Icons.local_pizza_rounded,
-                onUse: rewards.meals > 0 ? () => spend(CheatKind.meal) : null,
-              ),
+            Icon(kind.icon, size: 28, color: AppColors.pinkInk),
+            Gap.h12,
+            Text('$count', style: AppType.metric(40)),
+            Text('${kind.label}${count == 1 ? '' : 's'}', style: AppType.body(14)),
+            Gap.h4,
+            Text(
+              kind == CheatKind.meal
+                  ? '${kind.bonusKcal.round()} kcal extra'
+                  : '${((kind.targetMultiplier - 1) * 100).round()}% more, all day',
+              style: AppType.label(),
             ),
-            Gap.w12,
-            Expanded(
-              child: _WalletCard(
-                kind: CheatKind.day,
-                count: rewards.days,
-                accent: AppColors.pink,
-                icon: Icons.celebration_rounded,
-                onUse: rewards.days > 0 ? () => spend(CheatKind.day) : null,
-              ),
+            Gap.h16,
+            GdButton(
+              label: 'Use today',
+              accent: AppColors.pink,
+              compact: true,
+              expanded: true,
+              onPressed: count > 0 ? () => spend(kind) : null,
             ),
           ],
         ),
-        Gap.h16,
+      ),
+    );
 
-        if (activeToday != null)
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.xl, Gap.lg, Gap.huge),
+      children: [
+        if (active != null) ...[
           GdCard(
+            fill: AppColors.pink,
             child: Row(
               children: [
-                Icon(
-                  activeToday == CheatKind.day
-                      ? Icons.celebration_rounded
-                      : Icons.local_pizza_rounded,
-                  color: activeToday == CheatKind.day ? AppColors.pinkInk : AppColors.pinkInk,
-                ),
-                Gap.w12,
+                Icon(active.icon, color: AppColors.onAccent, size: 28),
+                Gap.w16,
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${activeToday.label} active today',
-                        style: Theme.of(context).textTheme.titleMedium,
+                        '${active.label} on today',
+                        style: AppType.display(20, c: AppColors.onAccent),
                       ),
-                      const SizedBox(height: 2),
                       Text(
-                        activeToday == CheatKind.day
-                            ? 'Your calorie target is up 40% for the whole day.'
-                            : 'You have an extra ${CheatKind.meal.bonusKcal.round()} kcal today.',
-                        style: Theme.of(context).textTheme.bodySmall,
+                        active == CheatKind.day
+                            ? 'Calories are up 40%. Protein stays the same.'
+                            : 'You have '
+                                  '${(spentToday.length * CheatKind.meal.bonusKcal).round()} kcal '
+                                  'extra. Protein stays the same.',
+                        style: AppType.body(14, h: 1.35, c: AppColors.onAccent),
                       ),
                     ],
                   ),
                 ),
                 if (spentToday.isNotEmpty)
-                  GdIconButton(
-                    icon: Icons.undo_rounded,
-                    tooltip: 'Put it back',
+                  TextButton(
                     onPressed: () => ref.read(rewardsProvider.notifier).refund(spentToday.last.id),
+                    child: Text(
+                      'Undo',
+                      style: AppType.body(14, w: FontWeight.w800, c: AppColors.onAccent),
+                    ),
                   ),
-              ],
-            ),
-          )
-        else
-          GdCard(
-            child: Row(
-              children: [
-                Icon(Icons.info_outline_rounded, size: 18, color: AppColors.textMid),
-                Gap.w12,
-                Expanded(
-                  child: Text(
-                    'Badges pay out cheat meals. Arena promotions pay out cheat days. '
-                    'Spend one and today\'s targets loosen automatically. Protein stays put.',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
               ],
             ),
           ),
-
-        Gap.h24,
-        const GdSectionHeader(title: 'Banked'),
-        if (rewards.available.isEmpty)
-          const GdEmptyState(
-            icon: Icons.card_giftcard_rounded,
-            title: 'Wallet is empty',
-            message: 'Unlock a badge or climb an arena and rewards land here.',
-          )
-        else
-          for (final t in rewards.available) ...[_TokenRow(token: t), Gap.h8],
-
-        if (history.isNotEmpty) ...[
-          Gap.h24,
-          const GdSectionHeader(title: 'Spent'),
-          for (final t in history.take(15)) ...[
-            Opacity(opacity: 0.6, child: _TokenRow(token: t)),
-            Gap.h8,
-          ],
+          Gap.h12,
         ],
-      ],
-    );
-  }
-}
-
-class _WalletCard extends StatelessWidget {
-  const _WalletCard({
-    required this.kind,
-    required this.count,
-    required this.accent,
-    required this.icon,
-    this.onUse,
-  });
-
-  final CheatKind kind;
-  final int count;
-  final Color accent;
-  final IconData icon;
-  final VoidCallback? onUse;
-
-  @override
-  Widget build(BuildContext context) {
-    return GdCard(
-      selected: count > 0,
-      padding: const EdgeInsets.all(Gap.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Icon(icon, size: 16, color: AppColors.ink(accent)),
-              Gap.w8,
-              Expanded(child: Text('${kind.label}s', style: AppType.label(), maxLines: 1)),
+              wallet(CheatKind.meal, rewards.meals),
+              Gap.w12,
+              wallet(CheatKind.day, rewards.days),
             ],
           ),
-          Gap.h12,
-          Text('$count', style: AppType.metric(30, c: AppColors.ink(accent))),
-          Gap.h12,
-          GdButton(
-            label: 'Use today',
-            icon: Icons.check_rounded,
-            style: GdButtonStyle.tonal,
-            accent: accent,
-            compact: true,
-            expanded: true,
-            onPressed: onUse,
-          ),
+        ),
+        Gap.h16,
+        Text(
+          'Badges pay cheat meals. New arenas pay cheat days. Using one raises that day\'s '
+          'calorie target and leaves protein alone.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        if (rewards.available.isNotEmpty) ...[
+          Gap.h32,
+          const GdSectionHeader(title: 'Banked'),
+          for (final t in rewards.available.reversed) _TokenRow(token: t),
         ],
-      ),
+        if (history.isNotEmpty) ...[
+          Gap.h32,
+          const GdSectionHeader(title: 'Used'),
+          for (final t in history.take(15)) _TokenRow(token: t),
+        ],
+      ],
     );
   }
 }
@@ -400,43 +339,29 @@ class _TokenRow extends StatelessWidget {
   final CheatToken token;
 
   @override
-  Widget build(BuildContext context) {
-    final accent = AppColors.pink;
-    return GdCard(
-      padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: Gap.sm + 2),
-      child: Row(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(color: AppColors.surfaceHi, borderRadius: Radii.rSm),
-            child: Icon(
-              token.kind == CheatKind.day ? Icons.celebration_rounded : Icons.local_pizza_rounded,
-              size: 17,
-              color: AppColors.ink(accent),
-            ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: Gap.sm),
+    child: Row(
+      children: [
+        Icon(token.kind.icon, size: 22, color: token.used ? AppColors.textLow : AppColors.pinkInk),
+        Gap.w16,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(token.kind.label, style: AppType.body(15, w: FontWeight.w600)),
+              Text(token.reason, style: Theme.of(context).textTheme.bodySmall),
+            ],
           ),
-          Gap.w12,
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(token.kind.label, style: AppType.body(13.5, w: FontWeight.w700)),
-                const SizedBox(height: 1),
-                Text(
-                  token.used
-                      ? 'Spent on ${Dates.friendly(DateTime.parse(token.usedOnDayKey!))}'
-                      : 'From ${token.reason}',
-                  style: Theme.of(context).textTheme.bodySmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          Text(Dates.relative(token.earnedAt), style: AppType.label()),
-        ],
-      ),
-    );
-  }
+        ),
+        Gap.w12,
+        Text(
+          token.used
+              ? Dates.friendly(DateTime.parse(token.usedOnDayKey!))
+              : Dates.relative(token.earnedAt),
+          style: AppType.label(),
+        ),
+      ],
+    ),
+  );
 }

@@ -19,14 +19,18 @@ class BodyLogNotifier extends StateNotifier<List<BodyLog>> {
     String note = '',
     DateTime? on,
   }) async {
+    final key = (on ?? DateTime.now()).dayKey;
+    // A second entry on the same day adds to the first: weighing in again must
+    // not lose a waist measured that morning.
+    final same = state.where((l) => l.dayKey == key).firstOrNull;
     state = await _repo.upsert(
       BodyLog(
-        dayKey: (on ?? DateTime.now()).dayKey,
+        dayKey: key,
         weightKg: weightKg,
-        bodyFatPct: bodyFatPct,
-        waistCm: waistCm,
-        chestCm: chestCm,
-        armCm: armCm,
+        bodyFatPct: bodyFatPct ?? same?.bodyFatPct,
+        waistCm: waistCm ?? same?.waistCm,
+        chestCm: chestCm ?? same?.chestCm,
+        armCm: armCm ?? same?.armCm,
         note: note,
       ),
     );

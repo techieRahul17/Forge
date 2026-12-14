@@ -18,10 +18,22 @@ import '../../../data/models/exercise.dart';
 import '../../../data/models/user_profile.dart';
 import '../../../services/avatar/avatar_view.dart';
 import '../../../services/avatar/gym_cartoons.dart';
+import '../../activity/providers/activity_provider.dart';
+import '../../arena/presentation/ladder_screen.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../rewards/providers/rewards_provider.dart';
 import '../../workout/presentation/gear_picker.dart';
 import '../../workout/providers/workout_provider.dart';
+import '../../arena/providers/arena_provider.dart';
+import '../../body/providers/body_provider.dart';
+import '../../coach/providers/coach_provider.dart';
+import '../../devices/providers/health_provider.dart';
+import '../../devices/providers/heart_provider.dart';
+import '../../diet/providers/diet_provider.dart';
+import '../../progress/providers/progress_provider.dart';
+import '../../social/providers/friends_provider.dart';
+import '../../social/providers/social_provider.dart';
+import '../../workout/providers/plan_provider.dart';
 import '../providers/profile_provider.dart';
 
 /// Who you are, how you look, and everything the app knows about your body.
@@ -89,11 +101,6 @@ class ProfileScreen extends ConsumerWidget {
                       label: '${standing.trophies} trophies',
                       color: AppColors.lime,
                     ),
-                    _Chip(
-                      icon: Icons.military_tech_rounded,
-                      label: spec?.tier.label ?? AvatarTier.rookie.label,
-                      color: AppColors.pink,
-                    ),
                     if (profile.favouriteMuscle != null)
                       _Chip(
                         icon: Icons.favorite_rounded,
@@ -151,16 +158,8 @@ class ProfileScreen extends ConsumerWidget {
           Gap.h24,
 
           // ------------------------------------------------------- progression
-          const GdSectionHeader(title: 'Progression'),
-          _Tile(
-            icon: Icons.stairs_rounded,
-            color: standing.arena.accent,
-            title: 'The Ladder',
-            subtitle: standing.next == null
-                ? 'Top of the ladder'
-                : '${standing.toNext} trophies to ${standing.next!.label}',
-            onTap: () => context.push(Routes.ladder),
-          ),
+          const GdSectionHeader(title: 'Rank and rewards'),
+          ArenaBanner(standing: standing, onTap: () => context.push(Routes.ladder)),
           Gap.h8,
           _Tile(
             icon: Icons.workspace_premium_rounded,
@@ -326,6 +325,16 @@ class ProfileScreen extends ConsumerWidget {
           ),
           Gap.h24,
 
+          // ------------------------------------------------------------ body
+          _Tile(
+            icon: Icons.accessibility_new_rounded,
+            color: AppColors.lime,
+            title: 'Your body',
+            subtitle: 'Measurements, photos and how you have changed',
+            onTap: () => context.push(Routes.body),
+          ),
+          Gap.h24,
+
           // -------------------------------------------------------- appearance
           const GdSectionHeader(title: 'Appearance'),
           const _ThemeSelector(),
@@ -334,7 +343,9 @@ class ProfileScreen extends ConsumerWidget {
             icon: Icons.face_retouching_natural_rounded,
             color: AppColors.pink,
             title: 'Display picture & look',
-            subtitle: GymCartoon.byId(profile.dpId)?.name ?? 'Your body avatar',
+            subtitle: profile.dpId == photoDpId
+                ? 'Your photo'
+                : GymCartoon.byId(profile.dpId)?.name ?? 'Your body avatar',
             onTap: () => _appearanceSheet(context, ref, profile),
           ),
           Gap.h24,
@@ -350,7 +361,15 @@ class ProfileScreen extends ConsumerWidget {
           ),
           Gap.h8,
           _Tile(
-            icon: Icons.auto_awesome_rounded,
+            icon: Icons.watch_rounded,
+            color: AppColors.lime,
+            title: 'Devices',
+            subtitle: 'Watches, bands and heart-rate sensors',
+            onTap: () => context.push(Routes.devices),
+          ),
+          Gap.h8,
+          _Tile(
+            icon: Icons.sports_rounded,
             color: AppColors.pink,
             title: 'AI coach',
             subtitle: client.isConfigured
@@ -439,7 +458,7 @@ class ProfileScreen extends ConsumerWidget {
           'Currently using: $name\n\n'
           'To enable full AI answers, create a .env file at the project root '
           'with ANTHROPIC_API_KEY=your-key and restart the app. '
-          'Without one, the offline coach handles motivation and the basics.',
+          'Without one, the coach on your phone answers from your logs.',
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Got it'))],
@@ -453,16 +472,40 @@ class ProfileScreen extends ConsumerWidget {
       builder: (context) => AlertDialog(
         title: const Text('Reset everything?'),
         content: const Text(
-          'Your profile, routines, sessions, diet logs, weigh-ins, badges and '
+          'Your profile, routines, sessions, routes, diet logs, weigh-ins, photos, badges and '
           'banked cheats will be permanently deleted. This cannot be undone.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
           TextButton(
             onPressed: () async {
+              await ref.read(activityTrackerProvider.notifier).discard();
               await ref.read(notificationServiceProvider).cancelAll();
               await ref.read(authProvider.notifier).signOut();
               await ref.read(profileProvider.notifier).reset();
+              // The store is empty now, but these still hold the old data in
+              // memory and would write it back on their next save.
+              for (final p in <ProviderOrFamily>[
+                activePlanProvider,
+                activeWorkoutProvider,
+                activityTrackerProvider,
+                arenaProvider,
+                bodyLogsProvider,
+                bodyPhotosProvider,
+                chatProvider,
+                coachChatProvider,
+                dietDayProvider,
+                friendsProvider,
+                healthLinkProvider,
+                heartProvider,
+                reminderPrefsProvider,
+                rewardsProvider,
+                routinesProvider,
+                sessionsProvider,
+                storiesProvider,
+              ]) {
+                ref.invalidate(p);
+              }
               if (context.mounted) context.go(Routes.signIn);
             },
             child: Text('Delete everything', style: TextStyle(color: AppColors.pinkInk)),
@@ -643,6 +686,7 @@ class _AppearanceSheet extends ConsumerWidget {
     final spec = ref.watch(avatarSpecProvider);
     final notifier = ref.read(profileProvider.notifier);
     final live = ref.watch(profileProvider) ?? profile;
+    final photo = ref.watch(latestPhotoProvider);
 
     return DraggableScrollableSheet(
       expand: false,
@@ -660,8 +704,8 @@ class _AppearanceSheet extends ConsumerWidget {
                 Text('How you look', style: Theme.of(context).textTheme.headlineMedium),
                 Gap.h4,
                 Text(
-                  'Your body avatar changes as you train. A cartoon DP is just '
-                  'for the vibes.',
+                  'Your body avatar is drawn from your measurements and changes '
+                  'as you train. You can also use a photo from the Your body page.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
@@ -695,6 +739,17 @@ class _AppearanceSheet extends ConsumerWidget {
                         ),
                       ),
               ),
+              if (photo != null)
+                _DpOption(
+                  selected: live.dpId == photoDpId,
+                  label: 'My photo',
+                  onTap: () => notifier.update((p) => p.copyWith(dpId: photoDpId)),
+                  child: Image.memory(
+                    photo,
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(0, -0.6),
+                  ),
+                ),
               for (final c in GymCartoon.all)
                 _DpOption(
                   selected: live.dpId == c.id,

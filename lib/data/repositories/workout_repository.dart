@@ -145,10 +145,11 @@ class WorkoutRepository {
 
   LifetimeStats lifetimeStats(List<WorkoutSession> sessions) {
     final finished = sessions.where((s) => s.isFinished).toList();
-    var volume = 0.0, kcal = 0.0;
+    var volume = 0.0, kcal = 0.0, metres = 0.0;
     var sets = 0, reps = 0, minutes = 0;
     for (final s in finished) {
       volume += s.totalVolume;
+      metres += s.activity?.distanceM ?? 0;
       kcal += s.caloriesBurned;
       sets += s.totalSets;
       reps += s.totalReps;
@@ -162,6 +163,7 @@ class WorkoutRepository {
       totalSets: sets,
       totalReps: reps,
       totalMinutes: minutes,
+      totalDistanceKm: metres / 1000,
       currentStreak: streaks.$1,
       longestStreak: streaks.$2,
     );

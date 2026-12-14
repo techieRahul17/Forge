@@ -2,13 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 
+/// What medals are made of, plainest first.
+abstract final class Metals {
+  static const iron = Color(0xFF9E9E9E);
+  static const steel = Color(0xFFF2F2F2);
+  static const ember = AppColors.pink;
+  static const forged = AppColors.lime;
+}
+
 /// The trophy ladder — FORGE's long-game progression.
 ///
-/// Modelled on a card-battler ladder: you climb by *doing the work*, every
-/// arena is a named place with its own colours and emblem, and each promotion
-/// hands out a reward. Unlike a card battler there is no matchmaking luck —
-/// trophies come only from logged training, so the ladder is a mirror of the
-/// user's consistency.
+/// This is the only rank in the app. You climb by doing the work: every arena
+/// is a named place with its own medal, and each promotion pays a reward.
+/// Trophies come only from what was logged, never from luck.
 ///
 /// Trophies can fall (breaking a streak costs you), which is what keeps the
 /// ladder tense rather than a one-way counter.
@@ -55,16 +61,16 @@ extension ForgeArenaX on ForgeArena {
     ForgeArena.olympus => 5500,
   };
 
-  /// Anvil and bolt colours for the badge. The climb runs grey, white, pink,
-  /// lime, so a higher arena always looks hotter.
+  /// Plate and rim of the medal. The same four metals as the badges, in the
+  /// same order: grey, white, pink, lime.
   List<Color> get colors => switch (this) {
-    ForgeArena.rookieYard => const [Color(0xFF8A8A8A), Color(0xFF5C5C5C)],
-    ForgeArena.ironAlley => const [Color(0xFFB8B8B8), Color(0xFF8A8A8A)],
-    ForgeArena.chalkPit => const [Color(0xFFF2F2F2), Color(0xFFB8B8B8)],
-    ForgeArena.steelFoundry => const [Color(0xFFFFB3D1), Color(0xFFF2F2F2)],
-    ForgeArena.emberForge => const [AppColors.pink, Color(0xFFF2F2F2)],
-    ForgeArena.titanColosseum => const [AppColors.pink, AppColors.lime],
-    ForgeArena.olympus => const [AppColors.lime, AppColors.pink],
+    ForgeArena.rookieYard => const [Metals.iron, Color(0xFF5C5C5C)],
+    ForgeArena.ironAlley => const [Metals.iron, Metals.steel],
+    ForgeArena.chalkPit => const [Metals.steel, Metals.iron],
+    ForgeArena.steelFoundry => const [Metals.steel, Metals.ember],
+    ForgeArena.emberForge => const [Metals.ember, Metals.steel],
+    ForgeArena.titanColosseum => const [Metals.ember, Metals.forged],
+    ForgeArena.olympus => const [Metals.forged, Metals.steel],
   };
 
   Color get accent => colors.first;
@@ -127,8 +133,11 @@ class LadderStanding {
 /// A single line in the trophy breakdown, so the ladder can explain *why* the
 /// number is what it is instead of showing an opaque score.
 class TrophySource {
-  const TrophySource(this.label, this.points, this.icon);
+  const TrophySource(this.label, this.rule, this.points, this.icon);
   final String label;
+
+  /// "18 each"
+  final String rule;
   final int points;
   final IconData icon;
 }

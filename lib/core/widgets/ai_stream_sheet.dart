@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
+import '../../features/coach/presentation/coach_reply.dart';
 
 /// Bottom sheet that renders a streaming AI response as it arrives.
 ///
@@ -39,7 +40,7 @@ class AiStreamSheet extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.auto_awesome_rounded, color: AppColors.pinkInk, size: 18),
+                Icon(Icons.sports_rounded, color: AppColors.pinkInk, size: 18),
                 Gap.w8,
                 Expanded(child: Text(title, style: Theme.of(context).textTheme.headlineSmall)),
                 IconButton(
@@ -57,7 +58,7 @@ class AiStreamSheet extends StatelessWidget {
                   builder: (context, snapshot) {
                     if (snapshot.hasError) {
                       return Text(
-                        'Could not reach the coach: ${snapshot.error}',
+                        'The coach could not answer. Close this and try again.',
                         style: AppType.body(14, c: AppColors.pinkInk),
                       );
                     }
@@ -67,9 +68,10 @@ class AiStreamSheet extends StatelessWidget {
                         child: Center(child: CircularProgressIndicator()),
                       );
                     }
-                    return Text(
-                      snapshot.data ?? 'No response.',
-                      style: AppType.body(14.5, h: 1.6, c: AppColors.textHi),
+                    return CoachReply(
+                      text: snapshot.data ?? 'No answer came back. Close this and try again.',
+                      finished: snapshot.connectionState == ConnectionState.done,
+                      onLeave: () => Navigator.of(context).pop(),
                     );
                   },
                 ),

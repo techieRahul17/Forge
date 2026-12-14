@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -6,7 +8,9 @@ import '../../../core/providers/app_providers.dart';
 import '../../../core/utils/date_x.dart';
 import '../../../data/models/achievement.dart';
 import '../../../data/models/arena_tier.dart';
+import '../../../data/models/progress.dart';
 import '../../../data/models/rewards.dart';
+import '../../../data/models/workout.dart';
 import '../../../data/repositories/rewards_repository.dart';
 import '../../diet/providers/diet_provider.dart';
 import '../../progress/providers/progress_provider.dart';
@@ -32,19 +36,61 @@ final recentVolumeProvider = Provider<double>((ref) {
 /// Deliberately excludes achievements: badges are *awarded for* climbing, so
 /// feeding them back into the trophy count would make the ladder self-fuelling
 /// (and create a provider cycle).
-final trophyBreakdownProvider = Provider<List<TrophySource>>((ref) {
-  final stats = ref.watch(lifetimeStatsProvider);
-  final prs = ref.watch(lifetimePrCountProvider);
-  final proteinDays = ref.watch(proteinHitDaysProvider);
+final trophyBreakdownProvider = Provider<List<TrophySource>>(
+  (ref) => trophySources(
+    ref.watch(lifetimeStatsProvider),
+    records: ref.watch(lifetimePrCountProvider),
+    proteinDays: ref.watch(proteinHitDaysProvider),
+  ),
+);
 
-  return [
-    TrophySource('Sessions logged', stats.totalWorkouts * 18, Icons.fitness_center_rounded),
-    TrophySource('Personal records', prs * 25, Icons.trending_up_rounded),
-    TrophySource('Current streak', stats.currentStreak * 6, Icons.local_fire_department_rounded),
-    TrophySource('Tonnage', (stats.totalVolumeKg / 1000).floor() * 4, Icons.scale_rounded),
-    TrophySource('Protein targets hit', proteinDays * 10, Icons.egg_alt_rounded),
-    TrophySource('Best streak', stats.longestStreak * 2, Icons.verified_rounded),
-  ];
+/// The rules of the ladder, in one place.
+List<TrophySource> trophySources(
+  LifetimeStats s, {
+  required int records,
+  required int proteinDays,
+}) => [
+  TrophySource('Sessions', '18 each', s.totalWorkouts * 18, Icons.event_available_rounded),
+  TrophySource('Personal records', '25 each', records * 25, Icons.trending_up_rounded),
+  TrophySource(
+    'Weight lifted',
+    '4 per 1,000 kg',
+    (s.totalVolumeKg / 1000).floor() * 4,
+    Icons.fitness_center_rounded,
+  ),
+  TrophySource('Distance', '4 per km', s.totalDistanceKm.floor() * 4, Icons.directions_run_rounded),
+  TrophySource(
+    'Current streak',
+    '6 per day',
+    s.currentStreak * 6,
+    Icons.local_fire_department_rounded,
+  ),
+  TrophySource('Best streak', '2 per day', s.longestStreak * 2, Icons.verified_rounded),
+  TrophySource(
+    'Protein, last seven days',
+    '10 per day on target',
+    proteinDays * 10,
+    Icons.egg_alt_rounded,
+  ),
+];
+
+/// What one session added: the ladder with it, minus the ladder without it.
+final trophiesEarnedProvider = Provider.family<int, String>((ref, sessionId) {
+  final repo = ref.watch(workoutRepositoryProvider);
+  final all = ref.watch(sessionsProvider);
+  int total(List<WorkoutSession> s) => trophySources(
+    repo.lifetimeStats(s),
+    records: repo.lifetimePrCount(s),
+    proteinDays: 0,
+  ).fold(0, (sum, x) => sum + x.points);
+  return math.max(
+    0,
+    total(all) -
+        total([
+          for (final s in all)
+            if (s.id != sessionId) s,
+        ]),
+  );
 });
 
 final trophiesProvider = Provider<int>(
@@ -88,6 +134,7 @@ final achievementsProvider = Provider<List<AchieveProgress>>((ref) {
     AchieveMetric.routines => routines.toDouble(),
     AchieveMetric.personalRecords => prs.toDouble(),
     AchieveMetric.arena => arenaIndex.toDouble(),
+    AchieveMetric.distanceKm => stats.totalDistanceKm,
   };
 
   final list = [
@@ -148,6 +195,7 @@ class RewardsNotifier extends StateNotifier<RewardsState> {
           detail: a.description,
           kind: CheatKind.meal,
           count: a.tier.cheatMeals,
+          badge: a,
         ),
       );
     }
@@ -185,7 +233,9 @@ class RewardsNotifier extends StateNotifier<RewardsState> {
     if (grants.isNotEmpty) {
       _ref.read(pendingRewardsProvider.notifier).state = [
         ..._ref.read(pendingRewardsProvider),
-        ...grants,
+        // The bigger news first: a new arena, then the badges.
+        ...grants.where((g) => g.arena != null),
+        ...grants.where((g) => g.arena == null),
       ];
     }
   }

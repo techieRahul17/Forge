@@ -4,10 +4,13 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/providers/app_providers.dart';
 import '../../../data/models/avatar.dart';
+import '../../../data/models/body_shape.dart';
 import '../../../data/models/exercise.dart';
+import '../../../data/models/progress.dart';
 import '../../../data/models/settings.dart';
 import '../../../data/models/user_profile.dart';
 import '../../../data/repositories/profile_repository.dart';
+import '../../../data/seed/exercise_guide_seed.dart';
 import '../../progress/providers/progress_provider.dart';
 import '../../workout/providers/workout_provider.dart';
 
@@ -125,21 +128,44 @@ final reminderPrefsProvider = StateNotifierProvider<ReminderNotifier, ReminderPr
   (ref) => ReminderNotifier(ref.watch(profileRepositoryProvider)),
 );
 
+/// What the logged workouts did to each muscle.
+final muscleStateProvider = Provider<MuscleState>(
+  (ref) =>
+      MuscleState.from(ref.watch(sessionsProvider), ExerciseGuideSeed.byId, now: DateTime.now()),
+);
+
+/// The profile with the newest weigh-in on top of the onboarding numbers.
+final liveBodyProvider = Provider<UserProfile?>((ref) {
+  final profile = ref.watch(profileProvider);
+  final latest = ref.watch(latestBodyLogProvider);
+  return latest == null
+      ? profile
+      : profile?.copyWith(weightKg: latest.weightKg, bodyFatPct: latest.bodyFatPct);
+});
+
 /// The avatar spec, derived from body composition plus training history.
 ///
 /// Every screen that shows the figure watches this, so a weigh-in or a finished
 /// workout morphs the avatar everywhere at once.
 final avatarSpecProvider = Provider<AvatarSpec?>((ref) {
-  final profile = ref.watch(profileProvider);
-  if (profile == null) return null;
+  final live = ref.watch(liveBodyProvider);
+  if (live == null) return null;
 
   final stats = ref.watch(lifetimeStatsProvider);
-  final latest = ref.watch(latestBodyLogProvider);
 
-  // Prefer the most recent weigh-in over the onboarding number.
-  final live = latest == null
-      ? profile
-      : profile.copyWith(weightKg: latest.weightKg, bodyFatPct: latest.bodyFatPct);
+  final muscles = ref.watch(muscleStateProvider);
+
+  // A tape measurement counts until a newer one replaces it, unless the weight
+  // has moved enough since that it no longer describes this body.
+  final logs = ref.watch(bodyLogsProvider);
+  final now = live.weightKg;
+  double? tape(double? Function(BodyLog) read) {
+    for (final l in logs.reversed) {
+      final v = read(l);
+      if (v != null) return (l.weightKg - now).abs() / now <= 0.03 ? v : null;
+    }
+    return null;
+  }
 
   // Trailing week of training, so the figure responds to *this* week and not
   // only to lifetime totals.
@@ -152,5 +178,9 @@ final avatarSpecProvider = Provider<AvatarSpec?>((ref) {
     lifetimeVolumeKg: stats.totalVolumeKg,
     streak: stats.currentStreak,
     recentVolumeKg: recent,
+    waistCm: tape((l) => l.waistCm),
+    chestCm: tape((l) => l.chestCm),
+    armCm: tape((l) => l.armCm),
+    muscles: muscles,
   );
 });

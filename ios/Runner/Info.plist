@@ -26,6 +26,22 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>FORGE connects to your heart-rate sensor to show your pulse while you train.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>FORGE uses the camera for progress photos. They stay on this device.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>FORGE uses your location to draw your route and measure distance while you record a run, ride or walk.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>FORGE adds the photos you choose to your progress. They stay on this device.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>FORGE reads your steps, sleep and heart rate so your coach can plan around your recovery.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>FORGE saves your finished workouts to Apple Health.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/providers/app_providers.dart';
 import '../../../data/models/social.dart';
+import '../../../data/models/workout.dart';
 import '../../../data/repositories/social_repository.dart';
 import '../../diet/providers/diet_provider.dart';
 import '../../profile/providers/profile_provider.dart';
@@ -18,20 +19,8 @@ class ArenaNotifier extends StateNotifier<List<Challenge>> {
 
   final SocialRepository _repo;
 
-  Future<void> sync({
-    required double volumeKg,
-    required double calories,
-    required int workouts,
-    required int proteinDays,
-    required int streak,
-  }) async {
-    state = await _repo.syncMyScores(
-      volumeKg: volumeKg,
-      calories: calories,
-      workouts: workouts,
-      proteinDays: proteinDays,
-      streak: streak,
-    );
+  Future<void> sync(double Function(Challenge c) score) async {
+    state = await _repo.syncMyScores(score);
   }
 
   Future<bool> join(String code, String myName) async {
@@ -83,22 +72,46 @@ final arenaProvider = StateNotifierProvider<ArenaNotifier, List<Challenge>>(
   (ref) => ArenaNotifier(ref.watch(socialRepositoryProvider)),
 );
 
+/// Your score in a room: what you logged between its start and its end.
+double roomScore(
+  Challenge c,
+  Iterable<WorkoutSession> sessions, {
+  required int Function(DateTime from, DateTime to) proteinDays,
+}) {
+  final counted = sessions.where(
+    (s) => s.isFinished && !s.startedAt.isBefore(c.startsAt) && s.startedAt.isBefore(c.endsAt),
+  );
+  double sum(double Function(WorkoutSession s) of) => counted.fold(0, (v, s) => v + of(s));
+  return switch (c.metric) {
+    ChallengeMetric.volumeKg => sum((s) => s.totalVolume),
+    ChallengeMetric.calories => sum((s) => s.caloriesBurned),
+    ChallengeMetric.workouts => counted.length.toDouble(),
+    ChallengeMetric.distance => sum((s) => (s.activity?.distanceM ?? 0) / 1000),
+    ChallengeMetric.protein => proteinDays(c.startsAt, c.endsAt).toDouble(),
+    ChallengeMetric.steps => 0,
+  };
+}
+
 /// Watches the user's real numbers and pushes them into the arena whenever they
 /// change. Read this once high in the widget tree (the shell does) and every
 /// leaderboard below stays current.
 final arenaSyncProvider = Provider<void>((ref) {
-  final stats = ref.watch(lifetimeStatsProvider);
-  final proteinDays = ref.watch(proteinHitDaysProvider);
+  final sessions = ref.watch(sessionsProvider);
+  final target = ref.watch(profileProvider.select((p) => p?.proteinTargetG)) ?? 0;
+  // Changes whenever a meal does.
+  ref.watch(proteinHitDaysProvider);
+  final diet = ref.watch(dietRepositoryProvider);
 
   Future.microtask(
     () => ref
         .read(arenaProvider.notifier)
         .sync(
-          volumeKg: stats.totalVolumeKg,
-          calories: stats.totalCaloriesBurned,
-          workouts: stats.totalWorkouts,
-          proteinDays: proteinDays,
-          streak: stats.currentStreak,
+          (c) => roomScore(
+            c,
+            sessions,
+            proteinDays: (from, to) =>
+                target <= 0 ? 0 : diet.proteinHitDaysBetween(target.toDouble(), from, to),
+          ),
         ),
   );
 });

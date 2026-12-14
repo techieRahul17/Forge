@@ -7,10 +7,8 @@ import 'package:gymdiet/data/seed/friends_seed.dart';
 
 void main() {
   group('Friend graph', () {
-    FriendsState seeded() => FriendsState(
-          directory: FriendsSeed.directory,
-          links: FriendsSeed.initialLinks(),
-        );
+    FriendsState seeded() =>
+        FriendsState(directory: FriendsSeed.directory, links: FriendsSeed.initialLinks());
 
     test('a fresh install has requests waiting, so the flow is reachable', () {
       final state = seeded();
@@ -20,7 +18,8 @@ void main() {
 
     test('buckets are mutually exclusive and cover the directory', () {
       final state = seeded();
-      final total = state.friends.length +
+      final total =
+          state.friends.length +
           state.incoming.length +
           state.outgoing.length +
           state.discoverable.length;
@@ -32,11 +31,7 @@ void main() {
     });
 
     test('a link transition keeps the person and updates the timestamp', () {
-      final before = FriendLink(
-        personId: 'dev',
-        state: FriendState.outgoing,
-        at: DateTime(2020),
-      );
+      final before = FriendLink(personId: 'dev', state: FriendState.outgoing, at: DateTime(2020));
       final after = before.to(FriendState.friends);
       expect(after.personId, 'dev');
       expect(after.state, FriendState.friends);
@@ -97,19 +92,17 @@ void main() {
 
   group('Cheat allowances', () {
     CheatToken token(CheatKind kind, {String? day}) => CheatToken(
-          id: '${kind.name}-${day ?? 'unspent'}',
-          kind: kind,
-          reason: 'test',
-          earnedAt: DateTime(2026),
-          usedOnDayKey: day,
-        );
+      id: '${kind.name}-${day ?? 'unspent'}',
+      kind: kind,
+      reason: 'test',
+      earnedAt: DateTime(2026),
+      usedOnDayKey: day,
+    );
 
     test('unspent tokens count toward the wallet', () {
-      final state = RewardsState(tokens: [
-        token(CheatKind.meal),
-        token(CheatKind.meal),
-        token(CheatKind.day),
-      ]);
+      final state = RewardsState(
+        tokens: [token(CheatKind.meal), token(CheatKind.meal), token(CheatKind.day)],
+      );
       expect(state.meals, 2);
       expect(state.days, 1);
     });
@@ -121,30 +114,36 @@ void main() {
     });
 
     test('a cheat day outranks a meal spent the same day', () {
-      final state = RewardsState(tokens: [
-        token(CheatKind.meal, day: '2026-08-21'),
-        token(CheatKind.day, day: '2026-08-21'),
-      ]);
+      final state = RewardsState(
+        tokens: [
+          token(CheatKind.meal, day: '2026-08-21'),
+          token(CheatKind.day, day: '2026-08-21'),
+        ],
+      );
       expect(state.activeOn('2026-08-21'), CheatKind.day);
       // Day scales the target rather than stacking with the meal's flat bonus.
       expect(state.bonusKcalOn('2026-08-21', 2000), closeTo(800, 0.01));
     });
 
     test('multiple meals in one day stack', () {
-      final state = RewardsState(tokens: [
-        CheatToken(
+      final state = RewardsState(
+        tokens: [
+          CheatToken(
             id: 'a',
             kind: CheatKind.meal,
             reason: '',
             earnedAt: DateTime(2026),
-            usedOnDayKey: '2026-08-21'),
-        CheatToken(
+            usedOnDayKey: '2026-08-21',
+          ),
+          CheatToken(
             id: 'b',
             kind: CheatKind.meal,
             reason: '',
             earnedAt: DateTime(2026),
-            usedOnDayKey: '2026-08-21'),
-      ]);
+            usedOnDayKey: '2026-08-21',
+          ),
+        ],
+      );
       expect(state.bonusKcalOn('2026-08-21', 2000), closeTo(1100, 0.01));
     });
 
@@ -165,8 +164,7 @@ void main() {
 
     test('gates strictly increase', () {
       for (var i = 1; i < ForgeArena.values.length; i++) {
-        expect(ForgeArena.values[i].gate,
-            greaterThan(ForgeArena.values[i - 1].gate));
+        expect(ForgeArena.values[i].gate, greaterThan(ForgeArena.values[i - 1].gate));
       }
     });
 

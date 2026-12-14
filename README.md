@@ -45,8 +45,8 @@ whole app deflates — which is exactly the point.
 | | Loop | What actually drives it |
 |:--:|---|---|
 | 🧍 | **The Avatar** | Body fat sets the waist, lean-mass index sets the shoulders, height sets the frame. Lifetime volume sets your tier and unlocks gear — headband at a 7-day streak, lifting belt at Athlete, wrist wraps at Beast. A **pump** value from your trailing week adds fullness, so the figure responds to *this week*, not just lifetime totals. |
-| 🏟️ | **The Ladder** | Seven arenas: **Rookie Yard → Iron Alley → Chalk Pit → Steel Foundry → Ember Forge → Titan Colosseum → Olympus.** Trophies come from sessions, PRs, streaks, tonnage and protein targets — and the ladder shows the full breakdown, so the number is never opaque. Trophies can *fall*, which is what keeps the climb tense. |
-| 🏅 | **Badges** | 26 achievements across consistency, tonnage, records and nutrition. Bronze → Platinum. Each unlock pays out **cheat meals**. |
+| 🏟️ | **The Ladder** | Seven arenas: **Rookie Yard → Iron Alley → Chalk Pit → Steel Foundry → Ember Forge → Titan Colosseum → Olympus.** Trophies come from sessions, PRs, weight lifted, distance covered, streaks and protein targets — and the ladder shows the full breakdown, so the number is never opaque. Trophies can *fall*, which is what keeps the climb tense. |
+| 🏅 | **Badges** | 29 badges on five shelves: showing up, strength, engine, good habits and the ladder. Iron, Steel, Ember and Forged, the same four metals the arenas use. Each unlock pays out **cheat meals**. |
 | 🍕 | **Cheats** | Arena promotions pay **cheat days**. Spend a token and the day's targets loosen automatically — a meal adds 550 kcal, a day multiplies the target by 1.4. **Protein never moves.** Tokens bind to the day they're spent on, so paging back through history shows the allowance that was really in force. |
 | 📅 | **The Week** | Assign routines to weekdays, Monday through Sunday. The schedule lives on the routine itself, so one edit drives the home screen *and* the reminders — there is only ever one source of truth for what you do on a Tuesday. |
 
@@ -75,7 +75,7 @@ whole app deflates — which is exactly the point.
 #### Progression
 - Body-composition avatar that morphs on weigh-in
 - Trophy ladder with seven named arenas
-- 26 achievement badges
+- 29 badges
 - Weight, body-fat and volume charts
 
 #### Social & Coach

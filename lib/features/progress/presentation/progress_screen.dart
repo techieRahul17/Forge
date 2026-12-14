@@ -1,7 +1,9 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
@@ -52,9 +54,10 @@ class ProgressScreen extends ConsumerWidget {
               children: [
                 if (spec != null)
                   GdCard(
+                    onTap: () => context.push(Routes.body),
                     child: Row(
                       children: [
-                        AvatarView(spec: spec, size: 110),
+                        AvatarView(spec: spec, size: 170, aspect: 0.5),
                         Gap.w16,
                         Expanded(
                           child: Column(

@@ -33,25 +33,13 @@ class SocialRepository {
 
   /// Writes the user's live totals into every room they are in, so the
   /// leaderboard always reflects real logged work.
-  Future<List<Challenge>> syncMyScores({
-    required double volumeKg,
-    required double calories,
-    required int workouts,
-    required int proteinDays,
-    required int streak,
-  }) async {
-    final updated = loadChallenges().map((c) {
-      final score = switch (c.metric) {
-        ChallengeMetric.volumeKg => volumeKg,
-        ChallengeMetric.calories => calories,
-        ChallengeMetric.workouts => workouts.toDouble(),
-        ChallengeMetric.protein => proteinDays.toDouble(),
-        ChallengeMetric.steps => 0.0,
-      };
-      return c.copyWith(
-        members: c.members.map((m) => m.isMe ? m.copyWith(score: score) : m).toList(),
-      );
-    }).toList();
+  /// Writes your score into every room. [score] gets the whole challenge,
+  /// because only what was logged while the room was open may count.
+  Future<List<Challenge>> syncMyScores(double Function(Challenge c) score) async {
+    final updated = [
+      for (final c in loadChallenges())
+        c.copyWith(members: [for (final m in c.members) m.isMe ? m.copyWith(score: score(c)) : m]),
+    ];
     await saveChallenges(updated);
     return updated;
   }

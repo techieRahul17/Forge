@@ -9,6 +9,8 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../data/models/activity.dart';
+import '../../activity/providers/activity_provider.dart';
 import '../../arena/providers/arena_provider.dart';
 import '../../rewards/presentation/reward_celebration.dart';
 import '../../rewards/providers/rewards_provider.dart';
@@ -66,7 +68,16 @@ class _AppShellState extends ConsumerState<AppShell> {
       if (next.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _drain());
     });
 
-    final active = ref.watch(activeWorkoutProvider);
+    final workout = ref.watch(activeWorkoutProvider);
+    // Only the type, or the whole shell would rebuild every second of a run.
+    final outing = ref.watch(
+      activityTrackerProvider.select((a) => a != null && a.started ? a.type : null),
+    );
+    final running = outing != null
+        ? (title: outing.label, route: Routes.liveActivity)
+        : workout != null
+        ? (title: workout.title, route: Routes.activeWorkout)
+        : null;
     final wc = context.windowClass;
     final index = widget.shell.currentIndex;
 
@@ -86,12 +97,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       return Scaffold(
         body: Row(
           children: [
-            _SideNav(
-              expanded: wc.isExpanded,
-              index: index,
-              onSelect: go,
-              activeTitle: active?.title,
-            ),
+            _SideNav(expanded: wc.isExpanded, index: index, onSelect: go, running: running),
             Expanded(child: content),
           ],
         ),
@@ -103,7 +109,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (active != null) _ResumeBar(title: active.title),
+          if (running != null) _ResumeBar(running: running),
           _BottomNav(index: index, onSelect: go),
         ],
       ),
@@ -112,6 +118,9 @@ class _AppShellState extends ConsumerState<AppShell> {
 }
 
 typedef _Tab = ({IconData icon, String label});
+
+/// The workout or outing in progress, and the screen it lives on.
+typedef _Running = ({String title, String route});
 
 /// Phone navigation: five evenly spaced destinations with a pill that glides
 /// to the selected tab rather than blinking between positions.
@@ -217,13 +226,13 @@ class _SideNav extends StatelessWidget {
     required this.expanded,
     required this.index,
     required this.onSelect,
-    required this.activeTitle,
+    required this.running,
   });
 
   final bool expanded;
   final int index;
   final ValueChanged<int> onSelect;
-  final String? activeTitle;
+  final _Running? running;
 
   @override
   Widget build(BuildContext context) {
@@ -231,6 +240,7 @@ class _SideNav extends StatelessWidget {
     final width = expanded ? 248.0 : 92.0;
 
     final shortcuts = [
+      (icon: Icons.directions_run_rounded, label: 'Run, ride', route: Routes.activity),
       (icon: Icons.menu_book_rounded, label: 'Library', route: Routes.library),
       (icon: Icons.auto_awesome_rounded, label: 'Coach', route: Routes.coach),
       (icon: Icons.forum_rounded, label: 'Social', route: Routes.social),
@@ -302,10 +312,10 @@ class _SideNav extends StatelessWidget {
                         expanded: expanded,
                         onTap: () => context.push(s.route),
                       ),
-                    if (activeTitle != null)
+                    if (running case final r?)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(Gap.md, Gap.md, Gap.md, 0),
-                        child: _ResumeTile(title: activeTitle!, expanded: expanded),
+                        child: _ResumeTile(running: r, expanded: expanded),
                       ),
                     Gap.h16,
                   ],
@@ -427,9 +437,9 @@ class _MaybeTooltip extends StatelessWidget {
 
 /// Sidebar version of the resume strip.
 class _ResumeTile extends StatelessWidget {
-  const _ResumeTile({required this.title, required this.expanded});
+  const _ResumeTile({required this.running, required this.expanded});
 
-  final String title;
+  final _Running running;
   final bool expanded;
 
   @override
@@ -442,7 +452,7 @@ class _ResumeTile extends StatelessWidget {
       child: Ink(
         decoration: const BoxDecoration(color: AppColors.lime, borderRadius: Radii.rMd),
         child: InkWell(
-          onTap: () => context.push(Routes.activeWorkout),
+          onTap: () => context.push(running.route),
           child: Padding(
             padding: const EdgeInsets.all(Gap.md),
             child: expanded
@@ -456,7 +466,7 @@ class _ResumeTile extends StatelessWidget {
                           children: [
                             Text('In progress', style: AppType.label(c: ink)),
                             Text(
-                              title,
+                              running.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppType.body(13, w: FontWeight.w800, c: ink),
@@ -476,16 +486,16 @@ class _ResumeTile extends StatelessWidget {
 
 /// Persistent "you left a workout running" strip.
 class _ResumeBar extends StatelessWidget {
-  const _ResumeBar({required this.title});
+  const _ResumeBar({required this.running});
 
-  final String title;
+  final _Running running;
 
   @override
   Widget build(BuildContext context) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => context.push(Routes.activeWorkout),
+        onTap: () => context.push(running.route),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.md),
           decoration: const BoxDecoration(color: AppColors.lime),
@@ -495,7 +505,7 @@ class _ResumeBar extends StatelessWidget {
               Gap.w12,
               Expanded(
                 child: Text(
-                  '$title in progress',
+                  '${running.title} in progress',
                   style: AppType.body(13.5, w: FontWeight.w800, c: AppColors.onAccent),
                 ),
               ),

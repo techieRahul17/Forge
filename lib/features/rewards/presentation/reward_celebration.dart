@@ -8,9 +8,9 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/gd_button.dart';
-import '../../../data/models/arena_tier.dart';
+import '../../../data/models/achievement.dart';
 import '../../../data/models/rewards.dart';
-import '../../arena/presentation/ladder_screen.dart';
+import '../../arena/presentation/game_widgets.dart';
 
 /// Shows the "you earned something" moment.
 ///
@@ -53,9 +53,6 @@ class _RewardDialogState extends State<_RewardDialog> {
   @override
   Widget build(BuildContext context) {
     final g = widget.grant;
-    final isPromotion = g.arena != null;
-    final accent = g.arena?.accent ?? AppColors.pink;
-
     return Stack(
       alignment: Alignment.topCenter,
       children: [
@@ -70,66 +67,39 @@ class _RewardDialogState extends State<_RewardDialog> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (isPromotion)
-                      ArenaBadge(arena: g.arena!, size: 96)
-                    else
-                      Container(
-                        width: 84,
-                        height: 84,
-                        decoration: BoxDecoration(shape: BoxShape.circle, color: accent),
-                        child: Icon(
-                          Icons.workspace_premium_rounded,
-                          size: 42,
-                          color: AppColors.on(accent),
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0.6, end: 1),
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 450),
+                      curve: Curves.easeOutBack,
+                      builder: (_, v, child) => Transform.scale(scale: v, child: child),
+                      child: switch (g.arena) {
+                        final a? => Medal.arena(a, size: 120),
+                        null => Medal(
+                          icon: g.badge?.icon ?? Icons.workspace_premium_rounded,
+                          metal: g.badge?.tier.color ?? AppColors.lime,
+                          size: 120,
                         ),
-                      ),
+                      },
+                    ),
                     Gap.h16,
                     Text(
-                      isPromotion ? 'Promoted' : 'Badge unlocked',
-                      style: AppType.label(c: AppColors.ink(accent)),
+                      g.arena != null ? 'You reached a new arena' : 'You earned a badge',
+                      style: AppType.body(14, c: AppColors.textMid),
                     ),
                     Gap.h8,
-                    Text(
-                      g.title,
-                      textAlign: TextAlign.center,
-                      style: AppType.display(26, w: FontWeight.w800),
-                    ),
+                    Text(g.title, textAlign: TextAlign.center, style: AppType.display(32)),
                     Gap.h8,
                     Text(
                       g.detail,
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
-                    if (g.count > 0) ...[
-                      Gap.h24,
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: Gap.lg, vertical: Gap.md),
-                        decoration: BoxDecoration(color: AppColors.stroke, borderRadius: Radii.rMd),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              g.kind == CheatKind.day
-                                  ? Icons.celebration_rounded
-                                  : Icons.local_pizza_rounded,
-                              size: 20,
-                              color: AppColors.ink(accent),
-                            ),
-                            Gap.w12,
-                            Text(
-                              '+${g.count} ${g.kind.label.toLowerCase()}'
-                              '${g.count > 1 ? 's' : ''}',
-                              style: AppType.body(15, w: FontWeight.w800, c: AppColors.ink(accent)),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                    if (g.count > 0) ...[Gap.h24, Payout(g.kind, g.count, size: 17)],
                     Gap.h24,
                     GdButton(
-                      label: 'Nice',
-                      icon: Icons.check_rounded,
-                      accent: accent,
+                      label: 'Continue',
                       expanded: true,
                       onPressed: () => Navigator.of(context).pop(),
                     ),

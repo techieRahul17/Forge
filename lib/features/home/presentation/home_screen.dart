@@ -12,11 +12,14 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/gd_button.dart';
 import '../../../core/widgets/gd_card.dart';
 import '../../../core/widgets/gd_stats.dart';
+import '../../../data/models/arena_tier.dart';
 import '../../../data/models/avatar.dart';
 import '../../../data/models/rewards.dart';
 import '../../../data/models/social.dart';
 import '../../../data/models/workout.dart';
 import '../../../services/avatar/avatar_view.dart';
+import '../../activity/providers/activity_provider.dart';
+import '../../arena/presentation/game_widgets.dart';
 import '../../arena/providers/arena_provider.dart';
 import '../../coach/providers/coach_provider.dart';
 import '../../diet/providers/diet_provider.dart';
@@ -26,6 +29,8 @@ import '../../social/presentation/story_composer.dart';
 import '../../social/presentation/story_viewer.dart';
 import '../../social/providers/social_provider.dart';
 import '../../workout/presentation/start_workout.dart';
+import '../../workout/presentation/plan_card.dart';
+import '../../workout/providers/plan_provider.dart';
 import '../../workout/providers/workout_provider.dart';
 
 /// The daily dashboard: who you are, what today asks of you, and how close the
@@ -42,6 +47,8 @@ class HomeScreen extends ConsumerWidget {
     final stats = ref.watch(lifetimeStatsProvider);
     final summary = ref.watch(macroSummaryProvider);
     final todays = ref.watch(todaysRoutinesProvider);
+    final plan = ref.watch(planStatusProvider);
+    final body = ref.watch(liveBodyProvider) ?? profile;
     final nudge = ref.watch(homeNudgeProvider);
     final cheat = ref.watch(todaysCheatProvider);
     final featured = ref.watch(featuredChallengeProvider);
@@ -85,17 +92,30 @@ class HomeScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, 100),
               sliver: SliverList.list(
                 children: [
-                  if (todays.isEmpty)
-                    _RestDayCard(onBrowse: () => context.go(Routes.workout))
+                  if (plan != null) ...[
+                    PlanCard(status: plan, lead: todays.isEmpty),
+                    if (todays.isNotEmpty) Gap.h12,
+                  ],
+                  if (todays.isEmpty && plan == null)
+                    _RestDayCard(onBuild: () => context.push(Routes.builder))
                   else
                     for (final (i, r) in todays.indexed) ...[
                       if (i > 0) Gap.h12,
                       _TodayWorkoutCard(routine: r, lead: i == 0),
                     ],
                   Gap.h12,
+                  const _OutsideCard(),
+                  Gap.h12,
                   if (cheat != null) ...[_CheatBanner(kind: cheat), Gap.h12],
                   if (spec != null)
-                    _AvatarHero(spec: spec, dpId: profile.dpId, streak: stats.currentStreak),
+                    _AvatarHero(
+                      spec: spec,
+                      dpId: profile.dpId,
+                      streak: stats.currentStreak,
+                      standing: ref.watch(ladderStandingProvider),
+                      numbers:
+                          '${Fmt.weight(body.weightKg)}, ${body.estimatedBodyFat.round()}% body fat',
+                    ),
                   Gap.h24,
 
                   _NudgeCard(text: nudge),
@@ -127,7 +147,7 @@ class HomeScreen extends ConsumerWidget {
                   Gap.h16,
                   GdButton(
                     label: 'Ask your coach',
-                    icon: Icons.auto_awesome_rounded,
+                    icon: Icons.sports_rounded,
                     style: GdButtonStyle.secondary,
                     expanded: true,
                     onPressed: () => context.push(Routes.coach),
@@ -152,59 +172,67 @@ class HomeScreen extends ConsumerWidget {
 // ------------------------------------------------------------------ parts
 
 class _AvatarHero extends StatelessWidget {
-  const _AvatarHero({required this.spec, required this.streak, this.dpId = ''});
+  const _AvatarHero({
+    required this.spec,
+    required this.streak,
+    required this.numbers,
+    required this.standing,
+    this.dpId = '',
+  });
 
   final AvatarSpec spec;
+  final LadderStanding standing;
+
+  /// Weight and body fat in words.
+  final String numbers;
   final int streak;
   final String dpId;
 
   @override
   Widget build(BuildContext context) {
-    final next = spec.tier.next;
+    final next = standing.next;
     return GdCard(
+      onTap: () => context.push(Routes.body),
       padding: const EdgeInsets.all(Gap.lg),
       child: Row(
         children: [
-          ForgeAvatar(spec: spec, dpId: dpId, size: 116),
+          if (dpId.isEmpty)
+            AvatarView(spec: spec, size: 190, aspect: 0.5)
+          else
+            ForgeAvatar(spec: spec, dpId: dpId, size: 116),
           Gap.w16,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(spec.tier.label, style: Theme.of(context).textTheme.headlineMedium),
+                Row(
+                  children: [
+                    Medal.arena(standing.arena, size: 36),
+                    Gap.w8,
+                    Expanded(
+                      child: Text(
+                        standing.arena.label,
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
+                    ),
+                  ],
+                ),
                 Gap.h4,
                 Text(
-                  streak > 0
-                      ? '$streak day streak, V-taper ${Fmt.dec1(spec.taper)}'
-                      : 'Log a session to start your streak.',
+                  streak > 0 ? '$streak day streak' : 'Log a session to start your streak.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 Gap.h12,
-                if (next != null) ...[
-                  Row(
-                    children: [
-                      Expanded(child: Text('Next: ${next.label}', style: AppType.label())),
-                      Text(
-                        '${(spec.tierProgress * 100).round()}%',
-                        style: AppType.body(11.5, w: FontWeight.w700, c: AppColors.limeInk),
-                      ),
-                    ],
-                  ),
-                  Gap.h4,
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(99),
-                    child: LinearProgressIndicator(
-                      value: spec.tierProgress,
-                      minHeight: 6,
-                      backgroundColor: AppColors.stroke,
-                      color: AppColors.lime,
-                    ),
-                  ),
-                ] else
-                  Text(
-                    'Max tier. Legend.',
-                    style: AppType.body(12, w: FontWeight.w700, c: AppColors.limeInk),
-                  ),
+                Text(numbers, style: AppType.body(14, w: FontWeight.w600)),
+                Gap.h12,
+                GameBar(standing.progress, height: 6),
+                Gap.h8,
+                Text(
+                  next == null
+                      ? 'Top of the ladder'
+                      : '${Fmt.int0(standing.toNext)} trophies to ${next.label}',
+                  style: AppType.label(),
+                ),
               ],
             ),
           ),
@@ -224,7 +252,7 @@ class _NudgeCard extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(Icons.auto_awesome_rounded, size: 18, color: AppColors.pinkInk),
+        Icon(Icons.sports_rounded, size: 18, color: AppColors.pinkInk),
         Gap.w12,
         Expanded(
           child: Text(text, style: AppType.body(14.5, h: 1.45, c: AppColors.textHi)),
@@ -398,10 +426,44 @@ class _TodayWorkoutCard extends ConsumerWidget {
   }
 }
 
-class _RestDayCard extends StatelessWidget {
-  const _RestDayCard({required this.onBrowse});
+/// One tap to a run or walk, with the week so far.
+class _OutsideCard extends ConsumerWidget {
+  const _OutsideCard();
 
-  final VoidCallback onBrowse;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final week = ref.watch(activityWeekProvider);
+    return GdCard(
+      onTap: () => context.push(Routes.activity),
+      child: Row(
+        children: [
+          Icon(Icons.directions_run_rounded, size: 30, color: AppColors.limeInk),
+          Gap.w16,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Run, ride or walk', style: Theme.of(context).textTheme.titleLarge),
+                Text(
+                  week.count == 0
+                      ? 'Track it live on the map'
+                      : '${Fmt.km(week.total)} km this week',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right_rounded, color: AppColors.textLow),
+        ],
+      ),
+    );
+  }
+}
+
+class _RestDayCard extends StatelessWidget {
+  const _RestDayCard({required this.onBuild});
+
+  final VoidCallback onBuild;
 
   @override
   Widget build(BuildContext context) {
@@ -412,16 +474,16 @@ class _RestDayCard extends StatelessWidget {
           Text('Rest day', style: AppType.display(40, h: 0.95, c: AppColors.textHi)),
           Gap.h4,
           Text(
-            'Nothing is scheduled. If you feel good, pick any routine and go.',
+            'Nothing is scheduled. If you feel good, ten minutes at home still counts.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           Gap.h16,
           GdButton(
-            label: 'Browse routines',
-            icon: Icons.list_rounded,
+            label: 'Build a short workout',
+            icon: Icons.home_rounded,
             style: GdButtonStyle.secondary,
             expanded: true,
-            onPressed: onBrowse,
+            onPressed: onBuild,
           ),
         ],
       ),
@@ -436,34 +498,28 @@ class _ArenaTeaser extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rank = challenge.myRank;
-    final gap = challenge.gapToLeader;
     return GdCard(
       onTap: () => context.push(Routes.arenaDetail(challenge.id)),
       child: Row(
         children: [
-          Text('#$rank', style: AppType.metric(38, c: AppColors.pinkInk)),
-          Gap.w16,
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(challenge.title, style: Theme.of(context).textTheme.titleMedium),
+                Text(challenge.title, style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 2),
-                Text(
-                  gap > 0
-                      ? '${Fmt.compact(gap)} ${challenge.metric.unit} behind the leader'
-                      : 'You are leading. Hold it.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+                Text(challenge.standingLine, style: Theme.of(context).textTheme.bodySmall),
                 Gap.h4,
                 Text(
                   Dates.countdown(challenge.timeLeft),
-                  style: AppType.label(c: AppColors.pinkInk),
+                  style: AppType.body(13, w: FontWeight.w700, c: AppColors.pinkInk),
                 ),
               ],
             ),
           ),
+          Gap.w12,
+          RankTag(challenge.myRank),
+          Gap.w4,
           Icon(Icons.chevron_right_rounded, color: AppColors.textLow),
         ],
       ),
@@ -612,7 +668,7 @@ class _StoryBubble extends StatelessWidget {
                 padding: const EdgeInsets.all(3.5),
                 child: Stack(
                   children: [
-                    AvatarChip(seed: seed, size: 56),
+                    if (isAdd) const MyAvatarChip(size: 56) else AvatarChip(seed: seed, size: 56),
                     if (isAdd)
                       Positioned(
                         right: 0,
@@ -694,17 +750,13 @@ class _CheatBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final day = kind == CheatKind.day;
-    const accent = AppColors.pink;
 
     return GdCard(
-      onTap: () => context.push(Routes.rewards),
+      onTap: () => context.push(Routes.cheats),
       padding: const EdgeInsets.all(Gap.md),
       child: Row(
         children: [
-          Icon(
-            day ? Icons.celebration_rounded : Icons.local_pizza_rounded,
-            color: AppColors.ink(accent),
-          ),
+          Icon(kind.icon, color: AppColors.pinkInk),
           Gap.w12,
           Expanded(
             child: Column(

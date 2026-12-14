@@ -5,7 +5,20 @@
 /// the repository, not the UI.
 library;
 
-enum ChallengeMetric { volumeKg, calories, workouts, steps, protein }
+import '../../core/utils/formatters.dart';
+
+enum ChallengeMetric {
+  volumeKg,
+  calories,
+  workouts,
+  steps,
+  protein,
+  distance;
+
+  /// What a new room can be scored on. Steps stay readable in old rooms, but
+  /// FORGE does not count them, so nobody could ever score.
+  static const playable = [workouts, distance, volumeKg, calories, protein];
+}
 
 extension ChallengeMetricX on ChallengeMetric {
   String get label => switch (this) {
@@ -13,7 +26,8 @@ extension ChallengeMetricX on ChallengeMetric {
     ChallengeMetric.calories => 'Calories burned',
     ChallengeMetric.workouts => 'Workouts completed',
     ChallengeMetric.steps => 'Steps',
-    ChallengeMetric.protein => 'Protein hit',
+    ChallengeMetric.protein => 'Protein target days',
+    ChallengeMetric.distance => 'Distance covered',
   };
 
   String get unit => switch (this) {
@@ -22,6 +36,23 @@ extension ChallengeMetricX on ChallengeMetric {
     ChallengeMetric.workouts => 'sessions',
     ChallengeMetric.steps => 'steps',
     ChallengeMetric.protein => 'days',
+    ChallengeMetric.distance => 'km',
+  };
+
+  /// "41.3k kg", "1 session", "12.4 km"
+  String show(double v) {
+    final n = this == ChallengeMetric.distance && v % 1 != 0 ? Fmt.dec1(v) : Fmt.compact(v);
+    final one = v == 1 && unit.endsWith('s');
+    return '$n ${one ? unit.substring(0, unit.length - 1) : unit}';
+  }
+
+  /// Targets worth offering, easiest first.
+  List<double> get goals => switch (this) {
+    ChallengeMetric.workouts || ChallengeMetric.protein => const [3, 5, 10, 20],
+    ChallengeMetric.distance => const [10, 25, 50, 100],
+    ChallengeMetric.volumeKg => const [5000, 10000, 25000, 50000],
+    ChallengeMetric.calories => const [1000, 2500, 5000, 10000],
+    ChallengeMetric.steps => const [50000],
   };
 }
 
@@ -113,6 +144,25 @@ class Challenge {
   }
 
   ArenaMember? get me => members.where((m) => m.isMe).firstOrNull;
+
+  /// Where you stand, in one line: the gap to whoever is directly ahead, or
+  /// your lead if nobody is.
+  String get standingLine {
+    final lb = leaderboard;
+    final i = lb.indexWhere((m) => m.isMe);
+    if (i < 0) return 'You are not in this room';
+    if (lb.length == 1) return 'Nobody else is here yet. Share the code';
+    final mine = lb[i].score;
+    if (!isLive) return i == 0 ? 'You won' : '${lb.first.name} won';
+    if (i == 0) {
+      final lead = mine - lb[1].score;
+      return lead > 0 ? 'You lead by ${metric.show(lead)}' : 'Level with ${lb[1].name}';
+    }
+    final gap = lb[i - 1].score - mine;
+    return gap > 0
+        ? '${metric.show(gap)} behind ${lb[i - 1].name}'
+        : 'Level with ${lb[i - 1].name}';
+  }
 
   /// How far ahead the leader is — the number that makes the room competitive.
   double get gapToLeader {

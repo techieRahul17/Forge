@@ -60,6 +60,16 @@ class LocalStore {
   static const kSeeded = 'seeded';
   static const kThemeMode = 'theme_mode';
   static const kVoiceMuted = 'voice_muted';
+  static const kPlan = 'home_plan';
+  static const kBuilder = 'workout_builder';
+  static const kTracks = 'track:';
+  static const kLiveActivity = 'live_activity';
+  static const kLivePoints = 'live_points:';
+  static const kActivityPrefs = 'activity_prefs';
+  static const kHeartSensor = 'heart_sensor';
+  static const kHealthLinked = 'health_linked';
+  static const kHealthDays = 'health_days';
+  static const kBodyPhotos = 'body_photos';
 
   // ---- Primitive access ----
 
@@ -94,6 +104,11 @@ class LocalStore {
       _box.put(key, jsonEncode(value));
 
   Future<void> delete(String key) => _box.delete(key);
+
+  Future<void> deleteAll(Iterable<String> keys) => _box.deleteAll(keys);
+
+  Iterable<String> keysWith(String prefix) =>
+      _box.keys.cast<String>().where((k) => k.startsWith(prefix)).toList();
 
   /// Wipes everything — used by "Reset all data" in settings.
   Future<void> clear() => _box.clear();

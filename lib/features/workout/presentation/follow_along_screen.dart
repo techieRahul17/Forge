@@ -21,6 +21,8 @@ import '../../../data/repositories/local_store.dart';
 import '../../../services/demo/exercise_demo.dart';
 import '../../../services/training/follow_engine.dart';
 import '../../../services/voice/voice_coach.dart';
+import '../../devices/presentation/heart_widgets.dart';
+import '../../devices/providers/heart_provider.dart';
 import '../providers/workout_provider.dart';
 import 'exercise_detail_screen.dart';
 
@@ -62,6 +64,9 @@ class _FollowAlongScreenState extends ConsumerState<FollowAlongScreen>
 
     final session = ref.read(activeWorkoutProvider);
     if (session == null) return;
+    Future.microtask(() {
+      if (mounted) ref.read(heartProvider.notifier).begin(session.id);
+    });
     final routine = ref.read(routinesProvider).where((r) => r.id == session.routineId).firstOrNull;
     final steps = FollowPlan.build(
       session,
@@ -137,14 +142,14 @@ class _FollowAlongScreenState extends ConsumerState<FollowAlongScreen>
 
   void _logSet(FollowStep s, Duration took) {
     final n = ref.read(activeWorkoutProvider.notifier);
-    _saving = s.exercise.isCardio
+    _saving = s.minutes
         ? n.setCardioMinutes(s.exerciseIndex, (took.inSeconds / 60).round())
         : n.editSet(s.exerciseIndex, s.setIndex, done: true);
   }
 
   void _skipped(FollowStep s) {
     // Cardio minutes are filled in from the plan, so a skip has to clear them.
-    if (s.exercise.isCardio) {
+    if (s.minutes) {
       _saving = ref.read(activeWorkoutProvider.notifier).setCardioMinutes(s.exerciseIndex, 0);
     }
   }
@@ -265,6 +270,10 @@ class _FollowAlongScreenState extends ConsumerState<FollowAlongScreen>
                     muted: _voice.muted,
                     onClose: _leave,
                     onVoice: _toggleVoice,
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: HeartChip(color: look.fg),
                   ),
                   Expanded(
                     child: LayoutBuilder(
@@ -489,7 +498,7 @@ class _WorkWords extends StatelessWidget {
         Gap.h8,
         Text(
           [
-            if (!s.exercise.isCardio) 'Set ${s.setIndex + 1} of ${s.setCount}',
+            if (!s.minutes) 'Set ${s.setIndex + 1} of ${s.setCount}',
             if (s.weightKg > 0) Fmt.kg(s.weightKg),
             targetSummary(s.exercise, max: 1),
           ].join(', '),
@@ -612,7 +621,7 @@ class _NextUp extends StatelessWidget {
                 Gap.h4,
                 Text(
                   [
-                    if (!s.exercise.isCardio) 'Set ${s.setIndex + 1} of ${s.setCount}',
+                    if (!s.minutes) 'Set ${s.setIndex + 1} of ${s.setCount}',
                     if (s.counted)
                       '${s.reps} reps'
                     else if (s.holdSec < 60)

@@ -36,5 +36,28 @@ abstract final class Fmt {
     return s;
   }
 
+  /// Metres as "5.23". Two places, because ten metres matter on a run.
+  static String km(num metres) =>
+      metres >= 99950 ? _oneDp.format(metres / 1000) : (metres / 1000).toStringAsFixed(2);
+
+  /// Seconds per kilometre as "5:42", or a dash when there is no pace.
+  static String pace(num secondsPerKm) {
+    if (secondsPerKm <= 0 || secondsPerKm > 3600 || !secondsPerKm.isFinite) return '-:--';
+    final s = secondsPerKm.round();
+    return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+  }
+
+  /// Metres a second as km/h.
+  static String kmh(num speed) => (speed * 3.6).toStringAsFixed(1);
+
+  /// "42:07", or "1:02:07" past the hour.
+  static String clock(num seconds) {
+    final s = seconds.round();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return s >= 3600
+        ? '${s ~/ 3600}:${two(s ~/ 60 % 60)}:${two(s % 60)}'
+        : '${s ~/ 60}:${two(s % 60)}';
+  }
+
   static String water(int ml) => ml >= 1000 ? '${dec1(ml / 1000)} L' : '$ml ml';
 }

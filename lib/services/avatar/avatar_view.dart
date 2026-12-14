@@ -1,28 +1,41 @@
 import 'package:flutter/material.dart';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../../data/models/user_profile.dart';
 import '../../data/models/avatar.dart';
+import '../../data/models/body_shape.dart';
+import '../../features/body/providers/body_provider.dart';
 import 'avatar_painter.dart';
 import 'gym_cartoons.dart';
 
 /// Animated wrapper around [AvatarPainter].
 ///
-/// Two animations run: a slow breathing pulse, and a tween whenever the [spec]
-/// changes so the body visibly *morphs* after a weigh-in instead of snapping.
+/// Two animations run: slow breathing, and a tween whenever the [spec] changes
+/// so the body visibly *morphs* after a weigh-in instead of snapping. Breathing
+/// only moves a finished picture, so the figure is not redrawn every frame.
 class AvatarView extends StatefulWidget {
   const AvatarView({
     super.key,
     required this.spec,
     this.size = 220,
+    this.aspect = 1,
     this.accent,
     this.animated = true,
+    this.back = false,
+    this.showTraining = false,
   });
 
   final AvatarSpec spec;
+
+  /// Height. The width is this times [aspect].
   final double size;
+  final double aspect;
   final Color? accent;
   final bool animated;
+  final bool back;
+  final bool showTraining;
 
   @override
   State<AvatarView> createState() => _AvatarViewState();
@@ -45,19 +58,19 @@ class _AvatarViewState extends State<AvatarView> with TickerProviderStateMixin {
       duration: const Duration(milliseconds: 900),
       value: 1,
     );
-    if (widget.animated) _breath.repeat();
+    if (widget.animated) _breath.repeat(reverse: true);
   }
 
   @override
   void didUpdateWidget(covariant AvatarView old) {
     super.didUpdateWidget(old);
     if (old.spec != widget.spec) {
-      _from = _to.lerpTo(widget.spec, _morph.value);
+      _from = _from.lerpTo(_to, Curves.easeInOutCubic.transform(_morph.value));
       _to = widget.spec;
       _morph.forward(from: 0);
     }
     if (widget.animated && !_breath.isAnimating) {
-      _breath.repeat();
+      _breath.repeat(reverse: true);
     } else if (!widget.animated && _breath.isAnimating) {
       _breath.stop();
     }
@@ -83,35 +96,47 @@ class _AvatarViewState extends State<AvatarView> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: widget.size,
+      width: widget.size * widget.aspect,
       height: widget.size,
       child: AnimatedBuilder(
-        animation: Listenable.merge([_breath, _morph]),
-        builder: (context, _) {
-          final t = Curves.easeOutCubic.transform(_morph.value);
-          return CustomPaint(
-            painter: AvatarPainter(
-              spec: _from.lerpTo(_to, t),
-              accent: _accent,
-              pulse: widget.animated ? _breath.value : 0,
-              // Below ~72 px the face and striations turn to mush; drop them
-              // and let the silhouette do the work.
-              detail: widget.size >= 72,
-            ),
+        animation: _breath,
+        builder: (context, child) {
+          final t = Curves.easeInOut.transform(_breath.value);
+          return Transform.scale(
+            alignment: Alignment.bottomCenter,
+            scaleX: 1 + t * 0.006,
+            scaleY: 1 + t * 0.004,
+            child: child,
           );
         },
+        child: RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: _morph,
+            builder: (context, _) => CustomPaint(
+              size: Size(widget.size * widget.aspect, widget.size),
+              painter: AvatarPainter(
+                spec: _from.lerpTo(_to, Curves.easeInOutCubic.transform(_morph.value)),
+                accent: _accent,
+                back: widget.back,
+                showTraining: widget.showTraining,
+                // Below about 60 px a face and muscles turn to mush.
+                detail: widget.size >= 60,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-/// The user's face across the app: their chosen cartoon DP if they picked one,
+/// The user's face across the app: their photo or cartoon if they picked one,
 /// otherwise the body avatar.
 ///
 /// Every surface that shows "you" goes through this, so switching your DP in
 /// the profile changes the home header, the leaderboard and the chat list at
 /// once — no screen gets to decide for itself.
-class ForgeAvatar extends StatelessWidget {
+class ForgeAvatar extends ConsumerWidget {
   const ForgeAvatar({
     super.key,
     required this.spec,
@@ -128,7 +153,22 @@ class ForgeAvatar extends StatelessWidget {
   final Color? accent;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final photo = dpId == photoDpId ? ref.watch(latestPhotoProvider) : null;
+    if (photo != null) {
+      return ClipOval(
+        child: Image.memory(
+          photo,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          // Faces sit in the upper part of a full-length photo.
+          alignment: const Alignment(0, -0.6),
+          gaplessPlayback: true,
+        ),
+      );
+    }
+
     final cartoon = GymCartoon.byId(dpId);
     if (cartoon != null) {
       return Container(
@@ -151,22 +191,33 @@ class ForgeAvatar extends StatelessWidget {
 /// Rivals have no real body data, so they are drawn from a deterministic
 /// pseudo-random spec keyed on [seed] — same person, same silhouette, always.
 class AvatarChip extends StatelessWidget {
-  const AvatarChip({super.key, required this.seed, this.size = 44, this.accent});
+  const AvatarChip({super.key, required this.seed, this.spec, this.size = 44, this.accent});
 
   final int seed;
+
+  /// A real body to draw instead of the one made up from [seed].
+  final AvatarSpec? spec;
   final double size;
   final Color? accent;
 
   static AvatarSpec specForSeed(int seed) {
     double frac(int salt) => ((seed * 2654435761 + salt * 40503).abs() % 1000) / 1000;
+    final sex = seed.isEven ? Sex.male : Sex.female;
+    final height = (sex == Sex.male ? 166.0 : 154.0) + frac(4) * 20;
     return AvatarSpec(
+      body: BodyShape.estimate(
+        sex: sex,
+        heightCm: height,
+        weightKg: (20.5 + frac(3) * 6.5) * height * height / 10000,
+        bodyFatPct: (sex == Sex.male ? 11 : 19) + frac(2) * 14,
+      ),
       shoulder: 0.45 + frac(1) * 0.45,
       waist: 0.15 + frac(2) * 0.5,
       muscle: 0.3 + frac(3) * 0.6,
       height: 0.3 + frac(4) * 0.5,
       tier: AvatarTier.values[(seed.abs() + 1) % AvatarTier.values.length],
       tierProgress: frac(5),
-      sex: seed.isEven ? Sex.male : Sex.female,
+      sex: sex,
       glow: 0.35,
       skinIndex: (frac(6) * AvatarLook.skins.length).floor(),
       hairIndex: (frac(7) * AvatarLook.hairs.length).floor(),
@@ -188,7 +239,7 @@ class AvatarChip extends StatelessWidget {
         maxHeight: size * 2.4,
         alignment: Alignment.topCenter,
         child: AvatarView(
-          spec: specForSeed(seed),
+          spec: spec ?? specForSeed(seed),
           size: size * 2.4,
           accent: accent,
           animated: false,

@@ -1,21 +1,19 @@
-import 'dart:math' as math;
-
 import '../../core/utils/formatters.dart';
+import '../../data/models/nutrition.dart';
 import 'ai_client.dart';
-import 'ai_prompts.dart';
+import 'coach_brain.dart';
 
 /// The coach that always works.
 ///
-/// FORGE must motivate on a train with no signal and before anyone has pasted
-/// an API key, so every AI surface falls back to this rule engine. It reads the
-/// same [CoachContext] the cloud model gets and picks a line from the athlete's
-/// real numbers — deterministic per day, so the message does not flicker on
-/// every rebuild.
+/// FORGE has to be useful on a train with no signal and before anyone has
+/// pasted an API key, so every AI surface falls back to this one. The thinking
+/// is in [CoachBrain]; this wraps it as an [AiClient] and picks the one-line
+/// messages shown around the app.
 class OfflineCoach implements AiClient {
   const OfflineCoach();
 
   @override
-  String get displayName => 'Offline coach';
+  String get displayName => 'On your phone';
 
   @override
   bool get isConfigured => true;
@@ -23,48 +21,55 @@ class OfflineCoach implements AiClient {
   @override
   Future<AiReply> complete(AiRequest request) async => AiReply(_answer(request));
 
+  /// Arrives in quick pieces so it reads like the streaming coach, but never
+  /// makes anyone wait: a full reply takes under a second.
   @override
   Stream<String> stream(AiRequest request) async* {
-    // Typewriter effect so the offline path feels like the streaming one.
-    final text = _answer(request);
-    for (final word in text.split(' ')) {
-      await Future<void>.delayed(const Duration(milliseconds: 28));
-      yield '$word ';
+    final words = _answer(request).split(' ');
+    final step = (words.length / 30).ceil();
+    for (var i = 0; i < words.length; i += step) {
+      final end = i + step < words.length ? i + step : words.length;
+      yield '${words.sublist(i, end).join(' ')}${end < words.length ? ' ' : ''}';
+      await Future<void>.delayed(const Duration(milliseconds: 22));
     }
   }
 
-  String _answer(AiRequest request) {
-    final q = request.messages.isEmpty ? '' : request.messages.last.text.toLowerCase();
-    final facts = _Facts.parse(request.system);
-
-    if (q.contains('protein')) {
-      return 'You are at ${facts.proteinEaten} g of a ${facts.proteinTarget} g target. '
-          'Two of the fastest gaps to close: 150 g paneer (~27 g) or a scoop of whey (~24 g). '
-          'Hit protein first, then worry about the rest of the day.';
-    }
-    if (q.contains('what should i eat') || q.contains('meal') || q.contains('dinner')) {
-      return 'You have roughly ${facts.kcalLeft} kcal left today. '
-          'A bowl of dal with two rotis and a side of curd lands near 450 kcal with 20 g protein. '
-          'If you trained hard, add rice; if you did not, add salad instead.';
-    }
-    if (q.contains('sore') || q.contains('rest') || q.contains('tired')) {
-      return 'Soreness is not damage, but fatigue is real. Keep the session, cut the top set, '
-          'and stop two reps short of failure. A light day still protects your streak.';
-    }
-    if (q.contains('plateau') || q.contains('stuck')) {
-      return 'Plateaus are usually recovery, not programming. Before changing the split, '
-          'check three days of sleep and whether protein has been under target. Fix those first.';
-    }
-    if (q.contains('lose') || q.contains('fat') || q.contains('cut')) {
-      return 'Fat loss is a calorie problem solved by consistency, not intensity. '
-          'Stay near ${facts.kcalTarget} kcal, keep protein at ${facts.proteinTarget} g, '
-          'and keep lifting heavy so what you lose is fat, not muscle.';
-    }
-
-    return 'Set an API key in Settings and I can answer this properly. '
-        'Until then: you are ${facts.streak} days into a streak and '
-        '${Fmt.compact(facts.volume)} kg deep into your lifetime total. Keep going.';
+  static String _answer(AiRequest r) {
+    final c = r.context;
+    final asked = [
+      for (final m in r.messages)
+        if (m.role == 'user') m.text,
+    ];
+    final question = asked.isEmpty ? '' : asked.last;
+    return switch (r.task) {
+      AiTask.chat => CoachBrain.answer(
+        question,
+        c,
+        previous: asked.length > 1 ? asked[asked.length - 2] : '',
+      ),
+      AiTask.meal => CoachBrain.meal(_slot(question), c),
+      AiTask.splitReview => CoachBrain.splitReview(c),
+      AiTask.celebrate => celebrate(
+        volumeKg: c.lastSession?.totalVolume ?? 0,
+        sets: c.lastSession?.totalSets ?? 0,
+        minutes: c.lastSession?.duration.inMinutes ?? 0,
+        calories: c.lastSession?.caloriesBurned ?? 0,
+        streak: c.stats.currentStreak,
+        hasPr: c.prs.isNotEmpty,
+        name: c.profile.name,
+      ),
+      AiTask.daily => daily(
+        seed: c.now.difference(DateTime(c.now.year)).inDays,
+        streak: c.stats.currentStreak,
+        plannedRoutine: c.plannedToday.firstOrNull?.name,
+      ),
+    };
   }
+
+  static MealSlot _slot(String question) => MealSlot.values.firstWhere(
+    (s) => question.toLowerCase().contains(s.name),
+    orElse: () => MealSlot.snack,
+  );
 
   // ---- Deterministic message pickers used by the UI ----
 
@@ -84,6 +89,10 @@ class OfflineCoach implements AiClient {
     if (streak >= 7) {
       return '$streak days straight. ${Fmt.int0(volumeKg)} kg today. '
           'Consistency like this is what changes a body.';
+    }
+    if (volumeKg <= 0) {
+      return '$sets sets in $minutes minutes with nothing but bodyweight. '
+          '${Fmt.int0(calories)} kcal burned. That counts exactly as much as the gym.';
     }
     if (volumeKg >= 10000) {
       return '${Fmt.compact(volumeKg)} kg moved in $minutes minutes. '
@@ -148,42 +157,4 @@ class OfflineCoach implements AiClient {
     }
     return 'On track. Keep the small decisions boring and the results take care of themselves.';
   }
-}
-
-/// Pulls the handful of numbers the offline replies need back out of the
-/// briefing text, so [OfflineCoach] can share the exact prompt the cloud client
-/// receives instead of needing its own plumbing.
-class _Facts {
-  const _Facts({
-    required this.kcalTarget,
-    required this.kcalEaten,
-    required this.proteinTarget,
-    required this.proteinEaten,
-    required this.streak,
-    required this.volume,
-  });
-
-  final int kcalTarget;
-  final int kcalEaten;
-  final int proteinTarget;
-  final int proteinEaten;
-  final int streak;
-  final double volume;
-
-  int get kcalLeft => math.max(0, kcalTarget - kcalEaten);
-
-  static int _int(String source, RegExp re) {
-    final m = re.firstMatch(source);
-    if (m == null) return 0;
-    return int.tryParse(m.group(1)!.replaceAll(',', '')) ?? 0;
-  }
-
-  factory _Facts.parse(String system) => _Facts(
-    kcalTarget: _int(system, RegExp(r'Daily targets: ([\d,]+) kcal')),
-    kcalEaten: _int(system, RegExp(r'Eaten: ([\d,]+) kcal')),
-    proteinTarget: _int(system, RegExp(r'([\d,]+) g protein')),
-    proteinEaten: _int(system, RegExp(r'Protein: ([\d,]+) g')),
-    streak: _int(system, RegExp(r'Current streak: (\d+) days')),
-    volume: _int(system, RegExp(r'sessions, ([\d,]+)')).toDouble(),
-  );
 }

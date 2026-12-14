@@ -10,6 +10,5 @@ class RewardsRepository {
     return map == null ? const RewardsState() : RewardsState.fromJson(map);
   }
 
-  Future<void> save(RewardsState state) =>
-      _store.putMap(LocalStore.kRewards, state.toJson());
+  Future<void> save(RewardsState state) => _store.putMap(LocalStore.kRewards, state.toJson());
 }

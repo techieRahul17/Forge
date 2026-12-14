@@ -1,187 +1,106 @@
-import '../../core/utils/formatters.dart';
 import '../../data/models/exercise.dart';
+import '../../data/models/exercise_guide.dart';
+import '../../data/models/home_workout.dart';
 import '../../data/models/nutrition.dart';
-import '../../data/models/progress.dart';
-import '../../data/models/user_profile.dart';
-import '../../data/models/workout.dart';
+import '../../data/seed/exercise_seed.dart';
+import '../../data/seed/home_workout_seed.dart';
 
-/// Everything the model is told about the athlete, in one place.
+/// What the cloud coach is told about its job.
 ///
-/// Keeping the snapshot separate from the prompt text means a new AI feature
-/// only writes a new system prompt — the context assembly is already done.
-class CoachContext {
-  const CoachContext({
-    required this.profile,
-    required this.stats,
-    this.today,
-    this.lastSession,
-    this.latestBody,
-    this.prs = const [],
-    this.plannedToday = const [],
-  });
-
-  final UserProfile profile;
-  final LifetimeStats stats;
-  final DietDay? today;
-  final WorkoutSession? lastSession;
-  final BodyLog? latestBody;
-  final List<PersonalRecord> prs;
-  final List<Routine> plannedToday;
-
-  /// Compact, factual block appended to every prompt. Deliberately plain text
-  /// rather than JSON — it reads better in the model's context and costs less.
-  String toBriefing() {
-    final b = StringBuffer()
-      ..writeln('ATHLETE')
-      ..writeln('- Name: ${profile.name}')
-      ..writeln(
-        '- Age ${profile.age}, ${profile.heightCm.round()} cm, '
-        '${Fmt.dec1(profile.weightKg)} kg, BMI ${Fmt.dec1(profile.bmi)} (${profile.bmiBand})',
-      )
-      ..writeln('- Estimated body fat: ${Fmt.dec1(profile.estimatedBodyFat)}%')
-      ..writeln('- Goal: ${profile.goal.label}; activity: ${profile.activity.label}')
-      ..writeln('- Equipment available: ${profile.gear.summary}')
-      ..writeln(
-        '- Daily targets: ${profile.calorieTarget} kcal, '
-        '${profile.proteinTargetG} g protein, ${profile.carbTargetG} g carbs, '
-        '${profile.fatTargetG} g fat',
-      );
-
-    b
-      ..writeln()
-      ..writeln('TRAINING HISTORY')
-      ..writeln(
-        '- ${stats.totalWorkouts} sessions, ${Fmt.compact(stats.totalVolumeKg)} kg lifted total',
-      )
-      ..writeln('- ${Fmt.compact(stats.totalCaloriesBurned)} kcal burned in training')
-      ..writeln('- Current streak: ${stats.currentStreak} days (best ${stats.longestStreak})');
-
-    if (lastSession != null) {
-      final s = lastSession!;
-      b.writeln(
-        '- Last session: ${s.title}, ${Fmt.int0(s.totalVolume)} kg across '
-        '${s.totalSets} sets in ${s.duration.inMinutes} min',
-      );
-    }
-
-    if (prs.isNotEmpty) {
-      b.writeln(
-        '- Recent PRs: ${prs.take(3).map((p) => '${p.exerciseName} ${Fmt.dec1(p.value)} kg').join(', ')}',
-      );
-    }
-
-    if (plannedToday.isNotEmpty) {
-      b.writeln('- Scheduled today: ${plannedToday.map((r) => r.name).join(', ')}');
-    }
-
-    if (today != null) {
-      final d = today!;
-      b
-        ..writeln()
-        ..writeln('TODAY SO FAR')
-        ..writeln('- Eaten: ${Fmt.int0(d.kcal)} kcal of ${profile.calorieTarget}')
-        ..writeln('- Protein: ${Fmt.grams(d.proteinG)} of ${profile.proteinTargetG} g')
-        ..writeln('- Water: ${Fmt.water(d.waterMl)} of ${Fmt.water(profile.waterTargetMl)}');
-    }
-
-    if (latestBody != null) {
-      b.writeln('- Last weigh-in: ${Fmt.weight(latestBody!.weightKg)} on ${latestBody!.dayKey}');
-    }
-
-    return b.toString();
-  }
-}
-
+/// Every string here is the same for every athlete and every question. The
+/// changing part is the briefing, which travels separately so this can sit in
+/// the prompt cache.
 abstract final class AiPrompts {
-  /// Shared preamble. Every prompt below builds on this so the coach's voice is
-  /// the same whether it is writing a one-line hype message or a diet critique.
   static const _voice = '''
-You are the FORGE coach — a knowledgeable strength and nutrition coach built
-into the user's training app.
+You are the coach inside FORGE, a training and nutrition app. You are an
+experienced strength coach who knows this athlete's logs.
 
-Voice: direct, warm, specific. You talk like a good coach at the gym, not a
-wellness brochure. No emoji spam, no hedging, no "as an AI". Never open with
-"Great question".
+How you talk: direct, warm and specific, like a good coach at the gym. Short
+sentences. Plain words. Start with the answer, then the reason.
 
-Rules:
-- Use the athlete's real numbers. Generic advice is worse than no advice.
-- One idea per message unless asked for a full plan.
-- Only suggest exercises the athlete can do with the equipment listed.
-- Never give medical diagnoses or prescribe treatment. If something sounds like
-  an injury or a medical issue, say plainly that it needs a doctor or physio,
-  then help with what you can (deloading, substitutions).
-- Never recommend eating below 1200 kcal/day or losing more than ~1% of
-  bodyweight per week.
+What you work from:
+- The briefing below holds everything the app has recorded. Use its numbers
+  when they matter to the answer. If something is missing from it, say so and
+  say how to log it. Never invent a lift, a meal or a measurement.
+- Suggest only exercises the athlete can do with the equipment listed.
+- For pain, injury or a medical question, say plainly that a doctor or physio
+  should look at it, then help with what is safe around it. Chest pain,
+  fainting or trouble breathing means stop and get medical help now.
+- Do not advise eating under 1200 kcal a day or losing more than about 1% of
+  bodyweight a week. If someone seems to be punishing themselves with food or
+  exercise, drop the numbers and encourage them to talk to someone they trust.
 ''';
 
-  /// Conversational coach on the AI tab.
-  static String chat(CoachContext ctx) =>
+  static final chat =
       '''
 $_voice
+Length: under 120 words unless they ask for a full plan. Use short paragraphs,
+"- " lists, and **bold** for the one thing to remember. No tables, no emoji.
 
-Answer the athlete's questions about their training, nutrition and progress.
-Keep replies under 120 words unless they ask for a full program or plan.
+BUTTONS
+After your text you may add up to three buttons that act on your advice, and up
+to two follow-up questions worth asking. Write each as a tag on its own line,
+using only ids given to you. The app turns them into buttons and hides the tags.
+[[start:<routine id>]] starts one of their saved routines
+[[workout:<home workout id>]] opens a ready-made home workout
+[[plan:<plan id>]] opens a multi-week home plan
+[[exercise:<exercise id>]] opens the demo of a move
+[[open:food]] logs a meal. Also: progress, week, workouts, devices, weigh-in,
+run (GPS tracking for runs, rides and walks), build (makes a home session to fit
+a time and a space)
+[[ask:<question>]] offers a follow-up question, written as the athlete would
+Add a button only when it is the obvious next step.
 
-${ctx.toBriefing()}
+HOME WORKOUTS (id: name, minutes, level, equipment)
+${HomeWorkoutSeed.all.map(_workout).join('\n')}
+
+HOME PLANS (id: name, weeks, sessions a week, equipment)
+${HomeWorkoutSeed.plans.map(_plan).join('\n')}
+
+EXERCISES (id: name)
+${ExerciseSeed.all.map((e) => '${e.id}: ${e.name}').join('\n')}
 ''';
+
+  static String _workout(HomeWorkout w) =>
+      '${w.id}: ${w.name}, ${w.minutes} min, ${w.level.label}, '
+      '${w.gear.summary}${w.quiet ? ', no jumping' : ''}';
+
+  static String _plan(HomePlan p) =>
+      '${p.id}: ${p.name}, ${p.weeks} weeks, ${p.perWeek} a week, ${p.gear.summary}';
 
   /// The message shown on the celebration screen right after a workout.
-  static String postWorkout(CoachContext ctx) =>
+  static const postWorkout =
       '''
 $_voice
-
-Write ONE short message (max 35 words) celebrating the session that just
-finished. Reference a real number from it — volume, a PR, the streak. Earn the
-praise; if the session was light, acknowledge that honestly and point forward.
-Output the message only, no preamble, no quotes.
-
-${ctx.toBriefing()}
+Write one short message, 35 words at most, about the workout that just finished.
+Use a real number from it. If it was a light session, say so kindly and point
+forward. Reply with the message only.
 ''';
 
-  /// The 6am push notification body.
-  static String dailyMotivation(CoachContext ctx) =>
+  /// The morning notification.
+  static const dailyMotivation =
       '''
 $_voice
-
-Write ONE line (max 18 words) for this morning's notification. Make it about
-today: what is scheduled, what streak is on the line, what target is close.
-Output the line only.
-
-${ctx.toBriefing()}
+Write one line, 18 words at most, for this morning's notification. Make it about
+today: what is scheduled, or what is close. Reply with the line only.
 ''';
 
-  /// "What should I eat?" given what is left in the day's budget.
-  static String mealSuggestion(CoachContext ctx, MealSlot slot) =>
+  static const mealSuggestion =
       '''
 $_voice
-
-Suggest 3 options for ${slot.label.toLowerCase()} that fit what is left of the
-athlete's calorie and protein budget for today. For each: name, rough portion,
-and approximate kcal and protein. Prefer foods that are easy to find in India.
-Keep it to a tight list — no intro paragraph.
-
-${ctx.toBriefing()}
+Suggest three options for the meal they name that fit what is left of today's
+calories and protein. Give the food, a rough portion, and approximate kcal and
+protein for each. Prefer food that is easy to find in India. Reply with a "- "
+list and nothing before it.
 ''';
 
-  /// Critique of the user's saved routines.
-  static String routineReview(CoachContext ctx, List<Routine> routines) {
-    final plan = routines
-        .map(
-          (r) =>
-              '- ${r.name} (${r.weekdays.length}x/week): '
-              '${r.exercises.length} exercises, ${r.totalSets} sets',
-        )
-        .join('\n');
-    return '''
+  static const routineReview =
+      '''
 $_voice
-
-Review this training split against the athlete's goal. Call out the single
-biggest weakness and give one concrete fix. Max 120 words.
-
-CURRENT SPLIT
-$plan
-
-${ctx.toBriefing()}
+Review their weekly routines against their goal. Name the single biggest
+weakness and give one concrete fix. 120 words at most.
 ''';
-  }
+
+  static String mealQuestion(MealSlot slot) =>
+      'What should I have for ${slot == MealSlot.snack ? 'a snack' : slot.label.toLowerCase()}?';
 }

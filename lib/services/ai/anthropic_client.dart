@@ -1,14 +1,18 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'ai_client.dart';
 
 /// Claude-backed [AiClient], talking to the Messages API over raw HTTP.
 ///
-/// Dart has no official Anthropic SDK, so this speaks the REST endpoint
-/// directly — `POST /v1/messages` with `x-api-key` and `anthropic-version`.
+/// Dart has no official Anthropic SDK, so this speaks `POST /v1/messages`
+/// directly and does what an SDK would: it retries what is worth retrying,
+/// gives up on silence, aborts when the listener leaves, and turns every
+/// failure into an [AiException].
 ///
 /// ## Wiring up a key
 /// Put it in `.env` at the project root (already gitignored):
@@ -19,140 +23,261 @@ import 'ai_client.dart';
 ///
 /// Shipping a key inside a mobile binary means shipping it to every user who
 /// unzips the APK. For a real release, proxy these calls through your own
-/// backend and point [baseUrl] at that instead — the request shape is the same.
+/// backend and point [baseUrl] at that instead. The request shape is the same.
 class AnthropicClient implements AiClient {
   AnthropicClient({
     required String apiKey,
     this.model = defaultModel,
     this.baseUrl = 'https://api.anthropic.com',
     http.Client? httpClient,
-  })  : _apiKey = apiKey,
-        _http = httpClient ?? http.Client();
+    this.maxRetries = 2,
+    this.backoff = const Duration(milliseconds: 600),
+  }) : _apiKey = apiKey,
+       _http = httpClient ?? http.Client();
 
-  /// Latest Opus. Fast, cheap alternatives if the coach gets chatty:
-  /// `claude-sonnet-5`, or `claude-haiku-4-5` for one-line hype messages.
-  static const defaultModel = 'claude-opus-5';
+  static const defaultModel = 'claude-opus-5-5';
   static const apiVersion = '2023-06-01';
+
+  /// Room for thinking as well as the answer, since both count. Length is set
+  /// in the prompt; this only stops a runaway.
+  static const _maxTokens = 16000;
 
   final String _apiKey;
   final String model;
   final String baseUrl;
   final http.Client _http;
+  final int maxRetries;
+  final Duration backoff;
+
+  /// What the last finished request cost, for checking that caching works.
+  AiUsage lastUsage = const AiUsage();
 
   @override
-  String get displayName => 'Claude ($model)';
+  String get displayName => 'Claude';
 
   @override
   bool get isConfigured => _apiKey.isNotEmpty;
 
-  Map<String, String> get _headers => {
-        'x-api-key': _apiKey,
-        'anthropic-version': apiVersion,
-        'content-type': 'application/json',
-      };
+  /// Models that can decline a request and have a stand-in on the server.
+  bool get _hasFallback =>
+      const ['claude-opus-5', 'claude-sonnet-5-5', 'claude-fable-5'].any(model.startsWith);
 
-  Map<String, dynamic> _body(AiRequest r, {required bool stream}) => {
-        'model': model,
-        'max_tokens': r.maxTokens,
-        'system': r.system,
-        'messages': r.messages.map((m) => m.toJson()).toList(),
-        // Adaptive thinking lets Claude decide how much to reason per request.
-        // There is no token budget to tune — depth is controlled by `effort`.
+  /// Haiku 4.5 predates adaptive thinking and effort, and rejects both.
+  bool get _hasEffort => !model.startsWith('claude-haiku-4');
+
+  Map<String, String> get _headers => {
+    'x-api-key': _apiKey,
+    'anthropic-version': apiVersion,
+    'content-type': 'application/json',
+    if (_hasFallback) 'anthropic-beta': 'server-side-fallback-2026-07-01',
+    // Browsers need this to call the API directly. It exposes the key to
+    // whoever opens the page, so it is for local previews only.
+    if (kIsWeb && kDebugMode) 'anthropic-dangerous-direct-browser-access': 'true',
+  };
+
+  @visibleForTesting
+  Map<String, dynamic> bodyFor(AiRequest r) {
+    const cache = {'type': 'ephemeral'};
+    return {
+      'model': model,
+      'max_tokens': _maxTokens,
+      'stream': true,
+      'system': [
+        // Never changes, so every question after the first reads it from cache.
+        {'type': 'text', 'text': r.system, 'cache_control': cache},
+        {'type': 'text', 'text': r.context.toBriefing()},
+      ],
+      'messages': [
+        for (final (i, m) in r.messages.indexed)
+          {
+            'role': m.role,
+            'content': [
+              {
+                'type': 'text',
+                'text': m.text,
+                // The next question reuses everything up to here.
+                if (i == r.messages.length - 1) 'cache_control': cache,
+              },
+            ],
+          },
+      ],
+      if (_hasEffort) ...{
         'thinking': {'type': 'adaptive'},
         'output_config': {'effort': r.effort.name},
-        if (stream) 'stream': true,
-      };
-
-  @override
-  Future<AiReply> complete(AiRequest request) async {
-    if (!isConfigured) {
-      throw const AiException('No ANTHROPIC_API_KEY configured.', statusCode: 401);
-    }
-
-    final res = await _http.post(
-      Uri.parse('$baseUrl/v1/messages'),
-      headers: _headers,
-      body: jsonEncode(_body(request, stream: false)),
-    );
-
-    if (res.statusCode != 200) {
-      throw AiException(_errorMessage(res.body), statusCode: res.statusCode);
-    }
-
-    final json = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
-
-    // A refusal comes back as a normal 200 — check before reading content.
-    if (json['stop_reason'] == 'refusal') {
-      return const AiReply(
-        'I can\'t help with that one. Ask me something about your training or nutrition.',
-        refused: true,
-      );
-    }
-
-    final blocks = (json['content'] as List?) ?? const [];
-    final text = blocks
-        .whereType<Map<String, dynamic>>()
-        .where((b) => b['type'] == 'text')
-        .map((b) => b['text'] as String? ?? '')
-        .join();
-
-    final usage = json['usage'] as Map<String, dynamic>? ?? const {};
-    return AiReply(
-      text.trim(),
-      inputTokens: (usage['input_tokens'] as num?)?.toInt() ?? 0,
-      outputTokens: (usage['output_tokens'] as num?)?.toInt() ?? 0,
-    );
+      },
+      if (_hasFallback) 'fallbacks': 'default',
+    };
   }
 
   @override
-  Stream<String> stream(AiRequest request) async* {
-    if (!isConfigured) {
-      throw const AiException('No ANTHROPIC_API_KEY configured.', statusCode: 401);
+  Future<AiReply> complete(AiRequest request) async {
+    final out = StringBuffer();
+    await for (final chunk in stream(request)) {
+      out.write(chunk);
     }
+    return AiReply(out.toString().trim(), usage: lastUsage);
+  }
 
-    final req = http.Request('POST', Uri.parse('$baseUrl/v1/messages'))
-      ..headers.addAll(_headers)
-      ..body = jsonEncode(_body(request, stream: true));
-
-    final res = await _http.send(req);
-
-    if (res.statusCode != 200) {
-      final body = await res.stream.bytesToString();
-      throw AiException(_errorMessage(body), statusCode: res.statusCode);
-    }
-
-    // Server-sent events: `data: {...}` lines separated by blank lines.
-    final lines = res.stream.transform(utf8.decoder).transform(const LineSplitter());
-
-    await for (final line in lines) {
-      if (!line.startsWith('data:')) continue;
-      final payload = line.substring(5).trim();
-      if (payload.isEmpty || payload == '[DONE]') continue;
-
-      final event = jsonDecode(payload) as Map<String, dynamic>;
-      switch (event['type']) {
-        case 'content_block_delta':
-          final delta = event['delta'] as Map<String, dynamic>?;
-          // Thinking deltas are omitted by default; only text reaches the UI.
-          if (delta?['type'] == 'text_delta') {
-            yield delta!['text'] as String;
+  @override
+  Stream<String> stream(AiRequest request) {
+    final abort = Completer<void>();
+    late final StreamController<String> out;
+    out = StreamController<String>(
+      onListen: () async {
+        try {
+          await _run(request, out, abort);
+        } on AiException catch (e) {
+          if (!abort.isCompleted) out.addError(e);
+        } catch (e) {
+          if (!abort.isCompleted) {
+            out.addError(AiException(AiFailure.noConnection, detail: '$e'));
           }
-        case 'message_delta':
-          final stop = (event['delta'] as Map<String, dynamic>?)?['stop_reason'];
-          if (stop == 'refusal') {
-            yield '\n\nI can\'t help with that one.';
-          }
-        case 'error':
-          final err = event['error'] as Map<String, dynamic>?;
-          throw AiException(err?['message'] as String? ?? 'Stream error');
+        } finally {
+          if (!abort.isCompleted) abort.complete();
+          unawaited(out.close());
+        }
+      },
+      onCancel: () {
+        if (!abort.isCompleted) abort.complete();
+      },
+    );
+    return out.stream;
+  }
+
+  Future<void> _run(AiRequest request, StreamController<String> out, Completer<void> abort) async {
+    if (!isConfigured) throw const AiException(AiFailure.auth, detail: 'No API key.');
+    final body = jsonEncode(bodyFor(request));
+
+    for (var attempt = 0; ; attempt++) {
+      var started = false;
+      try {
+        final res = await _open(body, request.timeout, abort);
+        await _read(res, request.timeout, abort, (text) {
+          started = true;
+          out.add(text);
+        });
+        return;
+      } on _Retryable catch (e) {
+        // Once words are on screen, starting again would repeat them.
+        if (abort.isCompleted) return;
+        if (started || attempt >= maxRetries) throw e.cause;
+        final wait = e.after ?? backoff * math.pow(2, attempt).toInt();
+        // Nobody watches a spinner for longer than this; say so instead.
+        if (wait > const Duration(seconds: 8)) throw e.cause;
+        await Future.any([Future<void>.delayed(wait), abort.future]);
+        if (abort.isCompleted) return;
       }
     }
   }
 
-  String _errorMessage(String body) {
+  Future<http.StreamedResponse> _open(String body, Duration timeout, Completer<void> abort) async {
+    final req =
+        http.AbortableRequest('POST', Uri.parse('$baseUrl/v1/messages'), abortTrigger: abort.future)
+          ..headers.addAll(_headers)
+          ..body = body;
+
+    final http.StreamedResponse res;
     try {
-      final json = jsonDecode(body) as Map<String, dynamic>;
-      final err = json['error'] as Map<String, dynamic>?;
+      res = await _http.send(req).timeout(timeout);
+    } on TimeoutException {
+      throw const AiException(AiFailure.timeout);
+    } on http.ClientException catch (e) {
+      throw _Retryable(AiException(AiFailure.noConnection, detail: '$e'));
+    }
+    if (res.statusCode == 200) return res;
+
+    final detail = _errorMessage(await res.stream.bytesToString());
+    final code = res.statusCode;
+    AiException fail(AiFailure kind) => AiException(kind, detail: detail, statusCode: code);
+    final after = int.tryParse(res.headers['retry-after'] ?? '');
+    throw switch (code) {
+      401 || 403 => fail(AiFailure.auth),
+      429 => _Retryable(
+        fail(AiFailure.rateLimited),
+        after: after == null ? null : Duration(seconds: after),
+      ),
+      >= 500 => _Retryable(
+        fail(AiFailure.overloaded),
+        after: after == null ? null : Duration(seconds: after),
+      ),
+      _ => fail(AiFailure.rejected),
+    };
+  }
+
+  /// Reads server-sent events until the message ends.
+  Future<void> _read(
+    http.StreamedResponse res,
+    Duration timeout,
+    Completer<void> abort,
+    void Function(String text) onText,
+  ) async {
+    var usage = const AiUsage();
+    var finished = false;
+    final lines = res.stream
+        .transform(utf8.decoder)
+        .transform(const LineSplitter())
+        .timeout(timeout);
+    try {
+      await for (final line in lines) {
+        if (abort.isCompleted) return;
+        if (!line.startsWith('data:')) continue;
+        final event = jsonDecode(line.substring(5)) as Map<String, dynamic>;
+        switch (event['type']) {
+          case 'message_start':
+            final u = (event['message'] as Map?)?['usage'] as Map? ?? const {};
+            usage = AiUsage(
+              input: _int(u['input_tokens']),
+              cacheRead: _int(u['cache_read_input_tokens']),
+              cacheWrite: _int(u['cache_creation_input_tokens']),
+            );
+          case 'content_block_delta':
+            // Thinking arrives as its own delta type and stays out of the UI.
+            final delta = event['delta'] as Map?;
+            if (delta?['type'] == 'text_delta') onText(delta!['text'] as String);
+          case 'message_delta':
+            usage = AiUsage(
+              input: usage.input,
+              cacheRead: usage.cacheRead,
+              cacheWrite: usage.cacheWrite,
+              output: _int((event['usage'] as Map?)?['output_tokens']),
+            );
+            if ((event['delta'] as Map?)?['stop_reason'] == 'refusal') {
+              throw const AiException(AiFailure.refused);
+            }
+          case 'message_stop':
+            finished = true;
+          case 'error':
+            final err = event['error'] as Map?;
+            final e = AiException(
+              err?['type'] == 'rate_limit_error' ? AiFailure.rateLimited : AiFailure.overloaded,
+              detail: '${err?['message']}',
+            );
+            throw _Retryable(e);
+        }
+        if (finished) break;
+      }
+    } on TimeoutException {
+      throw const AiException(AiFailure.timeout);
+    } on http.ClientException catch (e) {
+      throw _Retryable(AiException(AiFailure.noConnection, detail: '$e'));
+    }
+    if (!finished && !abort.isCompleted) {
+      throw const _Retryable(AiException(AiFailure.noConnection, detail: 'Stream ended early.'));
+    }
+    lastUsage = usage;
+    if (kDebugMode) {
+      debugPrint(
+        'Coach: ${usage.input} in, ${usage.cacheRead} cached, '
+        '${usage.cacheWrite} written, ${usage.output} out',
+      );
+    }
+  }
+
+  static int _int(Object? v) => (v as num?)?.toInt() ?? 0;
+
+  static String _errorMessage(String body) {
+    try {
+      final err = (jsonDecode(body) as Map)['error'] as Map?;
       return err?['message'] as String? ?? body;
     } catch (_) {
       return body;
@@ -160,4 +285,12 @@ class AnthropicClient implements AiClient {
   }
 
   void dispose() => _http.close();
+}
+
+/// Worth another try, if nothing has been shown yet.
+class _Retryable implements Exception {
+  const _Retryable(this.cause, {this.after});
+
+  final AiException cause;
+  final Duration? after;
 }

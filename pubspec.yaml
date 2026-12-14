@@ -55,6 +55,12 @@ dependencies:
   google_sign_in: ^7.2.0
   flutter_tts: ^4.2.5
   wakelock_plus: ^1.7.0
+  universal_ble: ^3.1.0
+  health: ^13.3.2
+  image_picker: ^1.2.4
+  geolocator: ^14.1.2
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
 
 dev_dependencies:
   flutter_test:

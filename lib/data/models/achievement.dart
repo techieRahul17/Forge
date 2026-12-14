@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import 'arena_tier.dart';
 
 /// The stat an achievement watches. Every one of these is derivable from data
 /// the app already logs, so nothing here can be earned by tapping a button.
@@ -16,23 +16,44 @@ enum AchieveMetric {
   routines,
   personalRecords,
   arena,
+  distanceKm;
+
+  BadgeGroup get group => switch (this) {
+    workouts || streak || minutes => BadgeGroup.showingUp,
+    volumeKg || sets || personalRecords => BadgeGroup.strength,
+    distanceKm || caloriesBurned => BadgeGroup.engine,
+    proteinDays || weighIns || routines => BadgeGroup.habits,
+    arena => BadgeGroup.ladder,
+  };
+}
+
+/// Shelves of the badge cabinet.
+enum BadgeGroup {
+  showingUp('Showing up'),
+  strength('Strength'),
+  engine('Engine'),
+  habits('Good habits'),
+  ladder('The ladder');
+
+  const BadgeGroup(this.label);
+  final String label;
 }
 
 enum AchieveTier { bronze, silver, gold, platinum }
 
 extension AchieveTierX on AchieveTier {
   String get label => switch (this) {
-    AchieveTier.bronze => 'Bronze',
-    AchieveTier.silver => 'Silver',
-    AchieveTier.gold => 'Gold',
-    AchieveTier.platinum => 'Platinum',
+    AchieveTier.bronze => 'Iron',
+    AchieveTier.silver => 'Steel',
+    AchieveTier.gold => 'Ember',
+    AchieveTier.platinum => 'Forged',
   };
 
   Color get color => switch (this) {
-    AchieveTier.bronze => const Color(0xFF9E9E9E),
-    AchieveTier.silver => const Color(0xFFF2F2F2),
-    AchieveTier.gold => AppColors.pink,
-    AchieveTier.platinum => AppColors.lime,
+    AchieveTier.bronze => Metals.iron,
+    AchieveTier.silver => Metals.steel,
+    AchieveTier.gold => Metals.ember,
+    AchieveTier.platinum => Metals.forged,
   };
 
   /// Cheat **meals** paid out when the badge unlocks. Cheat *days* are reserved
@@ -238,6 +259,35 @@ class Achievement {
       goal: 25000,
       tier: AchieveTier.gold,
       icon: Icons.local_fire_department_rounded,
+    ),
+
+    // ---- Distance ----
+    Achievement(
+      id: 'dist_10',
+      title: 'Out the Door',
+      description: 'Cover 10 km in total.',
+      metric: AchieveMetric.distanceKm,
+      goal: 10,
+      tier: AchieveTier.bronze,
+      icon: Icons.directions_run_rounded,
+    ),
+    Achievement(
+      id: 'dist_100',
+      title: 'Hundred Up',
+      description: 'Cover 100 km in total.',
+      metric: AchieveMetric.distanceKm,
+      goal: 100,
+      tier: AchieveTier.silver,
+      icon: Icons.route_rounded,
+    ),
+    Achievement(
+      id: 'dist_1000',
+      title: 'Across the Map',
+      description: 'Cover 1,000 km in total.',
+      metric: AchieveMetric.distanceKm,
+      goal: 1000,
+      tier: AchieveTier.gold,
+      icon: Icons.explore_rounded,
     ),
 
     // ---- Nutrition ----

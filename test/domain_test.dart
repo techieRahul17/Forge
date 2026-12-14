@@ -46,9 +46,8 @@ void main() {
     });
 
     test('macros are consistent with the calorie target', () {
-      final kcalFromMacros = athlete.proteinTargetG * 4 +
-          athlete.carbTargetG * 4 +
-          athlete.fatTargetG * 9;
+      final kcalFromMacros =
+          athlete.proteinTargetG * 4 + athlete.carbTargetG * 4 + athlete.fatTargetG * 9;
       expect(kcalFromMacros, closeTo(athlete.calorieTarget, 8));
     });
 
@@ -67,10 +66,13 @@ void main() {
     });
 
     test('only completed sets count toward volume', () {
-      final log = ExerciseLog(exerciseId: 'bench_press', sets: [
-        SetLog(reps: 10, weightKg: 60, done: true),
-        SetLog(reps: 10, weightKg: 60), // not ticked off
-      ]);
+      final log = ExerciseLog(
+        exerciseId: 'bench_press',
+        sets: [
+          SetLog(reps: 10, weightKg: 60, done: true),
+          SetLog(reps: 10, weightKg: 60), // not ticked off
+        ],
+      );
       expect(log.volume, 600);
       expect(log.completedSets, 1);
     });
@@ -83,13 +85,14 @@ void main() {
         startedAt: DateTime(2026, 1, 1, 10),
         endedAt: DateTime(2026, 1, 1, 11),
         logs: [
-          ExerciseLog(exerciseId: 'bench_press', sets: [
-            SetLog(reps: 8, weightKg: 70, done: true),
-            SetLog(reps: 8, weightKg: 70, done: true),
-          ]),
-          ExerciseLog(exerciseId: 'ohp', sets: [
-            SetLog(reps: 10, weightKg: 40, done: true),
-          ]),
+          ExerciseLog(
+            exerciseId: 'bench_press',
+            sets: [
+              SetLog(reps: 8, weightKg: 70, done: true),
+              SetLog(reps: 8, weightKg: 70, done: true),
+            ],
+          ),
+          ExerciseLog(exerciseId: 'ohp', sets: [SetLog(reps: 10, weightKg: 40, done: true)]),
         ],
       );
       expect(session.totalVolume, 1520);
@@ -145,10 +148,7 @@ void main() {
     });
 
     test('unticked sets burn nothing', () {
-      final log = ExerciseLog(
-        exerciseId: 'bench_press',
-        sets: [SetLog(reps: 8, weightKg: 60)],
-      );
+      final log = ExerciseLog(exerciseId: 'bench_press', sets: [SetLog(reps: 8, weightKg: 60)]);
       expect(CalorieMath.forExerciseLog(log, 80), 0);
     });
 
@@ -160,8 +160,7 @@ void main() {
   group('Nutrition', () {
     test('entry macros scale from per-100 g values', () {
       final rice = FoodSeed.byId('rice_cooked')!;
-      final entry = MealEntry.fromFood(rice,
-          id: 'e1', slot: MealSlot.lunch, grams: 200);
+      final entry = MealEntry.fromFood(rice, id: 'e1', slot: MealSlot.lunch, grams: 200);
       expect(entry.kcal, closeTo(rice.kcal * 2, 0.001));
       expect(entry.proteinG, closeTo(rice.proteinG * 2, 0.001));
     });
@@ -169,15 +168,17 @@ void main() {
     test('day totals sum every slot', () {
       final roti = FoodSeed.byId('roti')!;
       final dal = FoodSeed.byId('dal')!;
-      final day = DietDay(dayKey: '2026-01-01', entries: [
-        MealEntry.fromFood(roti, id: '1', slot: MealSlot.lunch, grams: 80),
-        MealEntry.fromFood(dal, id: '2', slot: MealSlot.lunch, grams: 200),
-        MealEntry.fromFood(roti, id: '3', slot: MealSlot.dinner, grams: 40),
-      ]);
+      final day = DietDay(
+        dayKey: '2026-01-01',
+        entries: [
+          MealEntry.fromFood(roti, id: '1', slot: MealSlot.lunch, grams: 80),
+          MealEntry.fromFood(dal, id: '2', slot: MealSlot.lunch, grams: 200),
+          MealEntry.fromFood(roti, id: '3', slot: MealSlot.dinner, grams: 40),
+        ],
+      );
       expect(day.forSlot(MealSlot.lunch).length, 2);
       expect(day.forSlot(MealSlot.breakfast), isEmpty);
-      expect(day.kcal,
-          closeTo(roti.kcal * 0.8 + dal.kcal * 2 + roti.kcal * 0.4, 0.01));
+      expect(day.kcal, closeTo(roti.kcal * 0.8 + dal.kcal * 2 + roti.kcal * 0.4, 0.01));
     });
 
     test('meal slot shares add up to the whole day', () {
@@ -196,14 +197,8 @@ void main() {
 
     test('tier is gated on lifetime volume', () {
       expect(AvatarSpec.fromProfile(athlete).tier, AvatarTier.rookie);
-      expect(
-        AvatarSpec.fromProfile(athlete, lifetimeVolumeKg: 150000).tier,
-        AvatarTier.athlete,
-      );
-      expect(
-        AvatarSpec.fromProfile(athlete, lifetimeVolumeKg: 5000000).tier,
-        AvatarTier.legend,
-      );
+      expect(AvatarSpec.fromProfile(athlete, lifetimeVolumeKg: 150000).tier, AvatarTier.athlete);
+      expect(AvatarSpec.fromProfile(athlete, lifetimeVolumeKg: 5000000).tier, AvatarTier.legend);
     });
 
     test('gear unlocks with tier and streak', () {
@@ -224,13 +219,13 @@ void main() {
 
   group('Arena', () {
     Challenge room(List<ArenaMember> members) => Challenge(
-          id: 'c',
-          title: 'Test',
-          metric: ChallengeMetric.volumeKg,
-          startsAt: DateTime.now().subtract(const Duration(days: 1)),
-          endsAt: DateTime.now().add(const Duration(days: 1)),
-          members: members,
-        );
+      id: 'c',
+      title: 'Test',
+      metric: ChallengeMetric.volumeKg,
+      startsAt: DateTime.now().subtract(const Duration(days: 1)),
+      endsAt: DateTime.now().add(const Duration(days: 1)),
+      members: members,
+    );
 
     test('ranks descending and finds the user', () {
       final c = room(const [
@@ -271,9 +266,10 @@ void main() {
         endedAt: DateTime(2026, 3, 2, 9),
         caloriesBurned: 412,
         logs: [
-          ExerciseLog(exerciseId: 'deadlift', sets: [
-            SetLog(reps: 5, weightKg: 140, done: true, rpe: 8),
-          ]),
+          ExerciseLog(
+            exerciseId: 'deadlift',
+            sets: [SetLog(reps: 5, weightKg: 140, done: true, rpe: 8)],
+          ),
         ],
       );
       final back = WorkoutSession.fromJson(session.toJson());
@@ -283,10 +279,13 @@ void main() {
     });
 
     test('diet day', () {
-      final day = DietDay(dayKey: '2026-02-02', waterMl: 1500, entries: [
-        MealEntry.fromFood(FoodSeed.byId('whey')!,
-            id: 'x', slot: MealSlot.snack, grams: 30),
-      ]);
+      final day = DietDay(
+        dayKey: '2026-02-02',
+        waterMl: 1500,
+        entries: [
+          MealEntry.fromFood(FoodSeed.byId('whey')!, id: 'x', slot: MealSlot.snack, grams: 30),
+        ],
+      );
       final back = DietDay.fromJson(day.toJson());
       expect(back.waterMl, 1500);
       expect(back.kcal, closeTo(day.kcal, 0.001));
@@ -335,8 +334,7 @@ void main() {
 
     test('stopwatch formats mm:ss and hh:mm:ss', () {
       expect(Dates.stopwatch(const Duration(minutes: 4, seconds: 7)), '04:07');
-      expect(Dates.stopwatch(const Duration(hours: 1, minutes: 2, seconds: 3)),
-          '01:02:03');
+      expect(Dates.stopwatch(const Duration(hours: 1, minutes: 2, seconds: 3)), '01:02:03');
     });
   });
 

@@ -48,3 +48,7 @@ app.*.map.json
 .env
 *.keystore
 *.jks
+
+# Test database and stray Gradle output
+/.gymdiet_test/
+/android/build/

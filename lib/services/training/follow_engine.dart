@@ -20,6 +20,7 @@ class FollowStep {
     this.reps = 0,
     this.holdSec = 0,
     this.weightKg = 0,
+    this.minutes = false,
   });
 
   final FollowPhase phase;
@@ -38,6 +39,9 @@ class FollowStep {
   final int holdSec;
   final double weightKg;
 
+  /// One long stretch logged in minutes, with no sets.
+  final bool minutes;
+
   bool get counted => reps > 0;
 
   /// One loop of the demo, which is one rep.
@@ -55,6 +59,7 @@ class FollowStep {
     reps: reps,
     holdSec: holdSec,
     weightKg: weightKg,
+    minutes: minutes,
     duration: duration,
   );
 }
@@ -76,13 +81,14 @@ abstract final class FollowPlan {
     for (final (i, log) in session.logs.indexed) {
       final e = lookup(log.exerciseId);
       if (e == null) continue;
-      if (e.isCardio) {
+      if (e.isCardio && log.workSec == 0) {
         if (log.durationMin <= 0) continue;
         work.add(
           FollowStep(
             phase: FollowPhase.work,
             exercise: e,
             exerciseIndex: i,
+            minutes: true,
             setIndex: 0,
             setCount: 1,
             holdSec: log.durationMin * 60,
@@ -93,7 +99,7 @@ abstract final class FollowPlan {
       }
       for (final (s, set) in log.sets.indexed) {
         if (set.done) continue;
-        final hold = holdSeconds(e, set.reps);
+        final hold = log.workSec > 0 ? log.workSec : holdSeconds(e, set.reps);
         final reps = set.reps.clamp(1, 999);
         work.add(
           FollowStep(
@@ -112,11 +118,21 @@ abstract final class FollowPlan {
     }
     if (work.isEmpty) return const [];
 
+    if (session.circuit) {
+      // Round one of everything, then round two. The sort has to be stable.
+      final order = [for (final (i, w) in work.indexed) (i, w)]
+        ..sort((a, b) {
+          final round = a.$2.setIndex.compareTo(b.$2.setIndex);
+          return round != 0 ? round : a.$1.compareTo(b.$1);
+        });
+      work.setAll(0, [for (final (_, w) in order) w]);
+    }
+
     final steps = <FollowStep>[work.first.leadIn(FollowPhase.ready, ready)];
     for (final (i, w) in work.indexed) {
       steps.add(w);
       if (i == work.length - 1) break;
-      final rest = rests[w.exercise.id] ?? _defaultRest;
+      final rest = session.logs[w.exerciseIndex].restSec ?? rests[w.exercise.id] ?? _defaultRest;
       steps.add(
         rest > 0
             ? work[i + 1].leadIn(FollowPhase.rest, Duration(seconds: rest))
@@ -141,6 +157,12 @@ abstract final class FollowPlan {
     final mid = (int.parse(range[1]!) + int.parse(range[2]!)) / 2;
     return (mid / 5).round() * 5;
   }
+
+  /// What to write in the log for [seconds] of work: the seconds themselves for
+  /// a hold, or roughly how many reps fit at the demo's pace.
+  static int repsFor(Exercise e, int seconds) => holdSeconds(e, seconds) != null
+      ? seconds
+      : (seconds * 1000 / repPeriod(e).inMilliseconds).round().clamp(1, 999);
 
   static Duration repPeriod(Exercise e) {
     final demo = ExerciseGuideSeed.byId(e.id)?.demo;

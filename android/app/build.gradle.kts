@@ -26,8 +26,8 @@ android {
         applicationId = "com.gymdiet.gymdiet"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        // flutter_local_notifications requires 23+; scheduled alarms need 23+ too.
-        minSdk = maxOf(flutter.minSdkVersion, 23)
+        // Health Connect needs Android 8.
+        minSdk = maxOf(flutter.minSdkVersion, 26)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
