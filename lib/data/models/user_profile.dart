@@ -94,9 +94,9 @@ class UserProfile {
   final DateTime? createdAt;
   final int weeklyWorkoutTarget;
 
-  /// Chosen cartoon display picture (see `GymCartoons`). Empty means "show my
-  /// body avatar instead" — the physique figure stays the default because it
-  /// is the thing that actually changes as you train.
+  /// The display picture: a photo (`face`, `photo`), the body figure
+  /// (`body`), or an athlete portrait (`athlete:<id>`). Empty means the
+  /// default athlete, drawn in the person's own colours.
   final String dpId;
 
   /// Shown on the profile card; also biases the coach's suggestions.

@@ -20,6 +20,7 @@ import '../../profile/providers/profile_provider.dart';
 import 'story_card.dart';
 import 'story_composer.dart';
 import 'story_viewer.dart';
+import '../../../core/feedback/fx.dart';
 
 /// Stories and private messages — the "share progress" and "talk privately"
 /// halves of the social side, kept in one place with two tabs.
@@ -364,6 +365,7 @@ class _StoryCard extends ConsumerWidget {
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
           TextButton(
             onPressed: () {
+              Fx.delete();
               ref.read(storiesProvider.notifier).remove(story.id);
               Navigator.pop(dialogContext);
             },

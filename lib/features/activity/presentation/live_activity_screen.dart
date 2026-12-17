@@ -20,6 +20,7 @@ import '../../../services/location/location_source.dart';
 import '../../devices/presentation/heart_widgets.dart';
 import '../providers/activity_provider.dart';
 import 'route_map.dart';
+import '../../../core/feedback/fx.dart';
 
 /// The screen on your arm or your handlebars.
 ///
@@ -91,18 +92,18 @@ class _LiveActivityScreenState extends ConsumerState<LiveActivityScreen> {
 
   void _countDown({bool withoutGps = false}) {
     if (_count != null) return;
-    HapticFeedback.mediumImpact();
+    Fx.countdown();
     setState(() => _count = 3);
     _counter = Timer.periodic(const Duration(seconds: 1), (t) {
       final next = _count! - 1;
-      HapticFeedback.lightImpact();
       if (next > 0) {
+        Fx.countdown();
         setState(() => _count = next);
         return;
       }
       t.cancel();
       setState(() => _count = null);
-      HapticFeedback.heavyImpact();
+      Fx.go();
       _tracker.begin(withoutGps: withoutGps);
     });
   }

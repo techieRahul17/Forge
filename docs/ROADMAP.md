@@ -108,19 +108,19 @@ Reuses the demo engine and muscle map, so each new movement only needs poses and
 |---|---------|--------------|------|
 | 1 | **Rest timer Live Activity / ongoing notification** | Rest countdown on the lock screen and in the notification shade during a workout | M |
 | 2 | **Plate calculator** | Tap a weight and see which plates go on each side of the bar (kg/lb, custom plate sets) | S |
-| 3 | **1RM and PR detector** | Estimates your 1RM (Epley formula) after each set; confetti and a badge when you hit a new PR | S |
+| ~~3~~ ✅ | **1RM and PR detector** | Ticking a set that beats your best estimated one-rep max (Epley) plays the PR sound and pattern and names the new best; the summary lists every PR with confetti | S |
 | 4 | **Barcode food scanner** | Scan a packaged food and fill in its macros from Open Food Facts | M |
 | 5 | **Water quick-add widget** | One-tap +250 ml chips on Today, plus a home-screen widget | S |
 | 6 | **Dark/light/auto + accent picker** | Choose which of lime or pink leads | S |
 | 7 | **Skeleton loaders and empty-state art** | Shimmer placeholders instead of blank flashes | S |
-| 8 | **Haptic set-complete feedback** | Distinct haptic patterns for completing a set, a PR or the end of the rest timer | S |
+| ~~8~~ ✅ | **Haptic and sound feedback** | One feedback system for the whole app: distinct vibration patterns and short tones for a set, a PR, the rest countdown and its end, logging, deleting, errors and unlocks. Sounds mix with your music; Vibration and Sounds switches in Settings | S |
 
 ## 🚀 Tier 2 — features that set FORGE apart
 
 | # | Feature | What it does | Size |
 |---|---------|--------------|------|
 | 9 | **AI Form Check** | Record a set; the AI coach checks rep tempo and range of motion from the camera (pose estimation on the device) | L |
-| 10 | **Meal photo → macros** | Snap your plate; the Claude vision model estimates the foods and portions, and you confirm before logging | M |
+| ~~10~~ ✅ | **Meal photo → macros** | Snap your plate; Claude names each food, estimates the portion and macros, checks them against the food list, and you adjust before logging | M |
 | 11 | **Adaptive progressive overload** | The coach suggests next session's weight and reps from your RPE and recent history | M |
 | 12 | **Recovery score** | A daily 0–100 score from sleep, soreness check-in, training load (ACWR) and streak; changes the plan for the day | M |
 | ~~13~~ ✅ | **Avatar evolves with real data** | Avatar muscle groups grow with the volume you train for each muscle, not just body fat | M |
@@ -139,7 +139,7 @@ Reuses the demo engine and muscle map, so each new movement only needs poses and
 | 21 | **Carb cycling and refeed days** | Higher-carb targets on training days, lower on rest days, all automatic | S |
 | 22 | **Restaurant mode** | Search chain menus; the AI estimates macros for dishes it doesn't know | M |
 | 23 | **Supplement and creatine tracker** | Reminders and an adherence streak | S |
-| 24 | **Indian food database** | Roti, dal, paneer and dosa presets with realistic serving sizes | S |
+| ~~24~~ ✅ | **Indian food database** | 111 foods with realistic servings: dals, curries, biryanis, dosas, snacks, sweets and drinks | S |
 
 ## 📊 Tier 4 — insights and motivation
 

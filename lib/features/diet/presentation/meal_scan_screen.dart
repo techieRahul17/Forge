@@ -16,6 +16,7 @@ import '../../../data/models/meal_scan.dart';
 import '../../../data/models/nutrition.dart';
 import '../../../services/ai/ai_client.dart';
 import '../providers/diet_provider.dart';
+import '../../../core/feedback/fx.dart';
 
 /// Log a meal from a photo: snap it, check what was found, log it.
 class MealScanScreen extends ConsumerStatefulWidget {
@@ -85,9 +86,11 @@ class _MealScanScreenState extends ConsumerState<MealScanScreen> {
       if (!mounted) return;
       setState(() {
         if (!scan.isFood) {
+          Fx.error();
           _phase = _Phase.failed;
           _error = 'No food found in this photo. Try again with the plate filling the frame.';
         } else {
+          Fx.success();
           _phase = _Phase.result;
           _items = scan.items;
           _modelNote = scan.note;
@@ -95,6 +98,7 @@ class _MealScanScreenState extends ConsumerState<MealScanScreen> {
       });
     } on AiException catch (e) {
       if (!mounted) return;
+      Fx.error();
       setState(() {
         _phase = _Phase.failed;
         _error = e.kind == AiFailure.refused
@@ -110,6 +114,7 @@ class _MealScanScreenState extends ConsumerState<MealScanScreen> {
       for (final f in _items) (f.toFood('photo:${const Uuid().v4()}'), f.grams),
     ], _slot);
     if (!mounted) return;
+    Fx.success();
     final kcal = _items.fold<double>(0, (s, f) => s + f.kcal);
     context.pop();
     ScaffoldMessenger.of(context).showSnackBar(

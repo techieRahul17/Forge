@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -15,6 +14,7 @@ import '../../arena/providers/arena_provider.dart';
 import '../../rewards/presentation/reward_celebration.dart';
 import '../../rewards/providers/rewards_provider.dart';
 import '../../workout/providers/workout_provider.dart';
+import '../../../core/feedback/fx.dart';
 
 /// Bottom-nav container.
 ///
@@ -82,7 +82,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final index = widget.shell.currentIndex;
 
     void go(int i) {
-      HapticFeedback.selectionClick();
+      Fx.tap();
       widget.shell.goBranch(i, initialLocation: i == index);
     }
 
@@ -413,7 +413,7 @@ class _SideItemState extends State<_SideItem> {
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () {
-                HapticFeedback.selectionClick();
+                Fx.tap();
                 widget.onTap();
               },
               child: item,

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -12,6 +11,7 @@ import '../../../data/models/social.dart';
 import '../../../services/avatar/avatar_view.dart';
 import '../../workout/providers/workout_provider.dart';
 import '../providers/social_provider.dart';
+import '../../../core/feedback/fx.dart';
 
 /// A private 1:1 conversation.
 ///
@@ -329,7 +329,7 @@ class _Bubble extends StatelessWidget {
                   // Double-tap for the default reaction, long-press to choose —
                   // the gestures people already have muscle memory for.
                   onDoubleTap: () {
-                    HapticFeedback.lightImpact();
+                    Fx.press();
                     onReact('🔥');
                   },
                   onLongPress: () => _pickReaction(context),
@@ -406,7 +406,7 @@ class _Bubble extends StatelessWidget {
   }
 
   void _pickReaction(BuildContext context) {
-    HapticFeedback.mediumImpact();
+    Fx.hold();
     showModalBottomSheet<void>(
       context: context,
       builder: (sheetContext) => SafeArea(

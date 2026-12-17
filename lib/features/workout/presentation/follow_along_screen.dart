@@ -25,6 +25,7 @@ import '../../devices/presentation/heart_widgets.dart';
 import '../../devices/providers/heart_provider.dart';
 import '../providers/workout_provider.dart';
 import 'exercise_detail_screen.dart';
+import '../../../core/feedback/fx.dart';
 
 const _grey = AppColors.darkTextMid;
 
@@ -125,11 +126,11 @@ class _FollowAlongScreenState extends ConsumerState<FollowAlongScreen>
     _voice.cue(cue);
     switch (cue) {
       case StepCue():
-        HapticFeedback.heavyImpact();
+        Fx.go();
       case CountdownCue():
-        HapticFeedback.lightImpact();
+        Fx.countdown();
       case FinishedCue():
-        HapticFeedback.heavyImpact();
+        Fx.success();
         _finish();
       case RepCue() || HalfwayCue():
         break;

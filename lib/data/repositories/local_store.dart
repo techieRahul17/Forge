@@ -70,6 +70,8 @@ class LocalStore {
   static const kHealthLinked = 'health_linked';
   static const kHealthDays = 'health_days';
   static const kBodyPhotos = 'body_photos';
+  static const kHaptics = 'fx_haptics';
+  static const kSounds = 'fx_sounds';
 
   // ---- Primitive access ----
 

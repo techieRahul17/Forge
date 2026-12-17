@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,6 +15,7 @@ import '../providers/friends_provider.dart';
 import '../../profile/providers/profile_provider.dart';
 import '../providers/social_provider.dart';
 import 'story_card.dart';
+import '../../../core/feedback/fx.dart';
 
 /// Full-screen story viewer.
 ///
@@ -92,6 +92,7 @@ class _StoryViewerState extends ConsumerState<StoryViewer> with SingleTickerProv
       _progress.forward();
       return;
     }
+    Fx.delete();
     await ref.read(storiesProvider.notifier).remove(story.id);
     if (mounted) Navigator.of(context).maybePop();
   }
@@ -154,6 +155,7 @@ class _StoryViewerState extends ConsumerState<StoryViewer> with SingleTickerProv
   }
 
   void _onBundleChanged(int index) {
+    Fx.snap();
     setState(() {
       _bundle = index;
       _story = _bundles[index].startIndex;
@@ -184,6 +186,7 @@ class _StoryViewerState extends ConsumerState<StoryViewer> with SingleTickerProv
         .read(chatProvider.notifier)
         .send(threadIdFor(authorId), text, replyToStory: _story0.headline);
     if (!mounted) return;
+    Fx.success();
     _reply.clear();
     _replyFocus.unfocus();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -236,7 +239,7 @@ class _StoryViewerState extends ConsumerState<StoryViewer> with SingleTickerProv
             replyFocus: _replyFocus,
             onSendReply: _sendReply,
             onReact: () async {
-              HapticFeedback.mediumImpact();
+              Fx.success();
               await ref.read(storiesProvider.notifier).react(story.id);
             },
           );

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'core/feedback/fx.dart';
 import 'core/providers/app_providers.dart';
 import 'core/utils/env.dart';
 import 'data/repositories/local_store.dart';
@@ -42,6 +43,7 @@ Future<void> main() async {
   await _optional('seed', () => SocialRepository(store).seedIfEmpty());
   await _optional('notifications', () => NotificationService.instance.init());
   await _optional('auth', () => AuthService.instance.init());
+  await _optional('sounds', Fx.init);
 
   runApp(
     ProviderScope(

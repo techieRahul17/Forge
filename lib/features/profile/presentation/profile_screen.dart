@@ -16,7 +16,7 @@ import '../../../data/models/arena_tier.dart';
 import '../../../data/models/exercise.dart';
 import '../../../data/models/user_profile.dart';
 import '../../../services/avatar/avatar_view.dart';
-import '../../../services/avatar/gym_cartoons.dart';
+import '../../../services/avatar/athlete_portrait.dart';
 import '../../activity/providers/activity_provider.dart';
 import '../../arena/presentation/ladder_screen.dart';
 import '../../auth/presentation/google_widgets.dart';
@@ -36,6 +36,7 @@ import '../../social/providers/friends_provider.dart';
 import '../../social/providers/social_provider.dart';
 import '../../workout/providers/plan_provider.dart';
 import '../providers/profile_provider.dart';
+import '../../../core/feedback/fx.dart';
 
 /// Who you are, how you look, and everything the app knows about your body.
 class ProfileScreen extends ConsumerWidget {
@@ -348,7 +349,9 @@ class ProfileScreen extends ConsumerWidget {
                 ? 'Your body photo'
                 : profile.dpId == faceDpId
                 ? 'Your face photo'
-                : GymCartoon.byId(profile.dpId)?.name ?? 'Your body avatar',
+                : profile.dpId == bodyDpId
+                ? 'Your body figure'
+                : AthleteLook.byDpId(profile.dpId)?.name ?? 'Default athlete, in your colours',
             onTap: () => _appearanceSheet(context, ref, profile),
           ),
           Gap.h24,
@@ -370,6 +373,8 @@ class ProfileScreen extends ConsumerWidget {
             subtitle: 'Watches, bands and heart-rate sensors',
             onTap: () => context.push(Routes.devices),
           ),
+          Gap.h8,
+          const _FeedbackSettings(),
           Gap.h8,
           _Tile(
             icon: Icons.sports_rounded,
@@ -729,9 +734,9 @@ class _AppearanceSheet extends ConsumerWidget {
             childAspectRatio: 0.78,
             children: [
               _DpOption(
-                selected: live.dpId.isEmpty,
+                selected: live.dpId == bodyDpId,
                 label: 'My body',
-                onTap: () => notifier.update((p) => p.copyWith(dpId: '')),
+                onTap: () => notifier.update((p) => p.copyWith(dpId: bodyDpId)),
                 child: spec == null
                     ? const SizedBox.shrink()
                     : ClipOval(
@@ -761,12 +766,16 @@ class _AppearanceSheet extends ConsumerWidget {
                     alignment: const Alignment(0, -0.6),
                   ),
                 ),
-              for (final c in GymCartoon.all)
+              for (final a in athletesFor(live.sex))
                 _DpOption(
-                  selected: live.dpId == c.id,
-                  label: c.name,
-                  onTap: () => notifier.update((p) => p.copyWith(dpId: c.id)),
-                  child: GymCartoonView(cartoon: c, size: 100),
+                  selected:
+                      live.dpId == a.dpId ||
+                      (AthleteLook.byDpId(live.dpId) == null &&
+                          !{bodyDpId, faceDpId, photoDpId}.contains(live.dpId) &&
+                          a == AthleteLook.forSeed(0, sex: live.sex)),
+                  label: a.name,
+                  onTap: () => notifier.update((p) => p.copyWith(dpId: a.dpId)),
+                  child: AthletePortrait(look: spec == null ? a : a.tintedFor(spec), size: 100),
                 ),
             ],
           ),
@@ -1181,9 +1190,11 @@ class _AccountCard extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final account = await ref.read(authProvider.notifier).linkGoogle();
+      Fx.success();
       messenger.showSnackBar(SnackBar(content: Text('Signed in as ${account.email}')));
     } on AuthException catch (e) {
       if (e.failure == AuthFailure.cancelled) return;
+      Fx.error();
       messenger.showSnackBar(SnackBar(content: Text(e.failure.message)));
     }
   }
@@ -1250,4 +1261,70 @@ class _Initials extends StatelessWidget {
       style: AppType.display(16, w: FontWeight.w800, c: AppColors.textMid),
     ),
   );
+}
+
+/// The Vibration and Sounds switches.
+class _FeedbackSettings extends ConsumerWidget {
+  const _FeedbackSettings();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fx = ref.watch(fxSettingsProvider);
+    final notifier = ref.read(fxSettingsProvider.notifier);
+    Widget row(IconData icon, String title, String subtitle, bool on, ValueChanged<bool> set) =>
+        MergeSemantics(
+          child: InkWell(
+            borderRadius: Radii.rMd,
+            onTap: () => set(!on),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: Gap.sm),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(color: AppColors.surfaceHi, borderRadius: Radii.rSm),
+                    child: Icon(icon, size: 20, color: AppColors.ink(AppColors.lime)),
+                  ),
+                  Gap.w12,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: Theme.of(context).textTheme.titleMedium),
+                        const SizedBox(height: 2),
+                        Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+                      ],
+                    ),
+                  ),
+                  Gap.w8,
+                  Switch(value: on, onChanged: set),
+                ],
+              ),
+            ),
+          ),
+        );
+    return GdCard(
+      padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: Gap.xs),
+      child: Column(
+        children: [
+          row(
+            Icons.vibration_rounded,
+            'Vibration',
+            'A light tap on every button, stronger for sets, PRs and the end of a rest',
+            fx.haptics,
+            notifier.setHaptics,
+          ),
+          Divider(height: 1, color: AppColors.stroke),
+          row(
+            Icons.volume_up_rounded,
+            'Sounds',
+            'Short tones for sets, PRs, rest ending and logged meals. Your music keeps playing',
+            fx.sounds,
+            notifier.setSounds,
+          ),
+        ],
+      ),
+    );
+  }
 }

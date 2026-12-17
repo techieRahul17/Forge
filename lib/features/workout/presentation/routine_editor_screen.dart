@@ -17,6 +17,7 @@ import 'exercise_detail_screen.dart';
 import 'gear_picker.dart';
 import 'start_workout.dart';
 import 'workout_screen.dart';
+import '../../../core/feedback/fx.dart';
 
 /// Build a routine: name it, schedule it, and set the prescription for each
 /// movement. Edits save immediately — there is no separate "save" step to lose.
@@ -82,6 +83,7 @@ class _RoutineEditorScreenState extends ConsumerState<RoutineEditorScreen> {
           IconButton(
             icon: Icon(Icons.delete_outline_rounded, color: AppColors.pinkInk),
             onPressed: () async {
+              Fx.delete();
               await ref.read(routinesProvider.notifier).remove(routine.id);
               if (context.mounted) context.pop();
             },

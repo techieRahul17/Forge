@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/providers/app_providers.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -19,6 +19,7 @@ import '../../devices/presentation/heart_widgets.dart';
 import '../../devices/providers/heart_provider.dart';
 import '../providers/workout_provider.dart';
 import 'exercise_detail_screen.dart';
+import '../../../core/feedback/fx.dart';
 
 /// The set logger. Every tap writes straight through to disk, so a crash or a
 /// phone call mid-session never costs the sets already done.
@@ -62,7 +63,9 @@ class _ActiveWorkoutScreenState extends ConsumerState<ActiveWorkoutScreen> {
       setState(() => _restRemaining--);
       if (_restRemaining <= 0) {
         t.cancel();
-        HapticFeedback.heavyImpact();
+        Fx.restDone();
+      } else if (_restRemaining <= 3) {
+        Fx.countdown();
       }
     });
   }
@@ -334,6 +337,25 @@ class _RestBanner extends StatelessWidget {
 
 /// One exercise: its set table, plus the controls to grow or trim it.
 class _ExerciseBlock extends ConsumerWidget {
+  /// The new estimated one-rep max when [set] beats every earlier session and
+  /// every other set of this exercise today, or null. A first ever session of
+  /// a lift sets no record here; the summary screen still counts it.
+  double? _beatsRecord(WidgetRef ref, SetLog set, int setIndex) {
+    final value = set.estimated1RM;
+    final session = ref.read(activeWorkoutProvider);
+    if (value <= 0 || session == null) return null;
+    final history = ref.read(sessionsProvider).where((x) => x.id != session.id).toList();
+    final before = ref
+        .read(workoutRepositoryProvider)
+        .bestOneRepMaxes(history, before: session.startedAt)[log.exerciseId];
+    if (before == null || value <= before + 0.01) return null;
+    for (var i = 0; i < log.sets.length; i++) {
+      final other = log.sets[i];
+      if (i != setIndex && other.done && other.estimated1RM >= value - 0.01) return null;
+    }
+    return value;
+  }
+
   const _ExerciseBlock({
     required this.index,
     required this.exercise,
@@ -447,7 +469,21 @@ class _ExerciseBlock extends ConsumerWidget {
                   final next = !log.sets[s].done;
                   notifier.editSet(index, s, done: next);
                   if (next) {
-                    HapticFeedback.mediumImpact();
+                    final best = _beatsRecord(ref, log.sets[s], s);
+                    if (best != null) {
+                      Fx.pr();
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'New best on ${exercise.name}: about ${Fmt.int0(best)} kg for one rep',
+                            ),
+                          ),
+                        );
+                    } else {
+                      Fx.setDone();
+                    }
                     onRest(log.restSec ?? 90);
                   }
                 },

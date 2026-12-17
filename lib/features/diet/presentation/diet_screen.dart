@@ -15,6 +15,7 @@ import '../../../core/widgets/gd_stats.dart';
 import '../../../data/models/nutrition.dart';
 import '../../coach/providers/coach_provider.dart';
 import '../providers/diet_provider.dart';
+import '../../../core/feedback/fx.dart';
 
 /// The Healthify half: rings, meal slots, water, and a coach that knows what is
 /// left in your budget.
@@ -68,7 +69,10 @@ class DietScreen extends ConsumerWidget {
                   _WaterCard(
                     ml: summary.waterMl,
                     target: summary.waterTargetMl,
-                    onAdd: (v) => ref.read(dietDayProvider.notifier).addWater(v),
+                    onAdd: (v) {
+                      Fx.success();
+                      ref.read(dietDayProvider.notifier).addWater(v);
+                    },
                   ),
                   Gap.h24,
                 ],
@@ -383,7 +387,10 @@ class _MealSection extends ConsumerWidget {
               Dismissible(
                 key: ValueKey(e.id),
                 direction: DismissDirection.endToStart,
-                onDismissed: (_) => ref.read(dietDayProvider.notifier).remove(e.id),
+                onDismissed: (_) {
+                  Fx.delete();
+                  ref.read(dietDayProvider.notifier).remove(e.id);
+                },
                 background: Container(
                   alignment: Alignment.centerRight,
                   color: AppColors.tint(AppColors.pink),

@@ -19,6 +19,7 @@ import '../../progress/providers/progress_provider.dart';
 import '../../workout/providers/workout_provider.dart';
 import '../providers/social_provider.dart';
 import 'story_card.dart';
+import '../../../core/feedback/fx.dart';
 
 /// Compose and post a story.
 ///
@@ -139,6 +140,7 @@ class _StoryComposerState extends ConsumerState<_StoryComposer> {
         .read(storiesProvider.notifier)
         .post(story, photo: story.background == StoryBackground.photo ? _photo : null);
     if (!mounted) return;
+    Fx.success();
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(

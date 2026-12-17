@@ -13,6 +13,7 @@ import '../../../core/widgets/gd_stats.dart';
 import '../../../data/models/friends.dart';
 import '../../../services/avatar/avatar_view.dart';
 import '../providers/friends_provider.dart';
+import '../../../core/feedback/fx.dart';
 
 /// Friends, requests and discovery.
 ///
@@ -123,6 +124,7 @@ class _FriendsTab extends ConsumerWidget {
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
           TextButton(
             onPressed: () {
+              Fx.delete();
               ref.read(friendsProvider.notifier).remove(p.id);
               Navigator.pop(dialogContext);
             },
@@ -345,6 +347,7 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
               expanded: true,
               onPressed: () {
                 notifier.sendRequest(p.id, message: note.text.trim());
+                Fx.success();
                 Navigator.pop(sheetContext);
                 ScaffoldMessenger.of(
                   context,

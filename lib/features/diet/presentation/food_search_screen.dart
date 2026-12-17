@@ -11,6 +11,7 @@ import '../../../core/widgets/gd_card.dart';
 import '../../../core/widgets/gd_stats.dart';
 import '../../../data/models/nutrition.dart';
 import '../providers/diet_provider.dart';
+import '../../../core/feedback/fx.dart';
 
 /// Food search + portion sheet. Frequently logged foods sit at the top so the
 /// common case is two taps.
@@ -143,6 +144,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
         slot: widget.slot,
         onConfirm: (grams) async {
           await ref.read(dietDayProvider.notifier).log(food, widget.slot, grams);
+          Fx.success();
           if (mounted) {
             Navigator.of(context).pop();
             context.pop();

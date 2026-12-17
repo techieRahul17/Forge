@@ -13,6 +13,7 @@ import '../../../data/models/settings.dart';
 import '../../coach/providers/coach_provider.dart';
 import '../../workout/providers/workout_provider.dart';
 import '../providers/profile_provider.dart';
+import '../../../core/feedback/fx.dart';
 
 /// Reminder settings. Every change rewrites the whole local schedule, so what
 /// is on screen is always exactly what is scheduled on the device.
@@ -37,6 +38,7 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
           motivationLine: line,
         );
     if (!mounted) return;
+    Fx.success();
     setState(() => _saving = false);
     ScaffoldMessenger.of(
       context,

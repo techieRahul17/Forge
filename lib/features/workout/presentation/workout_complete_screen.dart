@@ -22,6 +22,7 @@ import '../../social/providers/social_provider.dart';
 import '../../../data/seed/exercise_seed.dart';
 import '../providers/skill_provider.dart';
 import '../providers/workout_provider.dart';
+import '../../../core/feedback/fx.dart';
 
 /// The payoff screen. Confetti, the coach's line, the numbers, and a one-tap
 /// share — this is where the loop closes and the user wants to come back.
@@ -43,6 +44,11 @@ class _WorkoutCompleteScreenState extends ConsumerState<WorkoutCompleteScreen> {
   void initState() {
     super.initState();
     _confetti = ConfettiController(duration: const Duration(seconds: 3))..play();
+    // A record or an unlocked skill gets the big moment; any finish gets a win.
+    final big =
+        ref.read(sessionPrsProvider(widget.session)).isNotEmpty ||
+        ref.read(skillUnlocksProvider(widget.session.id)).isNotEmpty;
+    big ? Fx.unlock() : Fx.success();
     // The phone's line shows at once; a cloud reply replaces it when it lands.
     _coachLine = ref.read(coachOneShotProvider).celebrateNow();
     ref.read(coachOneShotProvider).celebrate().then((line) {

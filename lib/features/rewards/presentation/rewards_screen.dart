@@ -14,6 +14,7 @@ import '../../../data/models/achievement.dart';
 import '../../../data/models/rewards.dart';
 import '../../arena/presentation/game_widgets.dart';
 import '../providers/rewards_provider.dart';
+import '../../../core/feedback/fx.dart';
 
 /// Badges earned and the cheats they paid for.
 class RewardsScreen extends ConsumerWidget {
@@ -226,6 +227,7 @@ class _CheatsTab extends ConsumerWidget {
     Future<void> spend(CheatKind kind) async {
       final ok = await ref.read(rewardsProvider.notifier).spend(kind, today);
       if (!ok || !context.mounted) return;
+      Fx.success();
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text('${kind.label} added to today')));

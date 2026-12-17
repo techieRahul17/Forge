@@ -8,7 +8,7 @@ import '../../data/models/avatar.dart';
 import '../../data/models/body_shape.dart';
 import '../../features/body/providers/body_provider.dart';
 import 'avatar_painter.dart';
-import 'gym_cartoons.dart';
+import 'athlete_portrait.dart';
 
 /// Animated wrapper around [AvatarPainter].
 ///
@@ -174,20 +174,15 @@ class ForgeAvatar extends ConsumerWidget {
       );
     }
 
-    final cartoon = GymCartoon.byId(dpId);
-    if (cartoon != null) {
-      return Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(shape: BoxShape.circle),
-        clipBehavior: Clip.antiAlias,
-        child: GymCartoonView(cartoon: cartoon, size: size),
-      );
+    final s = spec;
+    if (dpId == bodyDpId) {
+      if (s == null) return SizedBox(width: size, height: size);
+      return AvatarView(spec: s, size: size, animated: animated, accent: accent);
     }
 
-    final s = spec;
-    if (s == null) return SizedBox(width: size, height: size);
-    return AvatarView(spec: s, size: size, animated: animated, accent: accent);
+    // A chosen athlete, or the default one, in the person's own colours.
+    final base = AthleteLook.byDpId(dpId) ?? AthleteLook.forSeed(0, sex: s?.sex);
+    return AthletePortrait(look: s == null ? base : base.tintedFor(s), size: size);
   }
 }
 
@@ -234,6 +229,8 @@ class AvatarChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = spec;
+    if (s == null) return AthletePortrait(look: AthleteLook.forSeed(seed), size: size);
     return Container(
       width: size,
       height: size,
@@ -245,12 +242,7 @@ class AvatarChip extends StatelessWidget {
         maxWidth: size * 2.4,
         maxHeight: size * 2.4,
         alignment: Alignment.topCenter,
-        child: AvatarView(
-          spec: spec ?? specForSeed(seed),
-          size: size * 2.4,
-          accent: accent,
-          animated: false,
-        ),
+        child: AvatarView(spec: s, size: size * 2.4, accent: accent, animated: false),
       ),
     );
   }

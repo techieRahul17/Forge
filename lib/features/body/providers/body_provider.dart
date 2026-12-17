@@ -207,6 +207,9 @@ final bodyPhotosProvider = StateNotifierProvider<BodyPhotoNotifier, List<BodyPho
   (ref) => BodyPhotoNotifier(ref.watch(localStoreProvider)),
 );
 
+/// Display picture id that means "my body figure".
+const bodyDpId = 'body';
+
 /// Display picture id that means "my newest photo".
 const photoDpId = 'photo';
 

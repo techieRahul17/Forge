@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/brand/forge_logo.dart';
+import 'core/feedback/fx.dart';
 import 'core/layout/responsive.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_colors.dart';
@@ -13,6 +14,8 @@ class ForgeApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Loads the Vibration and Sounds switches before anything is tapped.
+    ref.watch(fxSettingsProvider);
     return MaterialApp.router(
       title: Brand.name,
       debugShowCheckedModeBanner: false,

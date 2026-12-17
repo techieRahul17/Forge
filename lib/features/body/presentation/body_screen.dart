@@ -19,6 +19,7 @@ import '../../../services/avatar/avatar_view.dart';
 import '../../profile/providers/profile_provider.dart';
 import '../../progress/providers/progress_provider.dart';
 import '../providers/body_provider.dart';
+import '../../../core/feedback/fx.dart';
 
 /// The person's own body: drawn from their numbers, through time.
 class BodyScreen extends ConsumerStatefulWidget {
@@ -287,7 +288,7 @@ class _Timeline extends StatelessWidget {
           semanticFormatterCallback: (v) => moments[v.round()].label,
           onChanged: (v) {
             if (v.round() == index) return;
-            HapticFeedback.selectionClick();
+            Fx.toggle();
             onChanged(v.round());
           },
         ),
@@ -447,6 +448,7 @@ class _MeasureSheetState extends ConsumerState<_MeasureSheet> {
           chestCm: _read(_chest),
           armCm: _read(_arm),
         );
+    Fx.success();
     await ref
         .read(profileProvider.notifier)
         .update((p) => p.copyWith(weightKg: kg, bodyFatPct: fat));
@@ -693,6 +695,7 @@ class _Photo extends ConsumerWidget {
                       style: GdButtonStyle.danger,
                       compact: true,
                       onPressed: () {
+                        Fx.delete();
                         ref.read(bodyPhotosProvider.notifier).remove(photo.id);
                         Navigator.pop(context);
                       },

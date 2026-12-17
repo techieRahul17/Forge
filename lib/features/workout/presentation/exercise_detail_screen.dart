@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,6 +18,7 @@ import '../../../data/models/exercise_guide.dart';
 import '../../../data/seed/exercise_guide_seed.dart';
 import '../../../services/demo/exercise_demo.dart';
 import '../providers/workout_provider.dart';
+import '../../../core/feedback/fx.dart';
 
 /// One-line target summary: "Chest, Front delts, Triceps".
 String targetSummary(Exercise e, {int max = 3}) {
@@ -187,7 +187,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
                 icon: Icons.add_rounded,
                 expanded: true,
                 onPressed: () {
-                  HapticFeedback.mediumImpact();
+                  Fx.success();
                   context.pop(exercise.id);
                 },
               ),

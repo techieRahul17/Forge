@@ -19,6 +19,7 @@ import '../../profile/providers/profile_provider.dart';
 import '../../social/providers/social_provider.dart';
 import '../../workout/providers/workout_provider.dart';
 import '../providers/progress_provider.dart';
+import '../../../core/feedback/fx.dart';
 
 /// Day-to-day progress: weight trend, training volume, calories in vs out, and
 /// the muscle-group balance for the week.
@@ -200,6 +201,7 @@ class ProgressScreen extends ConsumerWidget {
         initialBodyFat: ref.read(latestBodyLogProvider)?.bodyFatPct,
         onSave: (kg, bf, share) async {
           await ref.read(bodyLogsProvider.notifier).record(weightKg: kg, bodyFatPct: bf);
+          Fx.success();
           await ref
               .read(profileProvider.notifier)
               .update((p) => p.copyWith(weightKg: kg, bodyFatPct: bf));

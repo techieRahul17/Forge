@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import '../utils/date_x.dart';
+import '../feedback/fx.dart';
 
 enum GdButtonStyle {
   /// Solid accent. One per view.
@@ -140,7 +140,7 @@ class _GdButtonState extends State<GdButton> {
             onTap: _enabled
                 ? () {
                     setState(() => _down = false);
-                    HapticFeedback.lightImpact();
+                    Fx.press();
                     widget.onPressed!();
                   }
                 : null,
@@ -197,7 +197,7 @@ class GdIconButton extends StatelessWidget {
         highlightColor: fg.withValues(alpha: 0.08),
         onTap: enabled
             ? () {
-                HapticFeedback.selectionClick();
+                Fx.toggle();
                 onPressed!();
               }
             : null,
@@ -248,7 +248,7 @@ class GdPill extends StatelessWidget {
         onTap: onTap == null
             ? null
             : () {
-                HapticFeedback.selectionClick();
+                Fx.toggle();
                 onTap!();
               },
         child: Padding(
@@ -343,7 +343,7 @@ class GdWeekdays extends StatelessWidget {
                   onTap: onTap == null
                       ? null
                       : () {
-                          HapticFeedback.selectionClick();
+                          Fx.toggle();
                           onTap!(d);
                         },
                   child: SizedBox(

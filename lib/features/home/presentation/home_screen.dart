@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../body/providers/body_provider.dart';
 import '../../../core/layout/responsive.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -199,7 +200,7 @@ class _AvatarHero extends StatelessWidget {
       padding: const EdgeInsets.all(Gap.lg),
       child: Row(
         children: [
-          if (dpId.isEmpty)
+          if (dpId.isEmpty || dpId == bodyDpId)
             AvatarView(spec: spec, size: 190, aspect: 0.5)
           else
             ForgeAvatar(spec: spec, dpId: dpId, size: 116),

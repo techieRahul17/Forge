@@ -12,6 +12,7 @@ import '../../../core/utils/date_x.dart';
 import '../../../data/models/avatar.dart';
 import '../../../data/models/social.dart';
 import '../../../services/avatar/avatar_view.dart';
+import '../../../core/feedback/fx.dart';
 
 /// Accents a story can use, in [Story.accentIndex] order.
 const storyAccents = [AppColors.lime, AppColors.pink, Colors.white];
@@ -217,6 +218,7 @@ Future<void> shareStoryImage(BuildContext context, GlobalKey boundary, Story sto
       ),
     );
   } catch (e) {
+    Fx.error();
     messenger.showSnackBar(SnackBar(content: Text('Could not share the story. $e')));
   }
 }

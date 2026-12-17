@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -11,6 +10,7 @@ import '../../../core/widgets/gd_button.dart';
 import '../../../data/models/achievement.dart';
 import '../../../data/models/rewards.dart';
 import '../../arena/presentation/game_widgets.dart';
+import '../../../core/feedback/fx.dart';
 
 /// Shows the "you earned something" moment.
 ///
@@ -18,7 +18,7 @@ import '../../arena/presentation/game_widgets.dart';
 /// payout is impossible to miss, but a celebration you have to dismiss twice
 /// stops being a reward.
 Future<void> showRewardCelebration(BuildContext context, RewardGrant grant) {
-  HapticFeedback.heavyImpact();
+  Fx.unlock();
   return showDialog<void>(
     context: context,
     barrierColor: Colors.black.withValues(alpha: 0.72),

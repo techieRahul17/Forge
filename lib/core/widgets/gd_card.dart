@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import '../feedback/fx.dart';
 
 /// The app's base surface: a flat panel on the page. Depth comes from the step
 /// in grey, never from a shadow, outline or gradient.
@@ -100,14 +100,14 @@ class _GdCardState extends State<GdCard> {
               onLongPress: widget.onLongPress == null
                   ? null
                   : () {
-                      HapticFeedback.mediumImpact();
+                      Fx.hold();
                       widget.onLongPress!();
                     },
               onTap: widget.onTap == null
                   ? null
                   : () {
                       setState(() => _down = false);
-                      HapticFeedback.selectionClick();
+                      Fx.tap();
                       widget.onTap!();
                     },
               child: Padding(padding: widget.padding, child: widget.child),

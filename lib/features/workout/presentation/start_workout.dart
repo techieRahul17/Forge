@@ -7,6 +7,7 @@ import '../../../data/models/activity.dart';
 import '../../../data/models/workout.dart';
 import '../../activity/providers/activity_provider.dart';
 import '../providers/workout_provider.dart';
+import '../../../core/feedback/fx.dart';
 
 /// Starts [routine] in the set logger, or in the follow-along player when
 /// [follow] is set.
@@ -23,6 +24,7 @@ Future<void> startWorkout(
   final outing = ref.read(activityTrackerProvider);
   if (outing != null && outing.started) {
     final router = GoRouter.of(context);
+    Fx.error();
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(

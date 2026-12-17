@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../body/providers/body_provider.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
@@ -284,7 +285,7 @@ class MyAvatarChip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final spec = ref.watch(avatarSpecProvider);
     final dpId = ref.watch(profileProvider.select((p) => p?.dpId)) ?? '';
-    return dpId.isEmpty
+    return dpId == bodyDpId
         ? AvatarChip(spec: spec, seed: 1, size: size)
         : ForgeAvatar(spec: spec, dpId: dpId, size: size, animated: false);
   }
