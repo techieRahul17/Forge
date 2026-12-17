@@ -241,6 +241,7 @@ class _SideNav extends StatelessWidget {
 
     final shortcuts = [
       (icon: Icons.directions_run_rounded, label: 'Run, ride', route: Routes.activity),
+      (icon: Icons.watch_rounded, label: 'Devices', route: Routes.devices),
       (icon: Icons.menu_book_rounded, label: 'Library', route: Routes.library),
       (icon: Icons.auto_awesome_rounded, label: 'Coach', route: Routes.coach),
       (icon: Icons.forum_rounded, label: 'Social', route: Routes.social),

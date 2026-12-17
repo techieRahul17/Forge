@@ -23,6 +23,14 @@ subprojects {
 subprojects {
     project.evaluationDependsOn(":app")
 }
+// Plugins we do not own still compile for Java 8 and use deprecated Android
+// APIs. Their compiler chatter is not ours to fix, so keep the build log clean.
+subprojects {
+    tasks.withType<JavaCompile>().configureEach {
+        options.isWarnings = false
+        options.compilerArgs.addAll(listOf("-Xlint:-options", "-Xlint:-deprecation", "-Xlint:-unchecked", "-XDsuppressNotes"))
+    }
+}
 
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)

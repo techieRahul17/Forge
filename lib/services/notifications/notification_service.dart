@@ -88,10 +88,8 @@ class NotificationService {
     if (Platform.isAndroid) {
       final android = _plugin
           .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-      final granted = await android?.requestNotificationsPermission() ?? false;
-      // Needed on Android 13+ for exact workout-time alarms.
-      await android?.requestExactAlarmsPermission();
-      return granted;
+      // Reminders are inexact, so this is the only permission they need.
+      return await android?.requestNotificationsPermission() ?? false;
     }
     if (Platform.isIOS) {
       final ios = _plugin

@@ -17,6 +17,9 @@ import '../../../data/models/avatar.dart';
 import '../../../data/models/rewards.dart';
 import '../../../data/models/social.dart';
 import '../../../data/models/workout.dart';
+import '../../../data/seed/exercise_guide_seed.dart';
+import '../../../data/seed/exercise_seed.dart';
+import '../../../services/demo/exercise_demo.dart';
 import '../../../services/avatar/avatar_view.dart';
 import '../../activity/providers/activity_provider.dart';
 import '../../arena/presentation/game_widgets.dart';
@@ -376,6 +379,39 @@ class _TodayWorkoutCard extends ConsumerWidget {
     final hi = lead ? AppColors.onAccent : AppColors.textHi;
     final mid = lead ? AppColors.onAccent : AppColors.textMid;
     final empty = routine.exercises.isEmpty;
+    final first = empty ? null : ExerciseSeed.byId(routine.exercises.first.exerciseId);
+    final guide = first == null ? null : ExerciseGuideSeed.byId(first.id);
+
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          routine.name,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: AppType.display(lead ? 40 : 24, c: hi, h: 0.95),
+        ),
+        Gap.h8,
+        Text(
+          empty
+              ? 'No exercises yet'
+              : '${routine.exercises.length} exercises, ${routine.totalSets} sets, '
+                    'about ${routine.estimatedMinutes} min',
+          style: AppType.body(14.5, c: mid),
+        ),
+        if (routine.note.isNotEmpty) ...[
+          Gap.h4,
+          Text(routine.note, style: AppType.body(13, c: mid, h: 1.4)),
+        ],
+        if (first != null) ...[
+          Gap.h12,
+          Text(
+            'First up: ${first.name}',
+            style: AppType.body(13.5, w: FontWeight.w700, c: hi),
+          ),
+        ],
+      ],
+    );
 
     return GdCard(
       fill: lead ? AppColors.lime : null,
@@ -383,24 +419,29 @@ class _TodayWorkoutCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            routine.name,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: AppType.display(lead ? 40 : 24, c: hi, h: 0.95),
-          ),
-          Gap.h8,
-          Text(
-            empty
-                ? 'No exercises yet'
-                : '${routine.exercises.length} exercises, ${routine.totalSets} sets, '
-                      'about ${routine.estimatedMinutes} min',
-            style: AppType.body(14.5, c: mid),
-          ),
-          if (routine.note.isNotEmpty) ...[
-            Gap.h4,
-            Text(routine.note, style: AppType.body(13, c: mid, h: 1.4)),
-          ],
+          if (guide == null)
+            words
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: words),
+                Gap.w12,
+                // The first move, being done, so the card shows the session
+                // rather than describing it.
+                Container(
+                  width: 112,
+                  height: 132,
+                  decoration: BoxDecoration(color: AppColors.void0, borderRadius: Radii.rMd),
+                  child: ExerciseDemo(
+                    demoId: guide.demo,
+                    primary: guide.primary,
+                    secondary: guide.secondary,
+                    accent: AppColors.lime,
+                  ),
+                ),
+              ],
+            ),
           const SizedBox(height: 20),
           Wrap(
             spacing: Gap.sm,

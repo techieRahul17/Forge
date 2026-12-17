@@ -100,7 +100,17 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
     final records = ref.watch(activityRecordsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Run, ride, walk')),
+      appBar: AppBar(
+        title: const Text('Run, ride, walk'),
+        actions: [
+          IconButton(
+            tooltip: 'Watch or heart-rate strap',
+            icon: const Icon(Icons.watch_rounded),
+            onPressed: () => context.push(Routes.devices),
+          ),
+          Gap.w8,
+        ],
+      ),
       body: CustomScrollView(
         slivers: [
           SliverPadding(
@@ -141,6 +151,14 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
                     icon: Icons.play_arrow_rounded,
                     expanded: true,
                     onPressed: _start,
+                  ),
+                  Gap.h8,
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: () => context.push(Routes.devices),
+                      icon: const Icon(Icons.watch_rounded, size: 18),
+                      label: const Text('Add heart rate from a watch or strap'),
+                    ),
                   ),
                 ],
                 Gap.h32,

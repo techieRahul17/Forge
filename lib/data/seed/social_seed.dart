@@ -78,6 +78,7 @@ abstract final class SocialSeed {
       accentIndex: 0,
       reactions: 14,
       avatarSeed: 2,
+      background: StoryBackground.avatar,
     ),
     Story(
       id: 's2',
@@ -92,6 +93,7 @@ abstract final class SocialSeed {
       accentIndex: 2,
       reactions: 22,
       avatarSeed: 3,
+      background: StoryBackground.avatar,
     ),
     Story(
       id: 's3',
@@ -103,9 +105,10 @@ abstract final class SocialSeed {
       stat: '-4.2 kg',
       statLabel: 'in 8 weeks',
       body: 'Slow and steady. No crash diets.',
-      accentIndex: 3,
+      accentIndex: 1,
       reactions: 41,
       avatarSeed: 5,
+      background: StoryBackground.avatar,
     ),
     Story(
       id: 's4',

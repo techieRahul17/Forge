@@ -14,6 +14,7 @@ import '../../../core/widgets/gd_button.dart';
 import '../../../core/widgets/gd_card.dart';
 import '../../../core/widgets/gd_stats.dart';
 import '../../../data/models/avatar.dart';
+import '../../../data/models/body_shape.dart';
 import '../../../data/models/exercise.dart';
 import '../../../data/models/user_profile.dart';
 import '../../../data/models/workout.dart';
@@ -21,13 +22,15 @@ import '../../../data/seed/routine_seed.dart';
 import '../../../services/avatar/avatar_view.dart';
 import '../../../services/training/routine_adapter.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../body/presentation/look_editor.dart';
+import '../../body/providers/body_provider.dart';
 import '../../profile/providers/profile_provider.dart';
 import '../../progress/providers/progress_provider.dart';
 import '../../workout/presentation/gear_picker.dart';
 import '../../workout/providers/workout_provider.dart';
 
-/// Six steps: who you are, your body, your goal, your gear, your plan, your
-/// avatar.
+/// Seven steps: who you are, your body, how you look, your goal, your gear,
+/// your plan, and the avatar all of that drew.
 ///
 /// Each step collects the minimum needed to make the next screen useful — by
 /// the end the app has calorie targets, a training split and a figure to show.
@@ -47,7 +50,23 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   int _age = 24;
   double _height = 175;
   double _weight = 72;
-  double? _bodyFat;
+  FatMode _fatMode = FatMode.estimate;
+  double? _waist;
+  double? _fatPicked;
+  double _fatKnown = 18;
+  bool _useFace = false;
+
+  /// Skin, hair and face, edited on the look step. Only those fields are used.
+  UserProfile _look = UserProfile(
+    id: 'look',
+    name: '',
+    sex: Sex.male,
+    age: 24,
+    heightCm: 175,
+    weightKg: 72,
+    goal: FitnessGoal.buildMuscle,
+    activity: ActivityLevel.moderate,
+  );
   FitnessGoal _goal = FitnessGoal.buildMuscle;
   ActivityLevel _activity = ActivityLevel.moderate;
   String _pack = 'Push / Pull / Legs';
@@ -55,7 +74,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   Set<Gear> _gear = {Gear.gym};
 
-  static const _steps = 6;
+  static const _steps = 7;
 
   @override
   void initState() {
@@ -72,6 +91,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     _name.dispose();
     super.dispose();
   }
+
+  /// Body fat as the person gave it, or null to let the profile estimate it.
+  double? get _bodyFat => switch (_fatMode) {
+    FatMode.estimate =>
+      _waist == null ? null : relativeFatMass(sex: _sex, heightCm: _height, waistCm: _waist!),
+    FatMode.look => _fatPicked,
+    FatMode.know => _fatKnown,
+  };
 
   bool get _canAdvance => switch (_index) {
     0 => _name.text.trim().length >= 2,
@@ -136,9 +163,25 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         ),
     ]);
 
+    final look = _look;
+    await ref
+        .read(profileProvider.notifier)
+        .update(
+          (p) => p.copyWith(
+            skinTone: look.skinTone,
+            skinColor: look.skinColor,
+            hairStyle: look.hairStyle,
+            avatarSeed: look.avatarSeed,
+            hairColor: look.hairColor,
+            facialHair: look.facialHair,
+            glasses: look.glasses,
+            dpId: _useFace && ref.read(facePhotoProvider) != null ? faceDpId : '',
+          ),
+        );
+
     await ref
         .read(bodyLogsProvider.notifier)
-        .record(weightKg: _weight, bodyFatPct: _bodyFat, note: 'Starting point');
+        .record(weightKg: _weight, bodyFatPct: _bodyFat, waistCm: _waist, note: 'Starting point');
 
     // Keep the account label in step if they renamed themselves here.
     await ref.read(authProvider.notifier).rename(_name.text);
@@ -200,14 +243,25 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     onChanged: () => setState(() {}),
                   ),
                   _BodyStep(
-                    age: _age,
-                    height: _height,
-                    weight: _weight,
-                    bodyFat: _bodyFat,
-                    onAge: (v) => setState(() => _age = v),
+                    draft: _draft,
+                    fatMode: _fatMode,
+                    waist: _waist,
+                    fatPicked: _fatPicked,
+                    fatKnown: _fatKnown,
+                    onAge: (v) => setState(() => _age = v.round()),
                     onHeight: (v) => setState(() => _height = v),
                     onWeight: (v) => setState(() => _weight = v),
-                    onBodyFat: (v) => setState(() => _bodyFat = v),
+                    onFatMode: (m) => setState(() => _fatMode = m),
+                    onWaist: (v) => setState(() => _waist = v),
+                    onFatPicked: (v) => setState(() => _fatPicked = v),
+                    onFatKnown: (v) => setState(() => _fatKnown = v),
+                  ),
+                  _LookStep(
+                    draft: _draft,
+                    look: _look,
+                    useFace: _useFace,
+                    onLook: (l) => setState(() => _look = l),
+                    onUseFace: (v) => setState(() => _useFace = v),
                   ),
                   _GoalStep(
                     goal: _goal,
@@ -254,6 +308,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     bodyFatPct: _bodyFat,
     goal: _goal,
     activity: _activity,
+    skinTone: _look.skinTone,
+    skinColor: _look.skinColor,
+    hairStyle: _look.hairStyle,
+    avatarSeed: _look.avatarSeed,
+    hairColor: _look.hairColor,
+    facialHair: _look.facialHair,
+    glasses: _look.glasses,
   );
 }
 
@@ -339,81 +400,356 @@ class _NameStep extends StatelessWidget {
   }
 }
 
+enum FatMode { estimate, look, know }
+
 class _BodyStep extends StatelessWidget {
   const _BodyStep({
-    required this.age,
-    required this.height,
-    required this.weight,
-    required this.bodyFat,
+    required this.draft,
+    required this.fatMode,
+    required this.waist,
+    required this.fatPicked,
+    required this.fatKnown,
     required this.onAge,
     required this.onHeight,
     required this.onWeight,
-    required this.onBodyFat,
+    required this.onFatMode,
+    required this.onWaist,
+    required this.onFatPicked,
+    required this.onFatKnown,
   });
 
-  final int age;
-  final double height;
-  final double weight;
-  final double? bodyFat;
-  final ValueChanged<int> onAge;
+  final UserProfile draft;
+  final FatMode fatMode;
+  final double? waist;
+  final double? fatPicked;
+  final double fatKnown;
+  final ValueChanged<double> onAge;
   final ValueChanged<double> onHeight;
   final ValueChanged<double> onWeight;
-  final ValueChanged<double?> onBodyFat;
+  final ValueChanged<FatMode> onFatMode;
+  final ValueChanged<double?> onWaist;
+  final ValueChanged<double?> onFatPicked;
+  final ValueChanged<double> onFatKnown;
 
   @override
   Widget build(BuildContext context) {
-    return _StepScaffold(
-      title: 'Your numbers',
-      subtitle: 'These set your calorie targets and shape your avatar.',
+    final spec = AvatarSpec.fromProfile(draft, waistCm: waist);
+    final fat = draft.estimatedBodyFat;
+    final how = switch (fatMode) {
+      FatMode.estimate when waist != null => 'from your waist',
+      FatMode.estimate => 'estimated from BMI',
+      FatMode.look => fatPicked == null ? 'estimated from BMI' : 'picked by look',
+      FatMode.know => 'measured',
+    };
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.lg, Gap.xl, Gap.xl),
       children: [
-        _SliderRow(
-          label: 'Age',
-          value: age.toDouble(),
-          min: 14,
-          max: 80,
-          display: '$age',
-          onChanged: (v) => onAge(v.round()),
+        Text('Your numbers', style: Theme.of(context).textTheme.displaySmall),
+        Gap.h8,
+        Text(
+          'They set your calorie targets and draw your avatar. Tap a number to type it.',
+          style: Theme.of(context).textTheme.bodyMedium,
         ),
         Gap.h24,
-        _SliderRow(
-          label: 'Height',
-          value: height,
-          min: 130,
-          max: 215,
-          display: '${height.round()} cm',
-          onChanged: onHeight,
-        ),
-        Gap.h24,
-        _SliderRow(
-          label: 'Weight',
-          value: weight,
-          min: 35,
-          max: 180,
-          display: Fmt.weight(weight),
-          onChanged: onWeight,
-        ),
-        Gap.h24,
-        _SliderRow(
-          label: 'Body fat (optional)',
-          value: bodyFat ?? 0,
-          min: 0,
-          max: 55,
-          display: bodyFat == null ? 'Estimate it' : '${bodyFat!.round()}%',
-          onChanged: (v) => onBodyFat(v < 3 ? null : v),
-        ),
-        Gap.h24,
+
+        // The figure answers every change, so the numbers are easy to check.
         GdCard(
+          padding: const EdgeInsets.fromLTRB(Gap.md, Gap.md, Gap.lg, Gap.md),
           child: Row(
             children: [
-              Icon(Icons.insights_rounded, color: AppColors.limeInk),
+              SizedBox(
+                width: 110,
+                height: 200,
+                child: AvatarView(spec: spec, size: 200, aspect: 0.55, animated: false),
+              ),
               Gap.w12,
               Expanded(
-                child: Text(
-                  'Leave body fat blank and we estimate it from your BMI, age and '
-                  'sex. Measure it later for a sharper avatar.',
-                  style: Theme.of(context).textTheme.bodySmall,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('BMI', style: AppType.body(12.5, c: AppColors.textMid)),
+                    Text(Fmt.dec1(draft.bmi), style: AppType.metric(26)),
+                    Text(
+                      draft.bmiBand,
+                      style: AppType.body(
+                        12.5,
+                        w: FontWeight.w700,
+                        c: draft.bmiBand == 'Healthy' ? AppColors.limeInk : AppColors.pinkInk,
+                      ),
+                    ),
+                    Gap.h12,
+                    Text('Body fat', style: AppType.body(12.5, c: AppColors.textMid)),
+                    Text('${Fmt.dec1(fat)}%', style: AppType.metric(26)),
+                    Text(how, style: AppType.body(12.5, c: AppColors.textMid)),
+                  ],
                 ),
               ),
+            ],
+          ),
+        ),
+        Gap.h24,
+
+        NumberRow(
+          label: 'Age',
+          value: draft.age.toDouble(),
+          min: 14,
+          max: 90,
+          step: 1,
+          unit: 'years',
+          onChanged: onAge,
+        ),
+        NumberRow(
+          label: 'Height',
+          value: draft.heightCm,
+          min: 120,
+          max: 225,
+          step: 1,
+          unit: 'cm',
+          onChanged: onHeight,
+        ),
+        NumberRow(
+          label: 'Weight',
+          value: draft.weightKg,
+          min: 30,
+          max: 250,
+          step: 0.5,
+          decimals: 1,
+          unit: 'kg',
+          onChanged: onWeight,
+        ),
+        Gap.h8,
+
+        Text('Body fat', style: AppType.label()),
+        Gap.h12,
+        Row(
+          children: [
+            for (final m in FatMode.values) ...[
+              Expanded(
+                child: _ChoicePill(
+                  label: switch (m) {
+                    FatMode.estimate => 'Estimate',
+                    FatMode.look => 'By look',
+                    FatMode.know => 'I know it',
+                  },
+                  selected: fatMode == m,
+                  onTap: () => onFatMode(m),
+                ),
+              ),
+              if (m != FatMode.know) Gap.w8,
+            ],
+          ],
+        ),
+        Gap.h16,
+        switch (fatMode) {
+          FatMode.estimate => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (waist == null)
+                GdCard(
+                  onTap: () => onWaist(
+                    BodyShape.estimate(
+                      sex: draft.sex,
+                      heightCm: draft.heightCm,
+                      weightKg: draft.weightKg,
+                      bodyFatPct: fat.toDouble(),
+                    ).waist.roundToDouble(),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.straighten_rounded, color: AppColors.limeInk),
+                      Gap.w12,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Add your waist for a closer number',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Measure round your belly button, relaxed. Without it '
+                              'we go by BMI, age and sex, which can be several points out.',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else ...[
+                NumberRow(
+                  label: 'Waist at the navel',
+                  value: waist!,
+                  min: 50,
+                  max: 180,
+                  step: 1,
+                  unit: 'cm',
+                  onChanged: onWaist,
+                ),
+                Text(
+                  'Body fat from height and waist (the Relative Fat Mass formula). '
+                  'Usually within a few points of a scan.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                TextButton(onPressed: () => onWaist(null), child: const Text('Skip the waist')),
+              ],
+            ],
+          ),
+          FatMode.look => _FatByLook(draft: draft, picked: fatPicked, onPick: onFatPicked),
+          FatMode.know => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              NumberRow(
+                label: 'Body fat',
+                value: fatKnown,
+                min: 3,
+                max: 60,
+                step: 0.5,
+                decimals: 1,
+                unit: '%',
+                onChanged: onFatKnown,
+              ),
+              Text(
+                'From a smart scale, callipers or a DEXA scan.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        },
+      ],
+    );
+  }
+}
+
+/// Six figures at your height and weight, from lean to soft. Most people can
+/// say which one looks like them far better than they can guess a number.
+class _FatByLook extends StatelessWidget {
+  const _FatByLook({required this.draft, required this.picked, required this.onPick});
+
+  final UserProfile draft;
+  final double? picked;
+  final ValueChanged<double?> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final start = switch (draft.sex) {
+      Sex.male => 8.0,
+      Sex.female => 16.0,
+      Sex.other => 12.0,
+    };
+    final levels = [for (var i = 0; i < 6; i++) start + i * 6];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Which looks most like you? Same height and weight, different body fat.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        Gap.h12,
+        SizedBox(
+          height: 196,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: levels.length,
+            separatorBuilder: (_, _) => Gap.w8,
+            itemBuilder: (context, i) {
+              final v = levels[i];
+              final on = picked == v;
+              return GestureDetector(
+                onTap: () => onPick(on ? null : v),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: 92,
+                  padding: const EdgeInsets.symmetric(vertical: Gap.sm),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: Radii.rMd,
+                    border: Border.all(
+                      color: on ? AppColors.lime : AppColors.stroke,
+                      width: on ? 2.5 : 1,
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: AvatarView(
+                          spec: AvatarSpec.fromProfile(draft.copyWith(bodyFatPct: v)),
+                          size: 150,
+                          aspect: 0.58,
+                          animated: false,
+                        ),
+                      ),
+                      Gap.h4,
+                      Text(
+                        'about ${v.round()}%',
+                        style: AppType.body(
+                          12.5,
+                          w: FontWeight.w700,
+                          c: on ? AppColors.limeInk : AppColors.textMid,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _LookStep extends StatelessWidget {
+  const _LookStep({
+    required this.draft,
+    required this.look,
+    required this.useFace,
+    required this.onLook,
+    required this.onUseFace,
+  });
+
+  final UserProfile draft;
+  final UserProfile look;
+  final bool useFace;
+  final ValueChanged<UserProfile> onLook;
+  final ValueChanged<bool> onUseFace;
+
+  @override
+  Widget build(BuildContext context) {
+    final spec = AvatarSpec.fromProfile(draft);
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.lg, Gap.xl, Gap.md),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('How you look', style: Theme.of(context).textTheme.displaySmall),
+                    Gap.h8,
+                    Text(
+                      'Your avatar changes as you pick. A selfie gets the colours exact.',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
+              Gap.w12,
+              AvatarHead(spec: spec, size: 104),
+            ],
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(Gap.xl, Gap.sm, Gap.xl, Gap.xl),
+            children: [
+              LookEditor(look: look, onChanged: onLook, useFace: useFace, onUseFace: onUseFace),
             ],
           ),
         ),
@@ -607,37 +943,130 @@ class _AvatarStep extends StatelessWidget {
 
 // ------------------------------------------------------------ small parts
 
-class _SliderRow extends StatelessWidget {
-  const _SliderRow({
+/// A number with a minus, a plus and a slider. Tap the number to type it.
+class NumberRow extends StatelessWidget {
+  const NumberRow({
+    super.key,
     required this.label,
     required this.value,
     required this.min,
     required this.max,
-    required this.display,
+    required this.step,
+    required this.unit,
     required this.onChanged,
+    this.decimals = 0,
   });
 
   final String label;
   final double value;
   final double min;
   final double max;
-  final String display;
+  final double step;
+  final String unit;
+  final int decimals;
   final ValueChanged<double> onChanged;
+
+  String get _shown => value.toStringAsFixed(decimals);
+
+  void _set(double v) =>
+      onChanged(((v.clamp(min, max) / step).round() * step).clamp(min, max).toDouble());
+
+  Future<void> _type(BuildContext context) async {
+    // Selected, so typing replaces the number instead of adding to it.
+    final field = TextEditingController(text: _shown)
+      ..selection = TextSelection(baseOffset: 0, extentOffset: _shown.length);
+    final typed = await showDialog<double>(
+      context: context,
+      builder: (context) {
+        void done() {
+          final v = double.tryParse(field.text.replaceAll(',', '.').trim());
+          if (v != null && v >= min && v <= max) Navigator.pop(context, v);
+        }
+
+        return AlertDialog(
+          title: Text(label),
+          content: TextField(
+            controller: field,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => done(),
+            decoration: InputDecoration(
+              suffixText: unit,
+              helperText: 'Between ${min.round()} and ${max.round()}',
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+            TextButton(onPressed: done, child: const Text('Set')),
+          ],
+        );
+      },
+    );
+    field.dispose();
+    if (typed != null) onChanged(typed);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Text(label, style: AppType.label()),
-            const Spacer(),
-            Text(display, style: AppType.metric(20, c: AppColors.limeInk)),
-          ],
-        ),
-        Slider(value: value.clamp(min, max), min: min, max: max, onChanged: onChanged),
-      ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Gap.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(label, style: AppType.label())),
+              GdIconButton(
+                icon: Icons.remove_rounded,
+                tooltip: 'Less',
+                size: 36,
+                onPressed: value <= min ? null : () => _set(value - step),
+              ),
+              Semantics(
+                button: true,
+                label: '$label $_shown $unit. Tap to type',
+                child: InkWell(
+                  borderRadius: Radii.rSm,
+                  onTap: () => _type(context),
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: 96),
+                    padding: const EdgeInsets.symmetric(horizontal: Gap.sm, vertical: Gap.xs),
+                    alignment: Alignment.center,
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: _shown,
+                            style: AppType.metric(22, c: AppColors.limeInk),
+                          ),
+                          TextSpan(
+                            text: ' $unit',
+                            style: AppType.body(12.5, w: FontWeight.w600, c: AppColors.textMid),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              GdIconButton(
+                icon: Icons.add_rounded,
+                tooltip: 'More',
+                size: 36,
+                onPressed: value >= max ? null : () => _set(value + step),
+              ),
+            ],
+          ),
+          Slider(
+            value: value.clamp(min, max),
+            min: min,
+            max: max,
+            divisions: ((max - min) / step).round(),
+            onChanged: _set,
+          ),
+        ],
+      ),
     );
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/app_providers.dart';
@@ -13,10 +15,20 @@ final authServiceProvider = Provider((ref) => AuthService.instance);
 final googleAvailableProvider = Provider<bool>((ref) => ref.watch(authServiceProvider).isAvailable);
 
 class AuthNotifier extends StateNotifier<ForgeAccount?> {
-  AuthNotifier(this._repo, this._auth) : super(_repo.loadAccount());
+  AuthNotifier(this._repo, this._auth) : super(_repo.loadAccount()) {
+    // Web signs in from Google's own button, wherever it is on screen.
+    _webSignIns = _auth.signIns.listen(adopt);
+  }
 
   final ProfileRepository _repo;
   final AuthService _auth;
+  late final StreamSubscription<ForgeAccount> _webSignIns;
+
+  @override
+  void dispose() {
+    _webSignIns.cancel();
+    super.dispose();
+  }
 
   bool get isSignedIn => state != null;
 
@@ -32,6 +44,20 @@ class AuthNotifier extends StateNotifier<ForgeAccount?> {
     await _commit(account);
     return account;
   }
+
+  /// An account Google's own button produced (web), or a guest linking Google
+  /// from Profile. Keeps the name the person already chose for themselves.
+  Future<ForgeAccount> adopt(ForgeAccount account) async {
+    final current = state;
+    final next = current != null && current.isGuest && current.name != 'Athlete'
+        ? account.copyWith(name: current.name)
+        : account;
+    await _commit(next);
+    return next;
+  }
+
+  /// Turns a local account into a Google one. Training data is untouched.
+  Future<ForgeAccount> linkGoogle() async => adopt(await _auth.signIn());
 
   /// Local-only identity. Everything in FORGE works without an account; this
   /// exists so a missing OAuth client never blocks the door.

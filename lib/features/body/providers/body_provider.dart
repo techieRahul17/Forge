@@ -215,3 +215,36 @@ final latestPhotoProvider = Provider<Uint8List?>((ref) {
   final photos = ref.watch(bodyPhotosProvider);
   return photos.isEmpty ? null : ref.read(bodyPhotosProvider.notifier).bytes(photos.last.id);
 });
+
+/// Display picture id that means "my face photo".
+const faceDpId = 'face';
+
+/// A square, cropped photo of the person's face: their display picture, and
+/// where the avatar's skin and hair colours were read from. One at a time, kept
+/// on this device only.
+class FacePhotoNotifier extends StateNotifier<Uint8List?> {
+  FacePhotoNotifier(this._store) : super(_read(_store));
+
+  final LocalStore _store;
+
+  static const key = 'face_photo';
+
+  static Uint8List? _read(LocalStore store) {
+    final raw = store.getString(key);
+    return raw == null ? null : base64Decode(raw);
+  }
+
+  Future<void> save(Uint8List png) async {
+    await _store.putString(key, base64Encode(png));
+    state = png;
+  }
+
+  Future<void> clear() async {
+    await _store.delete(key);
+    state = null;
+  }
+}
+
+final facePhotoProvider = StateNotifierProvider<FacePhotoNotifier, Uint8List?>(
+  (ref) => FacePhotoNotifier(ref.watch(localStoreProvider)),
+);

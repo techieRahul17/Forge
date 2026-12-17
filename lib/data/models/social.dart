@@ -213,6 +213,9 @@ class Challenge {
 
 enum StoryKind { workout, meal, pr, weighIn, text }
 
+/// What sits behind the words: nothing, a photo, or the author's avatar.
+enum StoryBackground { plain, photo, avatar }
+
 /// A 24-hour progress story. [stat] / [statLabel] render the big number on the
 /// generated card so a story is always shareable proof, not just a photo.
 class Story {
@@ -230,6 +233,7 @@ class Story {
     this.reactions = 0,
     this.viewed = false,
     this.avatarSeed = 0,
+    this.background = StoryBackground.plain,
   });
 
   final String id;
@@ -245,6 +249,13 @@ class Story {
   final int reactions;
   final bool viewed;
   final int avatarSeed;
+
+  /// A photo background is stored apart from the story, under [photoKey].
+  final StoryBackground background;
+
+  String get photoKey => photoKeyFor(id);
+
+  static String photoKeyFor(String id) => 'story_photo:$id';
 
   bool get isExpired => DateTime.now().difference(createdAt).inHours >= 24;
 
@@ -262,6 +273,7 @@ class Story {
     reactions: reactions ?? this.reactions,
     viewed: viewed ?? this.viewed,
     avatarSeed: avatarSeed,
+    background: background,
   );
 
   Map<String, dynamic> toJson() => {
@@ -278,6 +290,7 @@ class Story {
     'reactions': reactions,
     'viewed': viewed,
     'avatarSeed': avatarSeed,
+    'background': background.name,
   };
 
   factory Story.fromJson(Map<dynamic, dynamic> j) => Story(
@@ -294,6 +307,7 @@ class Story {
     reactions: (j['reactions'] as num?)?.toInt() ?? 0,
     viewed: j['viewed'] as bool? ?? false,
     avatarSeed: (j['avatarSeed'] as num?)?.toInt() ?? 0,
+    background: StoryBackground.values.asNameMap()[j['background']] ?? StoryBackground.plain,
   );
 }
 

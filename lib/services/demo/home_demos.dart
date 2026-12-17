@@ -40,6 +40,22 @@ final Map<String, DemoMotion> homeDemos = {
       DemoPose(torso: 0.6, thigh: 1.45, shin: -0.55, arm: 1.5, forearm: 1.55),
     ],
   ),
+  'pistol_squat': const DemoMotion(
+    period: Duration(milliseconds: 3400),
+    frames: [
+      DemoPose(torso: 0.08, arm: 1.45, forearm: 1.5, thighB: 1.15, shinB: 1.15, footB: 2.7),
+      DemoPose(
+        torso: 0.8,
+        thigh: 1.75,
+        shin: -0.75,
+        arm: 1.45,
+        forearm: 1.5,
+        thighB: 1.5,
+        shinB: 1.5,
+        footB: 3.0,
+      ),
+    ],
+  ),
   'jump_squat': const DemoMotion(
     playback: DemoPlayback.sequence,
     period: Duration(milliseconds: 2600),

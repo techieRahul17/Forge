@@ -241,3 +241,15 @@ class MuscleState {
     );
   }
 }
+
+/// Relative Fat Mass (Woolcott and Bergman, 2018): body fat from height and the
+/// waist at the navel. In their validation against DXA it beat BMI-based
+/// estimates, and it needs nothing but a tape measure.
+double relativeFatMass({required Sex sex, required double heightCm, required double waistCm}) {
+  final base = switch (sex) {
+    Sex.male => 64.0,
+    Sex.female => 76.0,
+    Sex.other => 70.0,
+  };
+  return (base - 20 * heightCm / waistCm).clamp(4.0, 60.0);
+}

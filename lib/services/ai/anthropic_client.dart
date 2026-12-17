@@ -28,7 +28,7 @@ class AnthropicClient implements AiClient {
   AnthropicClient({
     required String apiKey,
     this.model = defaultModel,
-    this.baseUrl = 'https://api.anthropic.com',
+    this.baseUrl = directUrl,
     http.Client? httpClient,
     this.maxRetries = 2,
     this.backoff = const Duration(milliseconds: 600),
@@ -36,6 +36,7 @@ class AnthropicClient implements AiClient {
        _http = httpClient ?? http.Client();
 
   static const defaultModel = 'claude-opus-5-5';
+  static const directUrl = 'https://api.anthropic.com';
   static const apiVersion = '2023-06-01';
 
   /// Room for thinking as well as the answer, since both count. Length is set
@@ -56,7 +57,8 @@ class AnthropicClient implements AiClient {
   String get displayName => 'Claude';
 
   @override
-  bool get isConfigured => _apiKey.isNotEmpty;
+  /// A key, or a proxy of your own that adds it on the server.
+  bool get isConfigured => _apiKey.isNotEmpty || baseUrl != directUrl;
 
   /// Models that can decline a request and have a stand-in on the server.
   bool get _hasFallback =>
@@ -66,7 +68,7 @@ class AnthropicClient implements AiClient {
   bool get _hasEffort => !model.startsWith('claude-haiku-4');
 
   Map<String, String> get _headers => {
-    'x-api-key': _apiKey,
+    if (_apiKey.isNotEmpty) 'x-api-key': _apiKey,
     'anthropic-version': apiVersion,
     'content-type': 'application/json',
     if (_hasFallback) 'anthropic-beta': 'server-side-fallback-2026-07-01',
@@ -144,15 +146,103 @@ class AnthropicClient implements AiClient {
     return out.stream;
   }
 
-  Future<void> _run(AiRequest request, StreamController<String> out, Completer<void> abort) async {
+  Future<void> _run(AiRequest request, StreamController<String> out, Completer<void> abort) =>
+      _send(jsonEncode(bodyFor(request)), request.timeout, out, abort);
+
+  /// The request body for [structured], separate so tests can check it.
+  @visibleForTesting
+  Map<String, dynamic> structuredBody({
+    required String system,
+    required String prompt,
+    required Map<String, dynamic> schema,
+    Uint8List? image,
+    String mediaType = 'image/jpeg',
+    AiEffort effort = AiEffort.medium,
+  }) => {
+    'model': model,
+    'max_tokens': _maxTokens,
+    'stream': true,
+    'system': [
+      {
+        'type': 'text',
+        'text': system,
+        'cache_control': {'type': 'ephemeral'},
+      },
+    ],
+    'messages': [
+      {
+        'role': 'user',
+        'content': [
+          if (image != null)
+            {
+              'type': 'image',
+              'source': {'type': 'base64', 'media_type': mediaType, 'data': base64Encode(image)},
+            },
+          {'type': 'text', 'text': prompt},
+        ],
+      },
+    ],
+    if (_hasEffort) 'thinking': {'type': 'adaptive'},
+    'output_config': {
+      if (_hasEffort) 'effort': effort.name,
+      // Guarantees the answer is JSON that matches [schema].
+      'format': {'type': 'json_schema', 'schema': schema},
+    },
+    if (_hasFallback) 'fallbacks': 'default',
+  };
+
+  /// One answer as JSON matching [schema], optionally about an [image]: for
+  /// features that need data back (a meal photo's foods) rather than words.
+  Future<Map<String, dynamic>> structured({
+    required String system,
+    required String prompt,
+    required Map<String, dynamic> schema,
+    Uint8List? image,
+    String mediaType = 'image/jpeg',
+    AiEffort effort = AiEffort.medium,
+    Duration timeout = const Duration(seconds: 90),
+  }) async {
+    final body = jsonEncode(
+      structuredBody(
+        system: system,
+        prompt: prompt,
+        schema: schema,
+        image: image,
+        mediaType: mediaType,
+        effort: effort,
+      ),
+    );
+    final abort = Completer<void>();
+    final out = StreamController<String>();
+    final text = StringBuffer();
+    final sub = out.stream.listen(text.write);
+    try {
+      await _send(body, timeout, out, abort);
+    } finally {
+      if (!abort.isCompleted) abort.complete();
+      await out.close();
+      await sub.cancel();
+    }
+    try {
+      return jsonDecode(text.toString()) as Map<String, dynamic>;
+    } on FormatException catch (e) {
+      throw AiException(AiFailure.rejected, detail: 'Not JSON: $e');
+    }
+  }
+
+  Future<void> _send(
+    String body,
+    Duration timeout,
+    StreamController<String> out,
+    Completer<void> abort,
+  ) async {
     if (!isConfigured) throw const AiException(AiFailure.auth, detail: 'No API key.');
-    final body = jsonEncode(bodyFor(request));
 
     for (var attempt = 0; ; attempt++) {
       var started = false;
       try {
-        final res = await _open(body, request.timeout, abort);
-        await _read(res, request.timeout, abort, (text) {
+        final res = await _open(body, timeout, abort);
+        await _read(res, timeout, abort, (text) {
           started = true;
           out.add(text);
         });

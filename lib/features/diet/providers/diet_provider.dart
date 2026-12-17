@@ -7,6 +7,7 @@ import '../../../data/models/nutrition.dart';
 import '../../../data/models/progress.dart';
 import '../../../data/models/rewards.dart';
 import '../../../data/repositories/diet_repository.dart';
+import '../../../services/ai/meal_scanner.dart';
 import '../../profile/providers/profile_provider.dart';
 import '../../rewards/providers/rewards_provider.dart';
 
@@ -25,6 +26,16 @@ class DietNotifier extends StateNotifier<DietDay> {
       _dayKey,
       MealEntry.fromFood(food, id: const Uuid().v4(), slot: slot, grams: grams),
     );
+  }
+
+  /// Logs a whole meal at once, as read from a photo.
+  Future<void> logMeal(List<(FoodItem, double)> foods, MealSlot slot) async {
+    for (final (food, grams) in foods) {
+      state = await _repo.addEntry(
+        _dayKey,
+        MealEntry.fromFood(food, id: const Uuid().v4(), slot: slot, grams: grams),
+      );
+    }
   }
 
   Future<void> remove(String entryId) async {
@@ -199,3 +210,8 @@ final proteinHitDaysProvider = Provider<int>((ref) {
   if (profile == null) return 0;
   return ref.watch(dietRepositoryProvider).proteinHitDays(profile.proteinTargetG.toDouble());
 });
+
+/// Reads meal photos when the cloud model is set up.
+final mealScannerProvider = Provider<MealScanner>(
+  (ref) => MealScanner(ref.watch(aiClientProvider)),
+);

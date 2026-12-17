@@ -365,7 +365,10 @@ void main() {
     });
 
     test('food search matches name and category', () {
-      expect(FoodSeed.search('paneer').single.id, 'paneer');
+      final paneer = FoodSeed.search('paneer').map((f) => f.id).toList();
+      expect(paneer.first, 'paneer'); // the plain food before dishes made with it
+      expect(paneer, containsAll(['palak_paneer', 'paneer_butter_masala']));
+      expect(FoodSeed.search('rice').first.id, isNot('veg_fried_rice'));
       expect(FoodSeed.search('Dairy').map((f) => f.id), contains('milk'));
       expect(FoodSeed.search(''), FoodSeed.all);
     });

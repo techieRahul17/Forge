@@ -17,6 +17,7 @@ import '../../../data/seed/exercise_seed.dart';
 import '../../../data/seed/home_workout_seed.dart';
 import '../../profile/providers/profile_provider.dart';
 import '../providers/plan_provider.dart';
+import '../providers/skill_provider.dart';
 import 'exercise_detail_screen.dart';
 import 'gear_picker.dart';
 import 'plan_card.dart';
@@ -77,6 +78,8 @@ class _HomeWorkoutsScreenState extends ConsumerState<HomeWorkoutsScreen> {
         children: [
           if (active != null) ...[PlanCard(status: active), Gap.h12],
           _BuildCard(lead: active == null),
+          Gap.h12,
+          const _SkillsCard(),
           Gap.h32,
           const GdSectionHeader(
             title: 'Plans',
@@ -178,6 +181,48 @@ class _HomeWorkoutsScreenState extends ConsumerState<HomeWorkoutsScreen> {
       ),
     ],
   );
+}
+
+/// The way into the skill ladders, with where you stand on each.
+class _SkillsCard extends ConsumerWidget {
+  const _SkillsCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ladders = ref.watch(skillProgressProvider);
+    return GdCard(
+      onTap: () => context.push(Routes.skills),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text('Skill ladders', style: AppType.display(22))),
+              Icon(Icons.arrow_forward_rounded, color: AppColors.textHi),
+            ],
+          ),
+          Gap.h4,
+          Text(
+            'From knee push-ups to one arm, from squats to pistols. Hit the target and '
+            'the next step opens.',
+            style: AppType.body(14, h: 1.4, c: AppColors.textMid),
+          ),
+          Gap.h12,
+          Wrap(
+            spacing: Gap.sm,
+            runSpacing: Gap.sm,
+            children: [
+              for (final p in ladders)
+                GdBadge(
+                  '${p.ladder.name} ${p.cleared}/${p.ladder.steps.length}',
+                  color: p.cleared > 0 ? AppColors.limeInk : AppColors.textMid,
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _BuildCard extends StatelessWidget {

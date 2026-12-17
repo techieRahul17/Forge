@@ -58,6 +58,8 @@ class DietScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.sm, Gap.lg, 100),
             sliver: SliverList.list(
               children: [
+                _SnapCard(slot: MealSlotX.at(DateTime.now())),
+                Gap.h16,
                 if (summary != null) ...[
                   _CalorieCard(summary: summary),
                   Gap.h16,
@@ -85,6 +87,46 @@ class DietScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The quickest way to log: a photo of the plate, or a search.
+class _SnapCard extends StatelessWidget {
+  const _SnapCard({required this.slot});
+
+  final MealSlot slot;
+
+  @override
+  Widget build(BuildContext context) => GdCard(
+    fill: AppColors.lime,
+    onTap: () => context.push(Routes.mealScan, extra: slot),
+    child: Row(
+      children: [
+        const Icon(Icons.photo_camera_rounded, size: 34, color: AppColors.onAccent),
+        Gap.w16,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Snap your ${slot.label.toLowerCase()}',
+                style: AppType.display(22, c: AppColors.onAccent),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'A photo is enough. Calories and macros are worked out for you.',
+                style: AppType.body(13.5, h: 1.35, c: AppColors.onAccent),
+              ),
+            ],
+          ),
+        ),
+        IconButton(
+          tooltip: 'Search instead',
+          onPressed: () => context.push(Routes.foodSearch, extra: slot),
+          icon: const Icon(Icons.search_rounded, color: AppColors.onAccent),
+        ),
+      ],
+    ),
+  );
 }
 
 class _DayPager extends StatelessWidget {
@@ -319,7 +361,16 @@ class _MealSection extends ConsumerWidget {
               ),
               Gap.w8,
               GdIconButton(
+                icon: Icons.photo_camera_rounded,
+                tooltip: 'Snap ${slot.label.toLowerCase()}',
+                accent: AppColors.pink,
+                size: 34,
+                onPressed: () => context.push(Routes.mealScan, extra: slot),
+              ),
+              Gap.w8,
+              GdIconButton(
                 icon: Icons.add_rounded,
+                tooltip: 'Search and add',
                 accent: AppColors.pink,
                 size: 34,
                 onPressed: () => context.push(Routes.foodSearch, extra: slot),

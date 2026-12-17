@@ -10,14 +10,13 @@ import '../../data/models/account.dart';
 ///
 /// Two design decisions matter here:
 ///
-///  * **Sign-in is optional.** Google OAuth needs a client ID that only the
-///    project owner can create, so a fresh clone cannot sign in. Rather than
-///    hard-failing, [isAvailable] reports whether the build is configured and
-///    the UI offers a local guest account instead. The app is fully usable
-///    either way — training data is local regardless.
+///  * **Sign-in is optional.** Google OAuth needs client IDs that only the
+///    project owner can create, so a fresh clone cannot sign in. [isAvailable]
+///    is true only when this platform has the ID it needs, and the UI offers a
+///    local account either way. Training data is local regardless.
 ///  * **Failures are modelled, not thrown raw.** [AuthFailure] separates "the
-///    user tapped back" from "this build has no OAuth client", because those
-///    need completely different UI.
+///    user tapped back" from "this build has no OAuth client" from "the signing
+///    key is not registered", because each needs different words.
 class AuthService {
   AuthService._();
 
@@ -26,12 +25,32 @@ class AuthService {
   bool _initialised = false;
   bool _configured = false;
 
-  /// Whether interactive Google sign-in can actually be attempted.
+  /// The client ID this platform cannot sign in without, or null when it has
+  /// what it needs. Android identifies itself by package and SHA-1, but the
+  /// Credential Manager still asks for the *Web* client ID; web and iOS need
+  /// their own client ID.
+  static String? missingKey() {
+    if (kIsWeb) return Env.has('GOOGLE_CLIENT_ID') ? null : 'GOOGLE_CLIENT_ID';
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.android =>
+        Env.has('GOOGLE_SERVER_CLIENT_ID') ? null : 'GOOGLE_SERVER_CLIENT_ID',
+      TargetPlatform.iOS ||
+      TargetPlatform.macOS => Env.has('GOOGLE_CLIENT_ID') ? null : 'GOOGLE_CLIENT_ID',
+      _ => 'a supported platform',
+    };
+  }
+
+  /// Web cannot open Google's sign-in from our own button: Google draws the
+  /// button and reports the result on [signIns].
+  bool get usesGoogleButton => kIsWeb;
+
+  /// Whether Google sign-in can actually be attempted.
   ///
-  /// Read during build, so it must never throw — on a platform with no
+  /// Read during build, so it must never throw: on a platform with no
   /// implementation `supportsAuthenticate()` raises rather than returning false.
   bool get isAvailable {
-    if (!_configured) return false;
+    if (!_configured || missingKey() != null) return false;
+    if (usesGoogleButton) return true;
     try {
       return GoogleSignIn.instance.supportsAuthenticate();
     } catch (_) {
@@ -39,28 +58,37 @@ class AuthService {
     }
   }
 
+  /// Accounts signed in through Google's own button on web.
+  Stream<ForgeAccount> get signIns {
+    if (!_configured) return const Stream.empty();
+    return GoogleSignIn.instance.authenticationEvents
+        .where((e) => e is GoogleSignInAuthenticationEventSignIn)
+        .map((e) => _map((e as GoogleSignInAuthenticationEventSignIn).user))
+        .handleError((Object e) => debugPrint('Google sign-in event failed: $e'));
+  }
+
   /// Must be awaited once, before any other method. Safe to call twice.
   Future<void> init() async {
     if (_initialised) return;
     _initialised = true;
+    if (missingKey() != null) {
+      debugPrint('Google sign-in off: ${missingKey()} is not set in .env');
+      return;
+    }
 
     try {
-      // Android reads the client ID from its platform config; web/desktop need
-      // it passed in. Both are optional — absence just means "guest only".
       await GoogleSignIn.instance
           .initialize(
             clientId: Env.get('GOOGLE_CLIENT_ID'),
-            serverClientId: Env.get('GOOGLE_SERVER_CLIENT_ID'),
+            serverClientId: kIsWeb ? null : Env.get('GOOGLE_SERVER_CLIENT_ID'),
           )
           // A plugin that never completes must not hold the splash screen
           // hostage. If it is that slow, it is not usable anyway.
           .timeout(const Duration(seconds: 8));
       _configured = true;
     } catch (e) {
-      // A missing or malformed OAuth client lands here. Not fatal — the guest
-      // path stays open.
       _configured = false;
-      debugPrint('Google Sign-In unavailable: $e');
+      debugPrint('Google sign-in unavailable: $e');
     }
   }
 
@@ -81,14 +109,11 @@ class AuthService {
 
   /// Interactive sign-in. Throws [AuthException] on every non-success path.
   Future<ForgeAccount> signIn() async {
-    if (!_configured) {
-      throw const AuthException(AuthFailure.notConfigured, 'initialize() failed');
+    if (!_configured || usesGoogleButton) {
+      throw AuthException(AuthFailure.notConfigured, missingKey() ?? 'initialize() failed');
     }
     if (!GoogleSignIn.instance.supportsAuthenticate()) {
-      throw const AuthException(
-        AuthFailure.notConfigured,
-        'Platform does not support interactive authenticate().',
-      );
+      throw const AuthException(AuthFailure.notConfigured, 'authenticate() unsupported');
     }
 
     try {
@@ -97,16 +122,34 @@ class AuthService {
       );
       return _map(account);
     } on GoogleSignInException catch (e) {
-      throw AuthException(switch (e.code) {
-        GoogleSignInExceptionCode.canceled => AuthFailure.cancelled,
-        GoogleSignInExceptionCode.interrupted => AuthFailure.network,
-        GoogleSignInExceptionCode.clientConfigurationError ||
-        GoogleSignInExceptionCode.providerConfigurationError => AuthFailure.notConfigured,
-        _ => AuthFailure.unknown,
-      }, e.description ?? e.code.name);
+      final detail = e.description ?? e.code.name;
+      debugPrint('Google sign-in failed: ${e.code.name} $detail');
+      throw AuthException(failureFor(e.code, detail), detail);
     } catch (e) {
       throw AuthException(AuthFailure.unknown, '$e');
     }
+  }
+
+  /// What a plugin error means for the person holding the phone.
+  ///
+  /// Android's Credential Manager reports an unregistered signing key in more
+  /// than one way: as "[28444] Developer console is not set up correctly", or
+  /// as a cancel with "[16] Account reauth failed". Both mean the SHA-1 or the
+  /// package name in Google Cloud does not match this build.
+  @visibleForTesting
+  static AuthFailure failureFor(GoogleSignInExceptionCode code, String detail) {
+    final d = detail.toLowerCase();
+    if (d.contains('28444') || d.contains('developer console') || d.contains('[16]')) {
+      return AuthFailure.wrongKey;
+    }
+    if (d.contains('no credential')) return AuthFailure.noAccount;
+    return switch (code) {
+      GoogleSignInExceptionCode.canceled => AuthFailure.cancelled,
+      GoogleSignInExceptionCode.interrupted => AuthFailure.network,
+      GoogleSignInExceptionCode.clientConfigurationError ||
+      GoogleSignInExceptionCode.providerConfigurationError => AuthFailure.notConfigured,
+      _ => AuthFailure.unknown,
+    };
   }
 
   Future<void> signOut() async {

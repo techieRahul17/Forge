@@ -50,16 +50,22 @@ final notificationServiceProvider = Provider((ref) => NotificationService.instan
 
 /// The AI backend.
 ///
-/// Reads `ANTHROPIC_API_KEY` from `.env`; with no key the offline rule engine
-/// takes over so every AI surface still works. Override this provider in tests
-/// with a fake to keep them hermetic.
+/// Two ways to reach Claude, from `.env`:
+///  * `AI_BASE_URL`: your own proxy, which holds the key on a server. Use this
+///    for anything you publish. See docs/RELEASE.md.
+///  * `ANTHROPIC_API_KEY`: the key itself, for development only, because it
+///    ships inside the app for anyone to read.
+/// With neither, the offline rule engine takes over so every AI surface still
+/// works. Override this provider in tests with a fake to keep them hermetic.
 final aiClientProvider = Provider<AiClient>((ref) {
+  final proxy = Env.get('AI_BASE_URL');
   final key = Env.get('ANTHROPIC_API_KEY');
-  if (key == null) return const OfflineCoach();
+  if (proxy == null && key == null) return const OfflineCoach();
 
   final client = AnthropicClient(
-    apiKey: key,
+    apiKey: key ?? '',
     model: Env.getOr('ANTHROPIC_MODEL', AnthropicClient.defaultModel),
+    baseUrl: proxy ?? AnthropicClient.directUrl,
   );
   ref.onDispose(client.dispose);
   return client;

@@ -94,7 +94,7 @@ Reuses the demo engine and muscle map, so each new movement only needs poses and
 | ~~H3~~ ✅ | **Follow-along player** | Full-screen guided session: big demo, countdown ring, rep or second counter, voice cues ("3… 2… 1… go"), "next up" preview, auto rest | M |
 | ~~H4~~ ✅ | **Ready-made home programs** | 7-minute HIIT, 20-min full body, Core Crusher, Desk-worker mobility, 4-week beginner bodyweight plan, Tabata | S |
 | ~~H5~~ ✅ | **Workout builder by time and space** | Pick 10 to 45 min, a focus, quiet mode (no jumping, for flats) and small-space mode; FORGE builds a balanced session from your gear, goes lighter on sore muscles, and lets you swap any move | M |
-| H6 | **Bodyweight progressions** | Skill ladders: knee push-up → push-up → decline → archer → one-arm. Unlock the next step when you hit the rep target | M |
+| ~~H6~~ ✅ | **Bodyweight progressions** | Four skill ladders (push-up, squat, pull-up, core) from Home workouts. Three sets at the target in one session opens the next step; clearing a hard step counts the easier ones. The workout summary shows what you unlocked | M |
 | H7 | **Rep counting with the camera** | Pose estimation on the device counts push-ups and squats and flags shallow reps (pairs with AI Form Check, #9) | L |
 | H8 | **Resistance band loads** | Log bands by colour/tension instead of kg; band-specific demos | S |
 | H9 | **Mobility and stretching** | Morning routine, post-workout cooldown, hip and shoulder openers; hold timers on the demo | S |

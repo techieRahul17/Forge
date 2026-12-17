@@ -13,7 +13,9 @@ import '../../../data/models/social.dart';
 import '../../../services/avatar/avatar_view.dart';
 import '../../arena/presentation/game_widgets.dart';
 import '../providers/friends_provider.dart';
+import '../../profile/providers/profile_provider.dart';
 import '../providers/social_provider.dart';
+import 'story_card.dart';
 
 /// Full-screen story viewer.
 ///
@@ -66,6 +68,33 @@ class _StoryViewerState extends ConsumerState<StoryViewer> with SingleTickerProv
   /// Snapshot taken once on open. Marking stories viewed mutates the provider,
   /// and re-reading it mid-playback would reorder the bundles under our feet.
   late final List<StoryBundle> _bundles = ref.read(storyBundlesProvider);
+
+  final _cardKey = GlobalKey();
+
+  Future<void> _delete(Story story) async {
+    _progress.stop();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete this story?'),
+        content: const Text('It comes down now instead of after 24 hours.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.pinkInk),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) {
+      _progress.forward();
+      return;
+    }
+    await ref.read(storiesProvider.notifier).remove(story.id);
+    if (mounted) Navigator.of(context).maybePop();
+  }
 
   @override
   void initState() {
@@ -189,6 +218,8 @@ class _StoryViewerState extends ConsumerState<StoryViewer> with SingleTickerProv
           final story = bundle
               .stories[active ? _story.clamp(0, bundle.stories.length - 1) : bundle.startIndex];
           return _StoryPage(
+            cardKey: active ? _cardKey : null,
+            onDelete: () => _delete(story),
             bundle: bundle,
             story: story,
             storyIndex: active ? _story : bundle.startIndex,
@@ -215,8 +246,10 @@ class _StoryViewerState extends ConsumerState<StoryViewer> with SingleTickerProv
   }
 }
 
-class _StoryPage extends StatelessWidget {
+class _StoryPage extends ConsumerWidget {
   const _StoryPage({
+    required this.cardKey,
+    required this.onDelete,
     required this.bundle,
     required this.story,
     required this.storyIndex,
@@ -248,12 +281,12 @@ class _StoryPage extends StatelessWidget {
   final Future<void> Function() onSendReply;
   final Future<void> Function() onReact;
 
-  static const _accents = [AppColors.lime, AppColors.pink, Colors.white];
+  /// Set on the page being shown, so its card can be saved as an image.
+  final GlobalKey? cardKey;
+  final VoidCallback onDelete;
 
   @override
-  Widget build(BuildContext context) {
-    final accent = _accents[story.accentIndex % _accents.length];
-
+  Widget build(BuildContext context, WidgetRef ref) {
     return GestureDetector(
       // Swipe down to dismiss, the way every story UI behaves.
       onVerticalDragEnd: (details) {
@@ -272,49 +305,29 @@ class _StoryPage extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // ---- The card ----
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color.lerp(accent, Colors.black, 0.35)!, Colors.black],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-            ),
-          ),
+          // ---- The card: the same one the composer previewed ----
           Positioned.fill(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Gap.xl),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: Gap.md, vertical: Gap.xs + 2),
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.22),
-                      borderRadius: BorderRadius.circular(99),
-                      border: Border.all(color: accent.withValues(alpha: 0.5)),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(Gap.sm, Gap.xl, Gap.sm, 64),
+                child: Center(
+                  child: AspectRatio(
+                    aspectRatio: StoryCard.width / StoryCard.height,
+                    child: ClipRRect(
+                      borderRadius: Radii.rLg,
+                      child: RepaintBoundary(
+                        key: cardKey,
+                        child: StoryCard(
+                          story: story,
+                          photo: ref.read(storiesProvider.notifier).photo(story),
+                          spec: bundle.isMine
+                              ? ref.watch(avatarSpecProvider)
+                              : AvatarChip.specForSeed(story.avatarSeed),
+                        ),
+                      ),
                     ),
-                    child: Text(_kindLabel(story.kind), style: AppType.label(c: Colors.white)),
                   ),
-                  Gap.h24,
-                  Text(
-                    story.headline,
-                    style: AppType.body(15, w: FontWeight.w800, ls: 2.4, c: Colors.white70),
-                  ),
-                  Gap.h12,
-                  Text(story.stat, style: AppType.metric(76, c: Colors.white)),
-                  Gap.h8,
-                  Text(
-                    story.statLabel,
-                    style: AppType.body(16, w: FontWeight.w600, c: Colors.white60),
-                  ),
-                  if (story.body.isNotEmpty) ...[
-                    Gap.h24,
-                    Text(story.body, style: AppType.body(15, h: 1.5, c: Colors.white)),
-                  ],
-                ],
+                ),
               ),
             ),
           ),
@@ -416,7 +429,6 @@ class _StoryPage extends StatelessWidget {
                 ),
                 child: bundle.isMine
                     ? Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
                             Icons.local_fire_department_rounded,
@@ -424,9 +436,27 @@ class _StoryPage extends StatelessWidget {
                             color: AppColors.pink,
                           ),
                           Gap.w8,
-                          Text(
-                            '${story.reactions} reactions',
-                            style: AppType.body(13, w: FontWeight.w700, c: Colors.white70),
+                          Expanded(
+                            child: Text(
+                              story.reactions == 1 ? '1 reaction' : '${story.reactions} reactions',
+                              style: AppType.body(13, w: FontWeight.w700, c: Colors.white70),
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: () {
+                              onPause();
+                              shareStoryImage(context, cardKey!, story).whenComplete(onResume);
+                            },
+                            icon: const Icon(Icons.ios_share_rounded, color: Colors.white),
+                            label: Text(
+                              'Share',
+                              style: AppType.body(14, w: FontWeight.w700, c: Colors.white),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Delete this story',
+                            icon: const Icon(Icons.delete_outline_rounded, color: Colors.white),
+                            onPressed: onDelete,
                           ),
                         ],
                       )
@@ -483,14 +513,6 @@ class _StoryPage extends StatelessWidget {
       ),
     );
   }
-
-  static String _kindLabel(StoryKind kind) => switch (kind) {
-    StoryKind.workout => 'Workout',
-    StoryKind.meal => 'Nutrition',
-    StoryKind.pr => 'Personal record',
-    StoryKind.weighIn => 'Weigh-in',
-    StoryKind.text => 'Update',
-  };
 }
 
 /// One progress segment. [state] is 1 for played, 0 for pending, or null for

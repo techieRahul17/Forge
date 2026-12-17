@@ -13,18 +13,19 @@ import '../../../core/widgets/gd_card.dart';
 import '../../../core/widgets/gd_stats.dart';
 import '../../../data/models/account.dart';
 import '../../../data/models/arena_tier.dart';
-import '../../../data/models/avatar.dart';
 import '../../../data/models/exercise.dart';
 import '../../../data/models/user_profile.dart';
 import '../../../services/avatar/avatar_view.dart';
 import '../../../services/avatar/gym_cartoons.dart';
 import '../../activity/providers/activity_provider.dart';
 import '../../arena/presentation/ladder_screen.dart';
+import '../../auth/presentation/google_widgets.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../rewards/providers/rewards_provider.dart';
 import '../../workout/presentation/gear_picker.dart';
 import '../../workout/providers/workout_provider.dart';
 import '../../arena/providers/arena_provider.dart';
+import '../../body/presentation/look_editor.dart';
 import '../../body/providers/body_provider.dart';
 import '../../coach/providers/coach_provider.dart';
 import '../../devices/providers/health_provider.dart';
@@ -344,7 +345,9 @@ class ProfileScreen extends ConsumerWidget {
             color: AppColors.pink,
             title: 'Display picture & look',
             subtitle: profile.dpId == photoDpId
-                ? 'Your photo'
+                ? 'Your body photo'
+                : profile.dpId == faceDpId
+                ? 'Your face photo'
                 : GymCartoon.byId(profile.dpId)?.name ?? 'Your body avatar',
             onTap: () => _appearanceSheet(context, ref, profile),
           ),
@@ -687,6 +690,7 @@ class _AppearanceSheet extends ConsumerWidget {
     final notifier = ref.read(profileProvider.notifier);
     final live = ref.watch(profileProvider) ?? profile;
     final photo = ref.watch(latestPhotoProvider);
+    final face = ref.watch(facePhotoProvider);
 
     return DraggableScrollableSheet(
       expand: false,
@@ -704,8 +708,8 @@ class _AppearanceSheet extends ConsumerWidget {
                 Text('How you look', style: Theme.of(context).textTheme.headlineMedium),
                 Gap.h4,
                 Text(
-                  'Your body avatar is drawn from your measurements and changes '
-                  'as you train. You can also use a photo from the Your body page.',
+                  'Your avatar is drawn from your measurements and changes as you '
+                  'train. Match its colours to a selfie, or pick them yourself.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
@@ -739,6 +743,13 @@ class _AppearanceSheet extends ConsumerWidget {
                         ),
                       ),
               ),
+              if (face != null)
+                _DpOption(
+                  selected: live.dpId == faceDpId,
+                  label: 'My face',
+                  onTap: () => notifier.update((p) => p.copyWith(dpId: faceDpId)),
+                  child: Image.memory(face, fit: BoxFit.cover),
+                ),
               if (photo != null)
                 _DpOption(
                   selected: live.dpId == photoDpId,
@@ -761,51 +772,26 @@ class _AppearanceSheet extends ConsumerWidget {
           ),
 
           Gap.h24,
-          Text('Skin tone', style: AppType.label()),
-          Gap.h12,
-          Row(
-            children: [
-              for (var i = 0; i < AvatarLook.skins.length; i++) ...[
-                _Swatch(
-                  color: AvatarLook.skins[i],
-                  selected: live.skinTone == i,
-                  onTap: () => notifier.update((p) => p.copyWith(skinTone: i)),
-                ),
-                if (i < AvatarLook.skins.length - 1) Gap.w12,
-              ],
-            ],
+          LookEditor(
+            look: live,
+            onChanged: (next) => notifier.update(
+              (p) => p.copyWith(
+                skinTone: next.skinTone,
+                skinColor: next.skinColor,
+                clearSkinColor: next.skinColor == null,
+                hairStyle: next.hairStyle,
+                avatarSeed: next.avatarSeed,
+                hairColor: next.hairColor,
+                clearHairColor: next.hairColor == null,
+                facialHair: next.facialHair,
+                glasses: next.glasses,
+              ),
+            ),
+            useFace: live.dpId == faceDpId,
+            onUseFace: (on) => notifier.update(
+              (p) => p.copyWith(dpId: on ? faceDpId : (p.dpId == faceDpId ? '' : p.dpId)),
+            ),
           ),
-
-          Gap.h24,
-          Text('Hair', style: AppType.label()),
-          Gap.h12,
-          Wrap(
-            spacing: Gap.sm,
-            runSpacing: Gap.sm,
-            children: [
-              for (var i = 0; i < AvatarLook.hairStyles.length; i++)
-                GdPill(
-                  label: AvatarLook.hairStyles[i],
-                  selected: live.hairStyle == i,
-                  accent: AppColors.pink,
-                  onTap: () => notifier.update((p) => p.copyWith(hairStyle: i)),
-                ),
-            ],
-          ),
-          Gap.h12,
-          Row(
-            children: [
-              for (var i = 0; i < AvatarLook.hairs.length; i++) ...[
-                _Swatch(
-                  color: AvatarLook.hairs[i],
-                  selected: live.avatarSeed % AvatarLook.hairs.length == i,
-                  onTap: () => notifier.update((p) => p.copyWith(avatarSeed: i)),
-                ),
-                if (i < AvatarLook.hairs.length - 1) Gap.w12,
-              ],
-            ],
-          ),
-
           Gap.h24,
           GdButton(
             label: 'Done',
@@ -870,36 +856,6 @@ class _DpOption extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _Swatch extends StatelessWidget {
-  const _Swatch({required this.color, required this.selected, required this.onTap});
-
-  final Color color;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          height: 40,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: Radii.rSm,
-            border: Border.all(
-              color: selected ? AppColors.lime : AppColors.stroke,
-              width: selected ? 2.5 : 1,
-            ),
-          ),
-          child: selected ? Icon(Icons.check_rounded, size: 18, color: AppColors.on(color)) : null,
-        ),
       ),
     );
   }
@@ -1197,29 +1153,42 @@ class _AccountCard extends ConsumerWidget {
               ),
             ],
           ),
-          Gap.h16,
-          GdButton(
-            label: account.isGuest ? 'Sign in with Google' : 'Sign out',
-            icon: account.isGuest ? Icons.login_rounded : Icons.logout_rounded,
-            style: GdButtonStyle.secondary,
-            expanded: true,
-            onPressed: () => _confirm(context, ref, account),
-          ),
+          if (!account.isGuest) ...[
+            Gap.h16,
+            GdButton(
+              label: 'Sign out',
+              icon: Icons.logout_rounded,
+              style: GdButtonStyle.secondary,
+              expanded: true,
+              onPressed: () => _confirm(context, ref, account),
+            ),
+          ] else if (GoogleSignInButton.shows(ref)) ...[
+            Gap.h16,
+            Text(
+              'Link Google to put your name and photo on this account. Your '
+              'training stays exactly where it is.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            Gap.h12,
+            GoogleSignInButton(onPressed: () => _link(context, ref)),
+          ],
         ],
       ),
     );
   }
 
-  void _confirm(BuildContext context, WidgetRef ref, ForgeAccount account) {
-    // Signing in from a guest account is not destructive, so it needs no
-    // confirmation — signing out does, because the button is next to data.
-    if (account.isGuest) {
-      ref.read(authProvider.notifier).signOut().then((_) {
-        if (context.mounted) context.go(Routes.signIn);
-      });
-      return;
+  Future<void> _link(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final account = await ref.read(authProvider.notifier).linkGoogle();
+      messenger.showSnackBar(SnackBar(content: Text('Signed in as ${account.email}')));
+    } on AuthException catch (e) {
+      if (e.failure == AuthFailure.cancelled) return;
+      messenger.showSnackBar(SnackBar(content: Text(e.failure.message)));
     }
+  }
 
+  void _confirm(BuildContext context, WidgetRef ref, ForgeAccount account) {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(

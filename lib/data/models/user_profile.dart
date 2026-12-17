@@ -74,6 +74,10 @@ class UserProfile {
     this.skinTone = 2,
     this.hairStyle = 0,
     this.gear = const {Gear.gym},
+    this.skinColor,
+    this.hairColor,
+    this.facialHair = 0,
+    this.glasses = false,
   });
 
   final String id;
@@ -103,6 +107,15 @@ class UserProfile {
   /// than derived from [avatarSeed] so the two can be picked independently.
   final int skinTone;
   final int hairStyle;
+
+  /// Exact colours, ARGB, when the person matched them to a photo or fine-tuned
+  /// them. Null means "use the palette entry".
+  final int? skinColor;
+  final int? hairColor;
+
+  /// Index into `AvatarLook.facialHair`.
+  final int facialHair;
+  final bool glasses;
 
   /// Equipment the athlete can use. Filters the library and adapts plans.
   /// Defaults to a full gym, so profiles saved before this existed see
@@ -171,6 +184,13 @@ class UserProfile {
     int? skinTone,
     int? hairStyle,
     Set<Gear>? gear,
+    int? skinColor,
+    int? hairColor,
+    int? facialHair,
+    bool? glasses,
+    // Back to the palette colours.
+    bool clearSkinColor = false,
+    bool clearHairColor = false,
     // `copyWith` cannot distinguish "leave it" from "clear it" for nullable
     // fields, so clearing the favourites is an explicit opt-in.
     bool clearFavourites = false,
@@ -194,6 +214,10 @@ class UserProfile {
     skinTone: skinTone ?? this.skinTone,
     hairStyle: hairStyle ?? this.hairStyle,
     gear: gear ?? this.gear,
+    skinColor: clearSkinColor ? null : (skinColor ?? this.skinColor),
+    hairColor: clearHairColor ? null : (hairColor ?? this.hairColor),
+    facialHair: facialHair ?? this.facialHair,
+    glasses: glasses ?? this.glasses,
   );
 
   Map<String, dynamic> toJson() => {
@@ -216,6 +240,10 @@ class UserProfile {
     'skinTone': skinTone,
     'hairStyle': hairStyle,
     'gear': [for (final g in gear) g.name],
+    'skinColor': skinColor,
+    'hairColor': hairColor,
+    'facialHair': facialHair,
+    'glasses': glasses,
   };
 
   factory UserProfile.fromJson(Map<dynamic, dynamic> j) => UserProfile(
@@ -246,5 +274,9 @@ class UserProfile {
       },
       _ => const {Gear.gym},
     },
+    skinColor: (j['skinColor'] as num?)?.toInt(),
+    hairColor: (j['hairColor'] as num?)?.toInt(),
+    facialHair: (j['facialHair'] as num?)?.toInt() ?? 0,
+    glasses: j['glasses'] as bool? ?? false,
   );
 }

@@ -126,31 +126,38 @@ flutter run
 ### Google Sign-In setup
 
 Sign-in is **optional**. Out of the box the app offers a local account and works
-completely — everything is stored on-device anyway, so an account buys you a
-name and a photo, not access. To enable the Google button:
+completely, because everything is stored on the device anyway. A Google account
+adds your name and photo. In a debug build without client IDs the Google button
+opens these steps instead of failing.
 
-1. Create a project in the [Google Cloud Console](https://console.cloud.google.com/)
-   and enable the **Google Identity** APIs.
-2. Configure the **OAuth consent screen** (External is fine for testing; add
-   your own address under *Test users*).
-3. Create **two** OAuth 2.0 client IDs under *Credentials*:
-   - **Android** — package name `com.example.gymdiet` (check
-     `android/app/build.gradle.kts`) plus your signing SHA-1:
-     ```bash
-     keytool -list -v -alias androiddebugkey \
-       -keystore ~/.android/debug.keystore -storepass android -keypass android
+1. In the [Google Cloud Console](https://console.cloud.google.com/) create a
+   project, then set up the **OAuth consent screen** (External is fine; add your
+   own address under *Test users* while the app is in testing).
+2. Under **APIs and services, Credentials**, create **two** OAuth client IDs:
+   - **Android**: package name `com.gymdiet.gymdiet` and the SHA-1 of the key
+     that signs the build. Both debug and release builds are signed with the
+     debug key at the moment, so one SHA-1 covers both. Print it with:
+     ```powershell
+     cd android; .\gradlew.bat signingReport
      ```
-   - **Web** — no redirect URIs needed. This is the one Android's Credential
-     Manager actually asks for, which is the step most people miss.
-4. Put the **Web** client ID in `.env`:
+     and copy the `SHA1` line under `Variant: debug`.
+   - **Web application**: no redirect URIs needed. Android's Credential
+     Manager asks for *this* ID, which is the step most people miss.
+3. Put the **Web** client ID in `.env`:
    ```
    GOOGLE_SERVER_CLIENT_ID=1234567890-abcdef.apps.googleusercontent.com
    ```
-5. Rebuild. The sign-in screen swaps the "not configured" note for the Google
-   button automatically.
+4. Stop the app and run it again (`.env` is read at start, hot reload does not
+   pick it up). The sign-in screen and Profile now show **Continue with Google**.
 
-> Ship a release build and you need the **release** SHA-1 registered too, or
-> sign-in works in debug and silently fails for your users.
+For the **web** build, also add `http://localhost:8642` (or wherever you serve
+it) under *Authorized JavaScript origins* of the Web client and set
+`GOOGLE_CLIENT_ID` to the same Web client ID.
+
+If Google says the app is not recognised ("Developer console is not set up
+correctly", or "Account reauth failed"), the package name or SHA-1 in the
+Android client does not match the build. If you later sign release builds with
+your own key, add that key's SHA-1 as well.
 
 ### Quality gates
 
@@ -159,6 +166,10 @@ flutter analyze          # must be clean
 flutter test             # unit + domain tests
 flutter build apk        # release build
 ```
+
+### Publishing on Google Play
+
+[docs/RELEASE.md](docs/RELEASE.md) covers the whole route: the permanent app ID, the upload key, keeping the AI key off the phone with a small proxy, Google sign-in for Play builds, the store listing and Data safety answers, then internal testing, alpha, beta and a staged production rollout. [docs/PRIVACY.md](docs/PRIVACY.md) is a privacy policy draft to fill in.
 
 ---
 

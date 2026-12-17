@@ -52,3 +52,8 @@ app.*.map.json
 # Test database and stray Gradle output
 /.gymdiet_test/
 /android/build/
+
+# Play Store upload key and its passwords
+android/key.properties
+*.keystore
+*.jks

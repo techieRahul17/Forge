@@ -154,7 +154,11 @@ class ForgeAvatar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final photo = dpId == photoDpId ? ref.watch(latestPhotoProvider) : null;
+    final photo = switch (dpId) {
+      photoDpId => ref.watch(latestPhotoProvider),
+      faceDpId => ref.watch(facePhotoProvider),
+      _ => null,
+    };
     if (photo != null) {
       return ClipOval(
         child: Image.memory(
@@ -162,9 +166,10 @@ class ForgeAvatar extends ConsumerWidget {
           width: size,
           height: size,
           fit: BoxFit.cover,
-          // Faces sit in the upper part of a full-length photo.
-          alignment: const Alignment(0, -0.6),
+          // A face photo is already framed; faces sit high in a body photo.
+          alignment: dpId == faceDpId ? Alignment.center : const Alignment(0, -0.6),
           gaplessPlayback: true,
+          filterQuality: FilterQuality.medium,
         ),
       );
     }
@@ -222,6 +227,8 @@ class AvatarChip extends StatelessWidget {
       skinIndex: (frac(6) * AvatarLook.skins.length).floor(),
       hairIndex: (frac(7) * AvatarLook.hairs.length).floor(),
       hairStyle: (frac(8) * 6).floor(),
+      facialHair: sex == Sex.male && frac(9) > 0.55 ? 1 + (frac(10) * 2).floor() : 0,
+      glasses: frac(11) > 0.8,
     );
   }
 
@@ -243,6 +250,37 @@ class AvatarChip extends StatelessWidget {
           size: size * 2.4,
           accent: accent,
           animated: false,
+        ),
+      ),
+    );
+  }
+}
+
+/// Head and shoulders of the body avatar, in a circle. The full figure is too
+/// small to judge a face by; this is for checking skin, hair and beard.
+class AvatarHead extends StatelessWidget {
+  const AvatarHead({super.key, required this.spec, this.size = 120});
+
+  final AvatarSpec spec;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    // The head is the top seventh of the figure; this shows it with the neck
+    // and the top of the shoulders.
+    final figure = size * 3.6;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(shape: BoxShape.circle, color: AppColors.surfaceHi),
+      clipBehavior: Clip.antiAlias,
+      child: OverflowBox(
+        maxWidth: figure,
+        maxHeight: figure,
+        alignment: Alignment.topCenter,
+        child: Transform.translate(
+          offset: Offset(0, size * 0.02 - figure * 0.035),
+          child: AvatarView(spec: spec, size: figure, animated: false),
         ),
       ),
     );

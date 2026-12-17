@@ -79,14 +79,20 @@ extension AuthProviderX on AuthProvider {
 /// the three cases need very different UI: cancelling is not an error, a
 /// misconfigured OAuth client is a *developer* problem the user cannot fix, and
 /// everything else is worth a retry button.
-enum AuthFailure { cancelled, notConfigured, network, unknown }
+enum AuthFailure { cancelled, notConfigured, wrongKey, noAccount, network, unknown }
 
 extension AuthFailureX on AuthFailure {
   String get message => switch (this) {
     AuthFailure.cancelled => 'Sign-in cancelled.',
     AuthFailure.notConfigured =>
-      'Google Sign-In is not set up for this build yet. You can keep going '
-          'with a local account. Nothing is lost.',
+      'Google sign-in is not set up for this build yet. Keep going with a local '
+          'account. Nothing is lost, and you can link Google later from Profile.',
+    AuthFailure.wrongKey =>
+      'Google did not recognise this copy of the app. The Android OAuth client '
+          'needs this build\'s package name and SHA-1. See README, Google sign-in.',
+    AuthFailure.noAccount =>
+      'There is no Google account on this phone yet. Add one in Settings, '
+          'Passwords and accounts, then try again.',
     AuthFailure.network => 'Could not reach Google. Check your connection and try again.',
     AuthFailure.unknown => 'Sign-in failed. Please try again.',
   };

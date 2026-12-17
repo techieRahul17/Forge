@@ -16,6 +16,8 @@ import '../../../services/avatar/avatar_view.dart';
 import '../../arena/presentation/game_widgets.dart';
 import '../providers/friends_provider.dart';
 import '../providers/social_provider.dart';
+import '../../profile/providers/profile_provider.dart';
+import 'story_card.dart';
 import 'story_composer.dart';
 import 'story_viewer.dart';
 
@@ -192,7 +194,7 @@ class _SocialStoryRail extends StatelessWidget {
   }
 }
 
-/// A story is a generated stat card, not a photo — the number is the point.
+/// A story in the feed: the card that was posted, and its numbers beside it.
 class _StoryCard extends ConsumerWidget {
   const _StoryCard({required this.story, this.onOpen});
 
@@ -201,7 +203,7 @@ class _StoryCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final accent = SocialScreen.accents[story.accentIndex % SocialScreen.accents.length];
+    final accent = storyAccent(story.accentIndex);
 
     return GdCard(
       padding: EdgeInsets.zero,
@@ -245,22 +247,51 @@ class _StoryCard extends ConsumerWidget {
             ),
           ),
 
-          // The generated card.
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: Gap.xxl, horizontal: Gap.xl),
-            color: accent,
-            child: Column(
+          // The card they posted, with its numbers beside it.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Gap.md),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  story.headline,
-                  style: AppType.body(15, w: FontWeight.w600, c: AppColors.onAccent),
+                SizedBox(
+                  width: 112,
+                  child: AspectRatio(
+                    aspectRatio: StoryCard.width / StoryCard.height,
+                    child: ClipRRect(
+                      borderRadius: Radii.rMd,
+                      child: StoryCard(
+                        story: story,
+                        photo: ref.read(storiesProvider.notifier).photo(story),
+                        spec: story.authorId == 'me'
+                            ? ref.watch(avatarSpecProvider)
+                            : AvatarChip.specForSeed(story.avatarSeed),
+                      ),
+                    ),
+                  ),
                 ),
-                Gap.h8,
-                Text(story.stat, style: AppType.metric(56, c: AppColors.onAccent)),
-                Gap.h4,
-                Text(story.statLabel, style: AppType.body(13, c: AppColors.onAccent)),
+                Gap.w16,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(story.headline, style: AppType.body(15, w: FontWeight.w700)),
+                      Gap.h8,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          story.stat,
+                          style: AppType.metric(44, c: AppColors.ink(accent)),
+                        ),
+                      ),
+                      Text(story.statLabel, style: AppType.body(13, c: AppColors.textMid)),
+                      if (story.body.isNotEmpty) ...[
+                        Gap.h12,
+                        Text(story.body, style: AppType.body(14.5, h: 1.45)),
+                      ],
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -270,10 +301,6 @@ class _StoryCard extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (story.body.isNotEmpty) ...[
-                  Text(story.body, style: Theme.of(context).textTheme.bodyLarge),
-                  Gap.h12,
-                ],
                 Row(
                   children: [
                     InkWell(

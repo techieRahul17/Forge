@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
@@ -12,9 +14,13 @@ class StoryNotifier extends StateNotifier<List<Story>> {
 
   final SocialRepository _repo;
 
-  Future<void> post(Story story) async {
+  Future<void> post(Story story, {Uint8List? photo}) async {
+    if (photo != null) await _repo.saveStoryPhoto(story, photo);
     state = await _repo.post(story);
   }
+
+  Uint8List? photo(Story story) =>
+      story.background == StoryBackground.photo ? _repo.storyPhoto(story) : null;
 
   /// Turns a finished session into a shareable card. The stat on the card is
   /// pulled from the log, so a story is always evidence rather than a claim.
@@ -38,6 +44,7 @@ class StoryNotifier extends StateNotifier<List<Story>> {
       },
       body: body,
       accentIndex: 0,
+      background: StoryBackground.avatar,
     );
     await post(story);
     return story;
@@ -54,6 +61,7 @@ class StoryNotifier extends StateNotifier<List<Story>> {
       stat: '${Fmt.dec1(value)} kg',
       statLabel: 'estimated 1RM',
       accentIndex: 1,
+      background: StoryBackground.avatar,
     );
     await post(story);
     return story;
@@ -69,7 +77,8 @@ class StoryNotifier extends StateNotifier<List<Story>> {
       headline: deltaKg < 0 ? 'Down ${Fmt.dec1(deltaKg.abs())} kg' : 'Up ${Fmt.dec1(deltaKg)} kg',
       stat: '${Fmt.signed(deltaKg)} kg',
       statLabel: 'in $weeks weeks',
-      accentIndex: 3,
+      accentIndex: 0,
+      background: StoryBackground.avatar,
     );
     await post(story);
     return story;

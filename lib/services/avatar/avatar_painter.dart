@@ -911,7 +911,84 @@ class _Figure {
       return;
     }
     if (detail) _face(canvas, face);
+    if (spec.facialHair > 0) _facialHair(canvas, face);
     _hairFront(canvas, face);
+    if (detail && spec.glasses) _glasses(canvas);
+  }
+
+  /// Stubble is a shadow of hair on the jaw; a beard is hair, with the lips
+  /// left showing.
+  void _facialHair(Canvas canvas, Path face) {
+    final full = spec.facialHair >= 2;
+    final jaw = (female ? 2.75 : 3.25) + fat * 0.7;
+    final chin = (female ? 1.15 : 1.65) + fat * 0.5;
+    final right = [
+      Offset(head * 0.97, 7.2),
+      Offset(head * 0.93 + fat * 0.25, 8.4),
+      Offset(jaw + (full ? 0.25 : 0), 10.7),
+      Offset(chin + (full ? 0.35 : 0), 12.9 + (full ? 0.5 : 0)),
+    ];
+    // Moustache, then the cheek line back up to the sideburn.
+    final inner = [
+      const Offset(0.0, 9.65),
+      const Offset(1.25, 9.72),
+      const Offset(2.0, 10.3),
+      const Offset(2.85, 10.05),
+      Offset(head * 0.86, 8.7),
+    ];
+    var shape = _smooth([
+      ...inner,
+      ...right,
+      Offset(0, 13.4 + fat * 0.25 + (full ? 1.0 : 0)),
+      ...right.reversed.map((o) => Offset(-o.dx, o.dy)),
+      ...inner.reversed.map((o) => Offset(-o.dx, o.dy)),
+    ]);
+    final mouth = Path()
+      ..addOval(Rect.fromCenter(center: const Offset(0, 10.72), width: 3.1, height: 1.15));
+    shape = Path.combine(PathOperation.difference, shape, mouth);
+
+    canvas.save();
+    // Stubble stays on the skin; a full beard may hang a little below the chin.
+    if (!full) canvas.clipPath(face);
+    if (full) {
+      _hairFill(canvas, shape);
+      _strands(canvas, shape, [
+        for (var i = 0; i < 7; i++)
+          [Offset(-3.0 + i, 10.2), Offset(-2.6 + i * 0.86, 11.8), Offset(-1.8 + i * 0.6, 13.8)],
+      ]);
+    } else {
+      canvas.drawPath(
+        shape,
+        Paint()
+          ..color = Color.lerp(spec.hair, shade, 0.35)!.withValues(alpha: 0.34)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, detail ? 0.3 : 0.15),
+      );
+    }
+    canvas.restore();
+  }
+
+  void _glasses(Canvas canvas) {
+    final frame = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.3
+      ..strokeCap = StrokeCap.round
+      ..color = const Color(0xFF16181C);
+    _both((s) {
+      final lens = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(s * 1.82, 6.6), width: 2.75, height: 2.0),
+        const Radius.circular(0.75),
+      );
+      canvas
+        ..drawRRect(lens, Paint()..color = Colors.white.withValues(alpha: 0.10))
+        ..drawRRect(lens, frame)
+        ..drawLine(Offset(s * 3.2, 6.25), Offset(s * 4.15, 6.05), frame);
+    });
+    canvas.drawPath(
+      Path()
+        ..moveTo(-0.45, 6.4)
+        ..quadraticBezierTo(0, 6.0, 0.45, 6.4),
+      frame,
+    );
   }
 
   void _face(Canvas canvas, Path face) {
@@ -1123,6 +1200,7 @@ class _Figure {
   }
 
   void _hairFront(Canvas canvas, Path face) {
+    if (_style == 6) return;
     if (_style == 1) {
       // Buzz cut: a shadow of hair following the skull.
       canvas
@@ -1211,6 +1289,7 @@ class _Figure {
   }
 
   void _hairBack(Canvas canvas) {
+    if (_style == 6) return;
     final long = _style == 3;
     final low = switch (_style) {
       1 => 8.6,

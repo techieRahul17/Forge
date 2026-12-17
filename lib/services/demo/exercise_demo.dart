@@ -8,6 +8,8 @@ import '../../data/models/exercise_guide.dart';
 import 'gear_demos.dart';
 import 'home_demos.dart';
 
+part 'demo_body.dart';
+
 // =============================================================================
 // Animated exercise demos.
 //
@@ -903,37 +905,11 @@ abstract final class ExerciseDemos {
 
 // ------------------------------------------------------------------ painting
 
-/// Which body segments to tint for a set of muscles.
-class _Highlights {
-  _Highlights(List<Muscle> primary, List<Muscle> secondary) {
-    void mark(List<Muscle> list, int level) {
-      for (final m in list) {
-        final seg = switch (m) {
-          Muscle.chest ||
-          Muscle.abs ||
-          Muscle.obliques ||
-          Muscle.lats ||
-          Muscle.upperBack ||
-          Muscle.lowerBack ||
-          Muscle.traps => 'torso',
-          Muscle.frontDelts || Muscle.sideDelts || Muscle.rearDelts => 'delt',
-          Muscle.biceps || Muscle.triceps => 'upperArm',
-          Muscle.forearms => 'forearm',
-          Muscle.glutes || Muscle.hipFlexors => 'glute',
-          Muscle.quads || Muscle.hamstrings || Muscle.adductors => 'thigh',
-          Muscle.calves => 'shin',
-        };
-        levels[seg] = math.max(levels[seg] ?? 0, level);
-      }
-    }
-
-    mark(secondary, 1);
-    mark(primary, 2);
-  }
-
-  final levels = <String, int>{};
-  int of(String seg) => levels[seg] ?? 0;
-}
+/// How strongly each muscle shows: 2 the main movers, 1 the helpers.
+Map<Muscle, int> _muscleLevels(List<Muscle> primary, List<Muscle> secondary) => {
+  for (final m in secondary) m: 1,
+  for (final m in primary) m: 2,
+};
 
 class ExerciseDemoPainter extends CustomPainter {
   ExerciseDemoPainter({
@@ -943,14 +919,14 @@ class ExerciseDemoPainter extends CustomPainter {
     required this.dark,
     List<Muscle> primary = const [],
     List<Muscle> secondary = const [],
-  }) : _hl = _Highlights(primary, secondary),
+  }) : _levels = _muscleLevels(primary, secondary),
        super(repaint: progress);
 
   final DemoMotion motion;
   final ValueListenable<double> progress;
   final Color accent;
   final bool dark;
-  final _Highlights _hl;
+  final Map<Muscle, int> _levels;
 
   static final _boundsCache = Expando<Rect>();
 
@@ -974,6 +950,8 @@ class ExerciseDemoPainter extends CustomPainter {
     if (motion.anchor != DemoAnchor.hands) {
       r = r.expandToInclude(Rect.fromLTWH(r.left, 0, 0, 0.02));
     }
+    // Joints are the skeleton; the body around them is up to 0.07 wider.
+    r = Rect.fromLTRB(r.left - 0.06, r.top - 0.03, r.right + 0.06, r.bottom);
     _boundsCache[motion] = r;
     return r;
   }
@@ -1027,23 +1005,7 @@ class ExerciseDemoPainter extends CustomPainter {
     final phase = progress.value;
     final s = _Skeleton(motion.poseAt(phase), motion);
 
-    final ink = dark ? const Color(0xFFF2F2F2) : const Color(0xFF2B2B2B);
-    final inkFar = dark ? const Color(0xFF707070) : const Color(0xFFA6A6A6);
     final propC = dark ? const Color(0xFF909090) : const Color(0xFF6E6E6E);
-    final hot = accent;
-    final warm = Color.lerp(ink, accent, 0.55)!;
-
-    Color tint(String seg, {bool far = false}) {
-      final lvl = _hl.of(seg);
-      if (far) {
-        return lvl == 0 ? inkFar : Color.lerp(inkFar, accent, lvl == 2 ? 0.55 : 0.3)!;
-      }
-      return switch (lvl) {
-        2 => hot,
-        1 => warm,
-        _ => ink,
-      };
-    }
 
     Paint stroke(Color c, double w) => Paint()
       ..color = c
@@ -1051,30 +1013,30 @@ class ExerciseDemoPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
 
-    // ---- floor ----
+    // ---- floor and a soft shadow under the person ----
     if (motion.anchor != DemoAnchor.hands) {
       canvas.drawLine(
         Offset(b.left - 0.2, 0.012),
         Offset(b.right + 0.2, 0.012),
         stroke(propC.withValues(alpha: 0.35), 0.006),
       );
+      final feet = [s.footN, s.footF, s.toeN, s.toeF].map((o) => o.dx);
+      final x0 = feet.reduce(math.min), x1 = feet.reduce(math.max);
+      canvas.drawOval(
+        Rect.fromLTRB(x0 - 0.06, 0.0, x1 + 0.08, 0.024),
+        Paint()..color = Colors.black.withValues(alpha: dark ? 0.55 : 0.12),
+      );
     }
 
     _paintPropsBehind(canvas, s, phase, propC, stroke);
 
-    // ---- far limbs ----
     final front = motion.view == DemoView.front;
-    void leg(Offset hip, Offset knee, Offset foot, Offset toe, {required bool far}) {
-      canvas.drawLine(hip, knee, stroke(tint('thigh', far: far), 0.072));
-      canvas.drawLine(knee, foot, stroke(tint('shin', far: far), 0.056));
-      canvas.drawLine(foot, toe, stroke(far ? inkFar : ink, 0.036));
-    }
-
-    void arm(Offset sh, Offset el, Offset hand, {required bool far}) {
-      canvas.drawLine(sh, el, stroke(tint('upperArm', far: far), 0.052));
-      canvas.drawLine(el, hand, stroke(tint('forearm', far: far), 0.044));
-      canvas.drawCircle(hand, 0.026, Paint()..color = far ? inkFar : ink);
-    }
+    final body = _BodyPainter(
+      canvas,
+      s,
+      _Look(dark: dark, accent: accent, levels: _levels),
+      front: front,
+    );
 
     // A bar racked on the back or pressed past the face sits behind the head
     // in a side view; draw it first so the head stays visible.
@@ -1082,55 +1044,22 @@ class ExerciseDemoPainter extends CustomPainter {
         !front && motion.props.contains(DemoProp.barbell) && (s.handN - s.head).distance < 0.17;
     if (barBehind) _paintBarbell(canvas, s, propC, stroke);
 
-    if (!front) {
-      leg(s.hipF, s.kneeF, s.footF, s.toeF, far: true);
-      arm(s.shoulderF, s.elbowF, s.handF, far: true);
-      _paintHandProp(canvas, s.handF, s.elbowF, propC, far: true);
-    }
-
-    // ---- torso + head ----
     if (front) {
-      final torso = Path()
-        ..moveTo(s.shoulderN.dx + 0.02, s.shoulderN.dy)
-        ..lineTo(s.shoulderF.dx - 0.02, s.shoulderF.dy)
-        ..lineTo(s.hipF.dx - 0.01, s.hipF.dy)
-        ..lineTo(s.hipN.dx + 0.01, s.hipN.dy)
-        ..close();
-      canvas.drawPath(
-        torso,
-        Paint()
-          ..color = tint('torso')
-          ..style = PaintingStyle.fill
-          ..strokeJoin = StrokeJoin.round,
-      );
-      canvas.drawPath(torso, stroke(tint('torso'), 0.05)..strokeJoin = StrokeJoin.round);
-      leg(s.hipF, s.kneeF, s.footF, s.toeF, far: false);
-      leg(s.hipN, s.kneeN, s.footN, s.toeN, far: false);
-    } else {
-      canvas.drawLine(s.hip, s.shoulder, stroke(tint('torso'), 0.1));
-      if (_hl.of('glute') > 0) {
-        canvas.drawCircle(s.hip, 0.05, Paint()..color = tint('glute'));
-      }
-    }
-    final neckBase = s.shoulder + (s.head - s.shoulder) * 0.3;
-    canvas.drawLine(neckBase, s.head, stroke(ink, 0.04));
-    canvas.drawCircle(s.head, _L.head, Paint()..color = ink);
-
-    // ---- near limbs ----
-    if (!front) leg(s.hipN, s.kneeN, s.footN, s.toeN, far: false);
-    if (front) {
-      arm(s.shoulderF, s.elbowF, s.handF, far: false);
+      body.leg(s.hipF, s.kneeF, s.footF, s.toeF, far: false);
+      body.leg(s.hipN, s.kneeN, s.footN, s.toeN, far: false);
+      body.torso();
+      body.head();
+      body.arm(s.shoulderF, s.elbowF, s.handF, far: false);
       _paintHandProp(canvas, s.handF, s.elbowF, propC, far: false);
+    } else {
+      body.arm(s.shoulderF, s.elbowF, s.handF, far: true);
+      _paintHandProp(canvas, s.handF, s.elbowF, propC, far: true);
+      body.leg(s.hipF, s.kneeF, s.footF, s.toeF, far: true);
+      body.torso();
+      body.leg(s.hipN, s.kneeN, s.footN, s.toeN, far: false);
+      body.head();
     }
-    arm(s.shoulderN, s.elbowN, s.handN, far: false);
-
-    // Delts as a dot on the shoulder joint.
-    final d = _hl.of('delt');
-    if (d > 0) {
-      for (final sh in front ? [s.shoulderN, s.shoulderF] : [s.shoulder]) {
-        canvas.drawCircle(sh, 0.04, Paint()..color = d == 2 ? hot : warm);
-      }
-    }
+    body.arm(s.shoulderN, s.elbowN, s.handN, far: false);
 
     _paintHandProp(canvas, s.handN, s.elbowN, propC, far: false);
     if (!barBehind) _paintBarbell(canvas, s, propC, stroke);

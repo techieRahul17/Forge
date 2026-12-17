@@ -18,6 +18,7 @@ import '../../features/body/presentation/body_screen.dart';
 import '../../features/devices/presentation/devices_screen.dart';
 import '../../features/diet/presentation/diet_screen.dart';
 import '../../features/diet/presentation/food_search_screen.dart';
+import '../../features/diet/presentation/meal_scan_screen.dart';
 import '../../features/home/presentation/app_shell.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
@@ -37,6 +38,7 @@ import '../../features/workout/presentation/home_workout_screen.dart';
 import '../../features/workout/presentation/home_workouts_screen.dart';
 import '../../features/workout/presentation/routine_editor_screen.dart';
 import '../../features/workout/presentation/week_planner_screen.dart';
+import '../../features/workout/presentation/skills_screen.dart';
 import '../../features/workout/presentation/workout_builder_screen.dart';
 import '../../features/workout/presentation/workout_complete_screen.dart';
 import '../../features/workout/presentation/workout_screen.dart';
@@ -58,6 +60,7 @@ abstract final class Routes {
   static const routineEditor = '/routine';
   static const exercisePicker = '/exercises';
   static const foodSearch = '/food-search';
+  static const mealScan = '/meal-scan';
   static const coach = '/coach';
   static const social = '/social';
   static const chat = '/chat';
@@ -75,6 +78,7 @@ abstract final class Routes {
   static const devices = '/devices';
   static const body = '/body';
   static const builder = '/build-workout';
+  static const skills = '/skills';
   static const cheats = '/rewards?tab=cheats';
   static const activity = '/activity';
   static const liveActivity = '/activity/live';
@@ -199,6 +203,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        path: Routes.mealScan,
+        parentNavigatorKey: _rootKey,
+        builder: (_, state) => ResponsiveFrame(
+          maxWidth: Breakpoints.focused,
+          child: MealScanScreen(slot: state.extra as MealSlot? ?? MealSlotX.at(DateTime.now())),
+        ),
+      ),
+      GoRoute(
         path: Routes.foodSearch,
         parentNavigatorKey: _rootKey,
         builder: (_, state) => ResponsiveFrame(
@@ -278,6 +290,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           maxWidth: Breakpoints.focused,
           child: HomePlanScreen(planId: state.pathParameters['id']!),
         ),
+      ),
+      GoRoute(
+        path: Routes.skills,
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) => const ResponsiveFrame(child: SkillsScreen()),
       ),
       GoRoute(
         path: Routes.builder,

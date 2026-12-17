@@ -19,6 +19,8 @@ import '../../arena/presentation/trophies_earned.dart';
 import '../../devices/presentation/heart_widgets.dart';
 import '../../profile/providers/profile_provider.dart';
 import '../../social/providers/social_provider.dart';
+import '../../../data/seed/exercise_seed.dart';
+import '../providers/skill_provider.dart';
 import '../providers/workout_provider.dart';
 
 /// The payoff screen. Confetti, the coach's line, the numbers, and a one-tap
@@ -96,6 +98,10 @@ class _WorkoutCompleteScreenState extends ConsumerState<WorkoutCompleteScreen> {
 
               TrophiesEarned(sessionId: session.id),
               Gap.h12,
+              for (final u in ref.watch(skillUnlocksProvider(session.id))) ...[
+                _SkillUnlocked(unlock: u),
+                Gap.h12,
+              ],
               _CoachCard(line: _coachLine),
               Gap.h24,
 
@@ -246,6 +252,45 @@ class _WorkoutCompleteScreenState extends ConsumerState<WorkoutCompleteScreen> {
         ],
       ),
     );
+  }
+}
+
+/// A ladder step this session cleared.
+class _SkillUnlocked extends StatelessWidget {
+  const _SkillUnlocked({required this.unlock});
+
+  final SkillUnlock unlock;
+
+  @override
+  Widget build(BuildContext context) {
+    final cleared = ExerciseSeed.byId(unlock.cleared.exerciseId)!;
+    final next = unlock.next == null ? null : ExerciseSeed.byId(unlock.next!.exerciseId);
+    return GdCard(
+      fill: AppColors.lime,
+      onTap: () => context.push(Routes.skills),
+      child: Row(
+        children: [
+          const Icon(Icons.lock_open_rounded, size: 32, color: AppColors.onAccent),
+          Gap.w16,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${cleared.name} cleared', style: AppType.display(20, c: AppColors.onAccent)),
+                const SizedBox(height: 2),
+                Text(
+                  next == null
+                      ? 'That was the top of the ${unlock.ladder.name.toLowerCase()} ladder.'
+                      : 'Next up: ${next.name}, ${unlock.next!.label}.',
+                  style: AppType.body(14, w: FontWeight.w600, c: AppColors.onAccent),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded, color: AppColors.onAccent),
+        ],
+      ),
+    ).animate(delay: 300.ms).fadeIn().scale(begin: const Offset(0.96, 0.96));
   }
 }
 

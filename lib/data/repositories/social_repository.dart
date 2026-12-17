@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import '../models/social.dart';
 import '../seed/social_seed.dart';
 import 'local_store.dart';
@@ -79,8 +82,20 @@ class SocialRepository {
     final stories = raw.isEmpty ? SocialSeed.stories() : raw.map(Story.fromJson).toList();
     final live = stories.where((s) => !s.isExpired).toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    // A photo goes when its story does.
+    for (final s in stories) {
+      if (s.isExpired && s.background == StoryBackground.photo) _store.delete(s.photoKey);
+    }
     return live;
   }
+
+  Uint8List? storyPhoto(Story story) {
+    final raw = _store.getString(story.photoKey);
+    return raw == null ? null : base64Decode(raw);
+  }
+
+  Future<void> saveStoryPhoto(Story story, Uint8List bytes) =>
+      _store.putString(story.photoKey, base64Encode(bytes));
 
   Future<void> saveStories(List<Story> stories) =>
       _store.putList(LocalStore.kStories, stories.map((s) => s.toJson()).toList());
@@ -153,6 +168,7 @@ class SocialRepository {
   }
 
   Future<List<Story>> removeStory(String storyId) async {
+    await _store.delete(Story.photoKeyFor(storyId));
     final all = loadStories()..removeWhere((s) => s.id == storyId);
     await saveStories(all);
     return all;

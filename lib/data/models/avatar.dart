@@ -56,7 +56,9 @@ abstract final class AvatarLook {
   ];
 
   /// Hair silhouettes the painter knows how to draw.
-  static const hairStyles = <String>['Crop', 'Buzz', 'Tied back', 'Long', 'Bun', 'Curls'];
+  static const hairStyles = <String>['Crop', 'Buzz', 'Tied back', 'Long', 'Bun', 'Curls', 'Bald'];
+
+  static const facialHair = <String>['None', 'Stubble', 'Beard'];
 
   static Color skin(int i) => skins[i.abs() % skins.length];
   static Color hair(int i) => hairs[i.abs() % hairs.length];
@@ -83,6 +85,10 @@ class AvatarSpec {
     this.hairStyle = 0,
     this.pump = 0,
     this.fresh = const {},
+    this.skinColor,
+    this.hairColor,
+    this.facialHair = 0,
+    this.glasses = false,
   });
 
   final BodyShape body;
@@ -122,8 +128,14 @@ class AvatarSpec {
   /// that only changes every 25,000 kg would feel dead.
   final double pump;
 
-  Color get skin => AvatarLook.skin(skinIndex);
-  Color get hair => AvatarLook.hair(hairIndex);
+  /// Exact colours, when the person matched them to a photo.
+  final Color? skinColor;
+  final Color? hairColor;
+  final int facialHair;
+  final bool glasses;
+
+  Color get skin => skinColor ?? AvatarLook.skin(skinIndex);
+  Color get hair => hairColor ?? AvatarLook.hair(hairIndex);
 
   /// Shoulder width over waist width. Around 1.6 is strongly V-shaped.
   double get taper => body.shoulderToWaist;
@@ -188,6 +200,10 @@ class AvatarSpec {
       skinIndex: p.skinTone,
       hairIndex: p.avatarSeed.abs() % AvatarLook.hairs.length,
       hairStyle: p.hairStyle,
+      skinColor: p.skinColor == null ? null : Color(p.skinColor!),
+      hairColor: p.hairColor == null ? null : Color(p.hairColor!),
+      facialHair: p.facialHair,
+      glasses: p.glasses,
       // ~20,000 kg in a week is a serious block of training.
       pump: (recentVolumeKg / 20000).clamp(0.0, 1.0).toDouble(),
     );
@@ -211,6 +227,14 @@ class AvatarSpec {
     hairIndex: t > 0.5 ? other.hairIndex : hairIndex,
     hairStyle: t > 0.5 ? other.hairStyle : hairStyle,
     pump: pump + (other.pump - pump) * t,
+    skinColor: skinColor == null && other.skinColor == null
+        ? null
+        : Color.lerp(skin, other.skin, t),
+    hairColor: hairColor == null && other.hairColor == null
+        ? null
+        : Color.lerp(hair, other.hair, t),
+    facialHair: t > 0.5 ? other.facialHair : facialHair,
+    glasses: t > 0.5 ? other.glasses : glasses,
   );
 
   @override
@@ -232,7 +256,11 @@ class AvatarSpec {
       other.skinIndex == skinIndex &&
       other.hairIndex == hairIndex &&
       other.hairStyle == hairStyle &&
-      other.pump == pump;
+      other.pump == pump &&
+      other.skinColor == skinColor &&
+      other.hairColor == hairColor &&
+      other.facialHair == facialHair &&
+      other.glasses == glasses;
 
   @override
   int get hashCode => Object.hash(
@@ -252,5 +280,6 @@ class AvatarSpec {
     hairIndex,
     hairStyle,
     pump,
+    Object.hash(skinColor, hairColor, facialHair, glasses),
   );
 }

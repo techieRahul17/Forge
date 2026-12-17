@@ -13,6 +13,7 @@ import '../../../core/widgets/gd_card.dart';
 import '../../../data/models/account.dart';
 import '../../profile/providers/profile_provider.dart';
 import '../providers/auth_provider.dart';
+import 'google_widgets.dart';
 
 /// The front door.
 ///
@@ -30,9 +31,11 @@ class SignInScreen extends ConsumerStatefulWidget {
 class _SignInScreenState extends ConsumerState<SignInScreen> {
   bool _busy = false;
   String? _error;
+  bool _left = false;
 
   Future<void> _next() async {
-    if (!mounted) return;
+    if (!mounted || _left) return;
+    _left = true;
     // A returning user with a profile skips straight past onboarding.
     final onboarded = ref.read(profileProvider.notifier).isOnboarded;
     context.go(onboarded ? Routes.home : Routes.onboarding);
@@ -63,7 +66,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final googleReady = ref.watch(googleAvailableProvider);
+    final showGoogle = GoogleSignInButton.shows(ref);
+    // On web, Google's own button signs in without telling this screen.
+    ref.listen(authProvider, (before, now) {
+      if (now != null && !now.isGuest && (before?.isGuest ?? true)) _next();
+    });
 
     return Scaffold(
       body: SafeArea(
@@ -104,24 +111,24 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 Gap.h16,
               ],
 
-              if (googleReady) ...[
-                _GoogleButton(busy: _busy, onPressed: _busy ? null : _google),
+              if (showGoogle) ...[
+                GoogleSignInButton(busy: _busy, onPressed: _busy ? null : _google),
                 Gap.h12,
               ],
               GdButton(
-                label: googleReady ? 'Continue without an account' : 'Get started',
-                icon: googleReady ? null : Icons.arrow_forward_rounded,
-                style: googleReady ? GdButtonStyle.ghost : GdButtonStyle.primary,
+                label: showGoogle ? 'Continue without an account' : 'Get started',
+                icon: showGoogle ? null : Icons.arrow_forward_rounded,
+                style: showGoogle ? GdButtonStyle.ghost : GdButtonStyle.primary,
                 expanded: true,
-                loading: _busy && !googleReady,
+                loading: _busy && !showGoogle,
                 onPressed: _busy ? null : _guest,
               ),
 
               Gap.h24,
               Text(
-                googleReady
+                showGoogle
                     ? 'Your training data stays on this device either way. '
-                          'Signing in just names the account.'
+                          'Google gives the account your name and photo.'
                     : 'No account needed. Your training data stays on this device.',
                 textAlign: TextAlign.center,
                 style: AppType.body(11.5, h: 1.5, c: AppColors.textLow),
@@ -133,89 +140,4 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       ),
     );
   }
-}
-
-/// Google's button, per their branding guidance: white surface, full-colour
-/// mark, dark label. Drawn rather than shipped as an asset.
-class _GoogleButton extends StatelessWidget {
-  const _GoogleButton({required this.busy, this.onPressed});
-
-  final bool busy;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: Material(
-        color: Colors.white,
-        borderRadius: Radii.rMd,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          splashColor: Colors.black.withValues(alpha: 0.08),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: Gap.lg - 2),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (busy)
-                  const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF4285F4)),
-                  )
-                else
-                  const SizedBox(width: 18, height: 18, child: CustomPaint(painter: _GoogleMark())),
-                Gap.w12,
-                Text(
-                  'Continue with Google',
-                  style: AppType.body(14.5, w: FontWeight.w700, c: const Color(0xFF1F1F1F)),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The four-colour "G", drawn as arcs.
-class _GoogleMark extends CustomPainter {
-  const _GoogleMark();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = size.shortestSide / 2;
-    final rect = Rect.fromCircle(center: Offset(r, r), radius: r * 0.78);
-    final stroke = r * 0.44;
-
-    void arc(double startDeg, double sweepDeg, Color color) {
-      canvas.drawArc(
-        rect,
-        startDeg * 3.1415926535 / 180,
-        sweepDeg * 3.1415926535 / 180,
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = stroke
-          ..color = color,
-      );
-    }
-
-    arc(-18, -70, const Color(0xFFEA4335)); // red, top right→top
-    arc(-88, -75, const Color(0xFFFBBC05)); // yellow, left
-    arc(-163, -105, const Color(0xFF34A853)); // green, bottom
-    arc(92, -110, const Color(0xFF4285F4)); // blue, right
-
-    // The bar of the G.
-    canvas.drawRect(
-      Rect.fromLTWH(r, r - stroke * 0.42, r * 0.86, stroke * 0.84),
-      Paint()..color = const Color(0xFF4285F4),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _GoogleMark oldDelegate) => false;
 }
