@@ -230,7 +230,14 @@ class AvatarChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = spec;
-    if (s == null) return AthletePortrait(look: AthleteLook.forSeed(seed), size: size);
+    if (s == null) {
+      // The same person as their body avatar: same sex, skin, hair and beard.
+      final body = specForSeed(seed);
+      return AthletePortrait(
+        look: AthleteLook.forSeed(seed, sex: body.sex).tintedFor(body),
+        size: size,
+      );
+    }
     return Container(
       width: size,
       height: size,

@@ -28,10 +28,13 @@ abstract final class Fx {
   /// tests, Fx only vibrates.
   static Future<void> init() async {
     try {
-      // Mix with the user's music instead of pausing it.
-      await AudioPlayer.global.setAudioContext(
-        AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers).build(),
-      );
+      // Mix with the user's music instead of pausing it. Browsers always
+      // mix, and have no such setting.
+      if (!kIsWeb) {
+        await AudioPlayer.global.setAudioContext(
+          AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers).build(),
+        );
+      }
       _audioReady = true;
       // Load the workout sounds now so the first set isn't silent or late.
       for (final s in [_Sound.set, _Sound.rest, _Sound.success]) {
